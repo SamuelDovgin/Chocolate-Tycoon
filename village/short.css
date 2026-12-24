@@ -1,0 +1,308 @@
+/* A phone on its side: the short stage, 360 high (see stage.js). Both pages load this file last, and every rule
+   starts at #stage[data-short], so it has the last word on sizes and places. Colours stay with the other files.
+   The arrangement: the queue and the trays on the left, the machine over the pips on the right, pause in the corner. */
+
+/* the shop: counter and trays on the left under the bar, the machine over the pips' bench on the right (see shop.js) */
+#stage[data-short] .shop { grid-template: 50px minmax(0, 1fr) 98px / minmax(0, 1fr) var(--col); grid-template-areas: 'hud machine' 'view machine' 'case bench'; }
+#stage[data-short] .hud { grid-template: 1fr 1fr / 1fr auto; gap: 0 10px; padding: 2px 10px 3px 12px; }
+#stage[data-short] .track { margin: 5px 12px 0 6px; }
+#stage[data-short] .pausebtn { position: absolute; z-index: 4; top: 7px; right: 9px; width: 34px; height: 34px; box-shadow: 0 3px 0 var(--teal3); }
+#stage[data-short] .side { padding-top: 38px; }
+#stage[data-short] .goal em { font-size: 13.5px; }
+#stage[data-short] .tank .label { font-size: 13.5px; }
+#stage[data-short] .machine { padding: 8px 10px; gap: 10px; }
+#stage[data-short] .case { padding: 6px 7px 8px; gap: 6px; }
+#stage[data-short] .slot { --who: min(68%, 100% - 86px); }
+#stage[data-short] .want { height: 28px; }
+#stage[data-short] .want > i { width: 25px; }
+#stage[data-short]:has(.shop) .toast { right: 48%; }      /* over the street, clear of the machine */
+#stage[data-short] .lesson { top: 56px; width: calc(100% - var(--col) - 18px); padding: 7px 12px 7px 4px; }
+#stage[data-short] .lesson .teacher { width: 58px; }
+#stage[data-short] .lesson p { font-size: 15px; padding: 2px 0; }
+#stage[data-short] .lesson.low { top: auto; width: 360px; bottom: 10px; right: 10px; }
+#stage[data-short] .btn small { font-size: 13.5px; }
+#stage[data-short] .btn.big { min-height: 50px; font-size: 20px; padding: 8px 22px 5px; border-radius: 17px; }
+
+/* pages: the button stands beside the sheet of paper and stays in sight while the paper scrolls */
+#stage[data-short] :is(.paperback, .results) { grid-template-columns: fit-content(720px) auto; justify-content: center; align-items: center; gap: 14px; padding: 10px 14px 12px; }
+#stage[data-short] :is(.paperback, .results) > .btn { position: sticky; top: 12px; bottom: 12px; max-width: 136px; padding-left: 16px; padding-right: 16px; flex-direction: column; gap: 1px; }
+#stage[data-short] :is(.paperback, .results) > .btn .icon { margin: 0 0 -2px; }
+#stage[data-short] .paper { padding: 9px 16px 12px; }
+#stage[data-short] .paper > header h1 { font-size: 27px; }
+#stage[data-short] .paper > header p { font-size: 13.5px; }
+#stage[data-short] .paper h2 { font-size: 21px; margin: 8px 0 7px; }
+#stage[data-short] .paper:not(.letter) { grid-template-columns: 190px 1fr; column-gap: 16px; }
+#stage[data-short] .paper:not(.letter) figure { height: 126px; }
+#stage[data-short] .story { font-size: 16px; line-height: 1.3; }
+#stage[data-short] .critic { margin-top: 7px; }
+#stage[data-short] .errand { margin-top: 9px; padding: 6px 12px 5px; }
+#stage[data-short] .letter .bust { width: 104px; }
+#stage[data-short] .ledger { padding: 9px 16px 10px; gap: 7px; column-gap: 22px; }
+#stage[data-short] .ledger > header { min-height: 58px; }
+#stage[data-short] .ledger h1 { font-size: 32px; }
+#stage[data-short] .stamp { width: 70px; height: 70px; margin: -6px 0 -10px 0; }
+#stage[data-short] .stamp b { font-size: 28px; }
+#stage[data-short] .half { gap: 8px; }
+#stage[data-short] .take b { font-size: 31px; }
+#stage[data-short] .take .icon { width: 29px; height: 29px; }
+#stage[data-short] .ledger dl div { line-height: 1.32; }
+#stage[data-short] .remark .bust { width: 56px; }
+#stage[data-short] .remark p { margin-bottom: 14px; padding: 6px 12px 4px; }
+#stage[data-short] .results { padding-bottom: 7px; }
+#stage[data-short] .half:has(+ .half) { padding-bottom: 57px; }
+#stage[data-short] .half + .half { position: relative; }
+#stage[data-short] .remark { position: absolute; right: calc(100% + 22px); bottom: 0; width: 100%; margin: 0; }
+
+/* the lane: the map sits between the bar and a single row of buttons (see town.js) */
+#stage[data-short] .town .map { top: 38px; background-size: cover; background-position: 50% 10%; }
+#stage[data-short] .topbar:not(.mine) { height: 40px; font-size: 17px; gap: 11px; }
+#stage[data-short] .topbar:not(.mine) .round { width: 32px; height: 32px; }
+#stage[data-short] .topbar:not(.mine) .rung { width: 32px; height: 32px; font-size: 15.5px; }
+#stage[data-short] .dock { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; padding: 0 10px 8px; }
+#stage[data-short] .dock .strip { justify-self: end; font-size: 14.5px; padding: 5px 12px 3px; }
+#stage[data-short] .strip .aside { display: none; }
+#stage[data-short] .keyrow { gap: 9px; }
+#stage[data-short] .keyrow .btn.plain { width: 50px; min-height: 46px; }
+#stage[data-short] .keyrow .btn.teal { min-height: 46px; font-size: 17px; padding: 6px 14px 4px; }
+#stage[data-short] .face > .icon { width: 20px; height: 20px; padding: 3px; right: -5px; bottom: -5px; }
+
+/* panels: a keeper, a purse or tabs go to a pane on the left, and the list gets the whole height */
+#stage[data-short] .veil { padding: 8px; }
+#stage[data-short] .sheet { max-height: 100%; max-width: 700px; padding: 12px 0 10px; gap: 8px; }
+#stage[data-short] .sheet.small { max-width: 540px; }
+#stage[data-short] .sheet.menu { max-width: 640px; }
+#stage[data-short] .sheet:has(> .rows):has(> .keeper, > .mine, > .tabs) { --pane: clamp(236px, 34%, 290px); display: grid; grid-template-columns: var(--pane) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; row-gap: 0; align-content: start; height: 100%; max-width: 860px; }
+#stage[data-short] .sheet:has(> .rows):has(> .keeper, > .mine, > .tabs) > * { grid-column: 1; margin: 0 6px 8px 14px; }
+#stage[data-short] .sheet:has(> .rows):has(> .keeper, > .mine, > .tabs) > .btn { align-self: end; justify-self: center; margin-bottom: 4px; }
+#stage[data-short] .sheet:has(> .rows):has(> .keeper, > .mine, > .tabs) > .rows { grid-column: 2; grid-row: 1 / -1; margin: 0 !important; padding: 2px 14px 8px 8px; }
+#stage[data-short] .sheet:has(> .rows):has(> .keeper, > .mine, > .tabs) > .x { left: calc(var(--pane) - 46px); right: auto; top: 10px; }
+#stage[data-short] .keeper { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; margin-top: 0; padding-right: 0; }
+#stage[data-short] .keeper > div { display: contents; }
+#stage[data-short] .keeper .bust { width: 62px; margin: -2px 0 0; }
+#stage[data-short] .keeper h2 { font-size: clamp(22px, calc(var(--pane, 290px) * .088), 25px); margin: 0; padding-right: 40px; }
+#stage[data-short] .keeper p { grid-column: 1 / 3; font-size: 15px; padding: 6px 11px 4px; border-radius: 3px 14px 14px 14px; }
+#stage[data-short] .topbar.mine { height: auto; min-height: 38px; flex-wrap: wrap; gap: 2px 8px; padding: 3px 11px; font-size: 16.5px; }
+#stage[data-short] .topbar.mine .rung { width: 32px; height: 32px; font-size: 15px; }
+#stage[data-short] .topbar.mine .coinage .icon { width: 19px; height: 19px; }
+#stage[data-short] .topbar.mine .sharebtn { margin: 1px auto 3px; }
+#stage[data-short] .tabs { grid-template-columns: 1fr; gap: 3px; }
+#stage[data-short] .tabs button { min-height: 38px; }
+#stage[data-short] .row { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; padding: 6px 9px 6px 8px; }
+#stage[data-short] .txt p { font-size: 14.5px; line-height: 1.22; }
+#stage[data-short] .txt b { font-size: 16px; }
+
+/* small cards: the picture stands beside the words */
+#stage[data-short] .ask { grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; align-items: center; overflow-y: auto; min-height: 0; touch-action: pan-y; }
+#stage[data-short] .ask > :is(.bust, .prizepic) { grid-column: 1; grid-row: 1 / span 9; margin: 0; }
+#stage[data-short] .ask > :not(.bust, .prizepic) { grid-column: 2; margin-top: 3px; margin-bottom: 3px; }
+#stage[data-short] .ask .bust { width: 96px; }
+#stage[data-short] .ask .bust.big { width: 128px; }
+#stage[data-short] .prizepic .icon, #stage[data-short] .prizepic .choc { width: 100px; height: 100px; }
+#stage[data-short] .ask p { font-size: 16px; }
+#stage[data-short] .pair { margin: 5px 0 5px; }
+#stage[data-short] .pair .btn { min-height: 44px; font-size: 17px; }
+#stage[data-short] .stack { gap: 8px 10px; }
+#stage[data-short] .stack .btn { min-height: 44px; font-size: 17px; padding-left: 10px; padding-right: 10px; }
+#stage[data-short] .stack .toggle { min-height: 44px; font-size: 16.5px; padding: 3px 10px 1px 14px; }
+#stage[data-short] .stack .toggle small { font-size: 13.5px; line-height: 1.1; }
+#stage[data-short] .stack .fine-print { font-size: 14px; }
+
+/* the workshop: words on the left, the mould or the drawing on the right */
+#stage[data-short] .lessonsheet { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: repeat(5, auto); column-gap: 14px; row-gap: 8px; align-content: center; align-items: center; justify-items: center; max-width: 620px; padding: 10px 0; }
+#stage[data-short] .lessonsheet > .mould { grid-column: 2; grid-row: 1 / -1; width: calc(var(--tall) - 40px); margin-left: 0; }
+#stage[data-short] .lessonsheet > :not(.mould) { grid-column: 1; margin-right: 0; }
+#stage[data-short] .lessonsheet > .sand { justify-self: stretch; }
+#stage[data-short] .lead { font-size: 16px; }
+#stage[data-short] .desk { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 14px; width: 100%; max-width: 680px; padding: 10px 0; }
+#stage[data-short] .desk .easel { display: contents; }
+#stage[data-short] .desk .canvas { grid-column: 1; grid-row: 1 / -1; width: min(calc(var(--tall) - 40px), 300px); margin-left: 12px; align-self: center; }
+#stage[data-short] .desk > .keeper, #stage[data-short] .desk .tools, #stage[data-short] .desk > .sendoff { grid-column: 2; margin: 0 14px 0 0; }
+#stage[data-short] .desk > .keeper { grid-template-columns: auto minmax(0, 1fr); }
+#stage[data-short] .desk .keeper .bust { width: 50px; }
+#stage[data-short] .desk .keeper p { grid-column: 2; padding: 0; background: none; font-size: 14.5px; line-height: 1.2; }
+#stage[data-short] .desk .keeper h2 { font-size: 23px; align-self: end; }
+#stage[data-short] .desk .keeper .bust { grid-row: 1 / 3; }
+
+/* the close button sits over the end of Fern's first line, so that line alone stops short of it */
+#stage[data-short] .desk .keeper p::before { content: ''; float: right; width: 46px; height: 13px; }
+#stage[data-short] .tools { gap: 8px; }
+#stage[data-short] .palette { gap: 7px; flex-wrap: nowrap; width: 100%; }
+#stage[data-short] .palette button { flex: 0 1 40px; min-width: 0; width: auto; }
+#stage[data-short] .triple svg { width: 34px; height: 36px; }
+#stage[data-short] .odds { gap: 7px; }
+#stage[data-short] .odds .btn { min-height: 40px; font-size: 15.5px; padding-left: 10px; padding-right: 10px; }
+#stage[data-short] .sendoff { gap: 8px; }
+#stage[data-short] .sendoff input { min-width: 0; padding: 6px 12px 4px; }
+#stage[data-short] .sendoff .btn { min-height: 42px; font-size: 17px; padding-left: 13px; padding-right: 13px; }
+
+/* title and the two parties */
+#stage[data-short] .title { background-size: cover; background-position: 100% 50%; }
+#stage[data-short] .title .logo { left: 3%; top: 6%; width: 50%; }
+#stage[data-short] .title .logo h1 { font-size: 60px; }
+#stage[data-short] .title .logo p { margin-top: 9px; padding: 5px 15px 3px; font-size: 14px; }
+#stage[data-short] .title .edition { top: 10px; right: 10px; }
+/* a tip on the title page keeps off the name */
+#stage[data-short]:has(.title:not(.exit)) .toast { left: 50%; right: 6px; }
+#stage[data-short]:has(.title:not(.exit) > .edition) .toast { top: 50px; }
+#stage[data-short] .title nav { left: 3%; width: 50%; top: auto; bottom: 6%; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 9px 12px; }
+#stage[data-short] .title nav .btn { min-width: 0; }
+#stage[data-short] .title nav .btn.big { grid-column: 1 / 3; min-width: 236px; }
+#stage[data-short] .title .mini { margin: 0; gap: 10px; }
+#stage[data-short] .title nav > .btn.big:first-child + .mini { grid-column: 1 / 3; }
+
+/* a phone on its side: the words fill the left half. The deed's crowd stands under them, clear of the painted shop; the bloom's has the meadow on the right */
+#stage[data-short] .cheer { right: 52%; top: 0; bottom: 74px; padding: 0 10px; align-content: center; gap: 7px; }
+#stage[data-short] .finale:not(.bloom) .cheer { bottom: 130px; }
+#stage[data-short] .cheer header > .icon { width: 40px; height: 40px; margin-bottom: -6px; }
+#stage[data-short] .cheer h1 { font-size: 50px; -webkit-text-stroke-width: 9px; }
+#stage[data-short] .cheer header p { margin-top: 5px; padding: 4px 12px 2px; font-size: 15px; }
+#stage[data-short] .record { gap: 7px; }
+#stage[data-short] .record li { padding: 6px 10px 4px; }
+#stage[data-short] .record b { font-size: 19px; }
+#stage[data-short] .finale .crowd { left: 0; right: 52%; bottom: 70px; }
+#stage[data-short] .finale .crowd span { flex-basis: 60px; margin: 0 -6px; }
+#stage[data-short] .finale.bloom .crowd { left: auto; right: 2%; bottom: 12px; width: 376px; }
+#stage[data-short] .finale.bloom .crowd span { flex: 0 1 84px; max-width: 23%; margin: 0; }
+#stage[data-short] .finale.bloom .facade { left: auto; right: calc(2% + 85px); bottom: 128px; width: 206px; transform: none; }
+#stage[data-short] .finale > .btn { left: 24%; bottom: 14px; }
+
+/* Copper Kettle: the same arrangement, with its own machine */
+[data-edition=copper] #stage[data-short] .shop { grid-template-rows: 50px minmax(0, 1fr) 104px; }
+[data-edition=copper] #stage[data-short] .hud { grid-template: 1fr 1fr / auto 1fr auto; gap: 0 8px; padding: 2px 10px 4px 8px; }
+[data-edition=copper] #stage[data-short] .track { margin: 0; height: 14px; }
+[data-edition=copper] #stage[data-short] .today { padding: 0 2px; font-size: 22px; line-height: .95; text-align: center; }
+[data-edition=copper] #stage[data-short] .today span { display: block; font-size: 15px; }      /* the month under the day: six figures need the room */
+[data-edition=copper] #stage[data-short] .till { gap: 5px; font-size: 18px; }
+[data-edition=copper] #stage[data-short] .goal { height: 18px; }
+[data-edition=copper] #stage[data-short] .goal em { line-height: 20px; }
+[data-edition=copper] #stage[data-short] .pausebtn { top: 4px; right: 8px; box-shadow: 0 3px 0 #6f351d; }
+[data-edition=copper] #stage[data-short] .machine { margin: 20px 8px -5px 0; padding: 16px 16px 18px; gap: 14px; border-radius: 30px 30px 20px 20px; }
+[data-edition=copper] #stage[data-short] .beacon { top: -19px; height: 21px; border-bottom-width: 4px; }
+[data-edition=copper] #stage[data-short] .side { padding-top: 6px; }
+[data-edition=copper] #stage[data-short] .bench { margin: 10px 8px 4px 0; padding: 12px 16px 8px; gap: 10px; border-radius: 18px; }
+[data-edition=copper] #stage[data-short] .seat .say { font-size: 14px; padding: 1px 9px 0; }
+[data-edition=copper] #stage[data-short] .case { padding: 8px 8px 17px; gap: 7px; }
+[data-edition=copper] #stage[data-short] .tray .name { bottom: -11px; font-size: 14px; line-height: 15px; padding: 1px 10px; }
+[data-edition=copper] #stage[data-short] .shop:has(.item) .case { padding: 8px 8px 17px 50px; }
+[data-edition=copper] #stage[data-short] .shop.delivery .case::after { top: -9px; right: 9px; bottom: auto; }      /* off the names of the trays */
+[data-edition=copper] #stage[data-short] .shop .items { flex-direction: column; bottom: 5px; left: 6px; gap: 3px; }
+[data-edition=copper] #stage[data-short] .item { width: 31px; height: 31px; }
+[data-edition=copper] #stage[data-short] .item .icon { width: 22px; height: 22px; }
+[data-edition=copper] #stage[data-short] .lesson { top: 54px; max-width: none; }
+[data-edition=copper] #stage[data-short] .lesson.low { top: auto; }
+
+/* the endless game's lane: a lower bar, and more meadow for the shops (see copper/lane.js) */
+#stage[data-short] { --hill: 66px; }
+#stage[data-short] .news { top: 6px; }
+#stage[data-short] .news p { height: 31px; font-size: 15.5px; line-height: 30px; }
+#stage[data-short] .news .round { width: 42px; height: 42px; }
+#stage[data-short] .news > .icon { width: 34px; height: 34px; }
+#stage[data-short] .turn { top: 45%; }
+#stage[data-short] .plaque { font-size: 13.5px; }
+#stage[data-short] .here .plaque { font-size: 17px; }
+#stage[data-short] .date { left: 14%; bottom: 7px; }
+#stage[data-short] .date small { margin-left: 29px; font-size: 14px; }
+#stage[data-short] .date b { font-size: 19px; }
+#stage[data-short] .date .icon { width: 24px; height: 24px; }
+#stage[data-short] .sums { left: 41%; bottom: 7px; gap: 3px; }
+#stage[data-short] .sums span { min-width: 162px; padding-right: 10px; }
+#stage[data-short] .sums b { font-size: 16.5px; line-height: 22px; }
+#stage[data-short] .sums .icon { width: 21px; height: 21px; }
+#stage[data-short] .me { right: 13%; bottom: 7px; width: 74px; height: 74px; }
+#stage[data-short] .me > :is(.chef, .person) { left: 5px; top: 1px; width: 64px; height: 64px; }
+#stage[data-short] .me > b { font-size: 13.5px; line-height: 15px; }
+
+/* its pages: the round menu is an oval, the three places stand beside the tiles, lists take two columns */
+#stage[data-short] .sheet.board { max-width: none; padding: 0; }
+#stage[data-short] .board > .x { top: 8px; right: 10px; width: 40px; height: 40px; }
+#stage[data-short] .board .tab { padding: 4px 18px 2px; border-radius: 12px; font-size: 21px; }
+#stage[data-short] .wheel nav { --down: 101px; --out: min(250px, calc(var(--wide) * .32)); }
+#stage[data-short] .wheel nav button { left: -44px; top: -44px; width: 88px; height: 88px; transform: translate(calc(sin(var(--i) * 45deg) * var(--out)), calc(cos(var(--i) * 45deg) * var(--down) * -1)); }
+#stage[data-short] .wheel nav button :is(svg, .chef) { width: 40px; height: 40px; }
+#stage[data-short] .choices nav { top: 8px; }
+#stage[data-short] .choices nav:has(> .btn:nth-of-type(4)) { grid-template-columns: 1fr 1fr; width: min(560px, 84%); }
+#stage[data-short] .choices nav > .word { grid-column: 1 / -1; }
+#stage[data-short] .sheet.board.shelf { --tile: min(72px, calc((var(--wide) - 330px) / 4)); grid-template: 34px auto / calc(4 * var(--tile) + 24px) minmax(230px, 360px); grid-template-areas: 'tab about' 'tiles about'; gap: 12px 18px; padding: 8px 12px 0 16px; }
+#stage[data-short] .sheet.board.shelf:has(.seats) { --tile: min(72px, calc((var(--wide) - 350px) / 5)); grid-template: 34px auto / calc(var(--tile) + 12px) calc(4 * var(--tile) + 24px) minmax(230px, 340px); grid-template-areas: 'tab tab about' 'seats tiles about'; column-gap: 16px; }
+#stage[data-short] .leaf { grid-area: 1 / 1 / 2 / -2; justify-self: end; gap: 8px; font-size: 15.5px; }
+#stage[data-short] .leaf .round { width: 34px; height: 34px; }
+#stage[data-short] .seats { flex-direction: column; justify-content: space-between; align-items: center; padding: 0; }
+#stage[data-short] .seats .tile { width: var(--tile); height: var(--tile); }
+#stage[data-short] .about { min-height: 0; max-height: none; height: calc(var(--tall) - var(--hill) - 14px); gap: 6px; padding: 10px 13px 11px; border-radius: 17px; }
+#stage[data-short] .about header { gap: 9px; padding-right: 38px; }
+#stage[data-short] .about header .pic, #stage[data-short] .about header .pic > :is(svg, .mixer, .ticket) { width: 56px; }
+#stage[data-short] .about header .pic > :is(svg, .mixer, .ticket) { height: 56px; }
+#stage[data-short] .about h3 { font-size: 20px; }
+#stage[data-short] .about header p { font-size: 13.5px; }
+#stage[data-short] .about p { font-size: 14.5px; line-height: 1.22; }
+#stage[data-short] .about dl div { min-height: 25px; font-size: 14px; }
+#stage[data-short] .about:has(.scores div:nth-child(4)) { gap: 4px; padding-block: 8px 9px; }      /* a pip that makes two at once has a line more */
+#stage[data-short] .about:has(.scores div:nth-child(4)) .scores div { padding-block: 3px 1px; }
+#stage[data-short] .about .btn, #stage[data-short] .about .pair .btn { min-height: 40px; font-size: 16.5px; }
+#stage[data-short] .couple .pip > svg { width: 54px; height: 56px; }
+#stage[data-short] .board.info > .tab { left: 16px; top: 8px; }
+#stage[data-short] .info ul { top: 52px; width: min(720px, 95%); grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+#stage[data-short] .info li { min-height: 46px; padding: 3px 12px 2px 6px; }
+#stage[data-short] .info li:nth-child(2), #stage[data-short] .info li:nth-child(3), #stage[data-short] .info li:nth-child(5) { grid-column: 1 / 3; order: 1; }
+#stage[data-short] .picker > div { top: 8px; gap: 9px; }
+#stage[data-short] .picker .word { font-size: 18px; }
+#stage[data-short] .picker .word > span { width: 44px; }
+#stage[data-short] .faces { gap: 7px 14px; }
+#stage[data-short] .faces .person { width: 72px; height: 72px; }
+#stage[data-short] .sheet.board.invest { grid-template: 72px auto 1fr / minmax(0, 1fr) minmax(0, 1.1fr); grid-template-areas: 'tab fund' 'keeper sum' 'perks sum'; gap: 9px 20px; padding: 8px 14px 72px 16px; }
+#stage[data-short] .invest .tab { align-self: start; }
+#stage[data-short] .keeperpic { width: 104px; margin-top: -44px; }
+#stage[data-short] .fund p { padding-right: 50px; }
+#stage[data-short] .sum input { height: 46px; font-size: 26px; }
+#stage[data-short] .perks { padding: 7px 12px 5px; gap: 2px; font-size: 13.5px; line-height: 1.2; }
+
+/* its small cards and conversations */
+#stage[data-short] .sheet.note { max-width: min(460px, 92%); padding: 22px 26px 16px; gap: 9px; }
+#stage[data-short] .note .prizepic > * { width: 72px; height: 72px; }
+#stage[data-short] .speech { min-height: 96px; padding: 13px 26px; }
+#stage[data-short] .parchment { width: min(640px, 92%); padding: 18px 34px 16px; font-size: 18px; line-height: 1.32; }
+#stage[data-short] .daycard > div { gap: 3px; }
+#stage[data-short] .daycard > div > .icon { width: 66px; height: 66px; }
+#stage[data-short] .daycard h1 { font-size: 48px; }
+#stage[data-short] .daycard .word { margin-top: 7px; padding-top: 9px; }
+
+/* its title: two columns of buttons of one width */
+#stage[data-short] .front nav { width: 356px; max-width: 47%; grid-template-columns: 1fr 1fr; gap: 9px 11px; }
+#stage[data-short] .front nav .btn { min-height: 46px; padding-left: 12px; padding-right: 12px; font-size: 19px; }
+#stage[data-short] .front nav .btn:nth-child(odd):last-child { grid-column: 1 / 3; }
+
+/* its closing-time card: the medal stays in sight, what you own stands side by side, and OK is beside the small print */
+#stage[data-short] .sheet.dayend { grid-template-columns: minmax(0, 1fr) auto; width: min(590px, calc(var(--wide) - 178px)); max-height: none; margin: 26px 0 0 112px; padding: 39px 20px 11px; gap: 5px 14px; }
+#stage[data-short] .dayend .stamp { left: calc(50% - 44px); top: -42px; width: 88px; height: 88px; margin: 0; }
+#stage[data-short] .dayend .stamp b { margin-top: -17px; font-size: 36px; }
+#stage[data-short] .dayend ul { grid-column: 1 / 3; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
+#stage[data-short] .dayend li { height: 31px; }
+#stage[data-short] .dayend li:not(.mine) { grid-column: 1 / 3; }
+#stage[data-short] .dayend li > b { min-width: 96px; padding: 4px 11px 2px; font-size: 15.5px; }
+#stage[data-short] .dayend li > :is(span, .meter) { height: 25px; font-size: 18.5px; line-height: 27px; }
+#stage[data-short] .dayend .mine > span { margin-left: 0; padding-right: 18px; }
+#stage[data-short] .dayend .print { padding: 0; font-size: 13.5px; line-height: 1.28; text-align: left; text-wrap: pretty; }
+#stage[data-short] .dayend > .btn { grid-area: 2 / 2 / span 3; align-self: center; min-width: 104px; margin: 0; }
+#stage[data-short] .dayend > .chef { left: -152px; bottom: -8px; width: 160px; }
+
+/* its drawing room: the card of colours, and Fern's verdict with OK beside the last words */
+#stage[data-short] .sheet.palettecard { width: 580px; max-width: 96%; padding: 11px 22px 12px; gap: 8px; }
+#stage[data-short] .palettecard h2 { min-height: 39px; font-size: 23px; }
+#stage[data-short] .palettecard .field { height: 104px; }
+#stage[data-short] .palettecard > .btn { min-height: 42px; }
+#stage[data-short] .sheet.judged { width: min(680px, 96%); padding: 12px 20px 13px; grid-template-columns: 184px minmax(0, 1fr) auto; gap: 9px 14px; }
+#stage[data-short] .judged > h2 { grid-column: 1; align-self: center; font-size: 22px; }
+#stage[data-short] .judged > .named { grid-column: 2 / 4; }
+#stage[data-short] .judged > ul { grid-column: 2 / 4; }
+#stage[data-short] .judged li { min-height: 45px; font-size: 15.5px; }
+#stage[data-short] .judged > .closing { grid-column: 1 / 3; align-self: center; font-size: 14.5px; line-height: 1.25; text-align: left; }
+#stage[data-short] .judged > .btn { grid-column: 3; align-self: center; min-width: 104px; }
+
+/* the drawing room: the six tools stand the full height at the left. Safari doesn't squeeze them, so they have a size that fits */
+#stage[data-short] .drawroom { grid-template-areas: 'kit head extras' 'kit paper extras'; }
+#stage[data-short] .kit { gap: 7px; }
+#stage[data-short] .kit button { flex: none; height: 49px; }
+
+/* badges stay readable when the phone's browser keeps its bars open */
+#stage[data-short] :is(.tile > i:not(.mark-learn), .meter .flag) { font-size: 13.5px; }
+#stage[data-short] :is(.ticket em, .wheel nav small) { font-size: 13.5px; }

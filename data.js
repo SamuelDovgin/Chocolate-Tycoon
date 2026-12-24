@@ -1,33 +1,55 @@
+import { copper, pantryFrom, atelierFrom } from './edition.js';
+
 // Everything that is content rather than rules: people, designs, shops, prices and the story.
 
 export const TYPE_NAME = { white: 'White', milk: 'Milk', dark: 'Dark' };
 
 /** Who comes to the counter: how many seconds they wait, what they eat, and from which day. */
 export const GUESTS = [
-  { id: 'nana', name: 'Nana Wool', patience: 23, taste: null, weight: 1.5, from: 1, place: 'dairy',
+  { id: 'nana', name: 'Nana Wool', patience: copper ? 22.7 : 23, taste: null, weight: 1.5, from: 1, place: 'dairy',
     note: 'Runs the Dairy. Eats anything, and is in no hurry.' },
-  { id: 'bram', name: 'Bram', patience: 18, taste: null, weight: 1.5, from: 1, place: 'glasshouse',
+  { id: 'bram', name: 'Bram', patience: copper ? 17.5 : 18, taste: null, weight: 1.5, from: 1, place: 'glasshouse',
     note: 'Grows the cacao, delivers the post. Never fussy.' },
-  { id: 'otto', name: 'Otto', patience: 14, taste: null, weight: 1.5, from: 1, place: 'sundries',
+  { id: 'otto', name: 'Otto', patience: copper ? 13.7 : 14, taste: null, weight: 1.5, from: 1, place: 'sundries',
     note: 'Sells odds and ends. Likes everything, and wants it now.' },
-  { id: 'fern', name: 'Fern', patience: 13.5, taste: 'milk', from: 4, place: 'atelier',
+  { id: 'fern', name: 'Fern', patience: 13.5, taste: 'milk', from: copper ? 11 : 4, place: 'atelier',
     note: 'The artist on the hill. Milk chocolate only.' },
-  { id: 'crumb', name: 'Mrs. Crumb', patience: 16, taste: 'white', from: 5, place: 'pantry',
+  { id: 'crumb', name: 'Mrs. Crumb', patience: 16, taste: 'white', from: copper ? 13 : 5, place: 'pantry',
     note: 'Keeps the Pantry. White chocolate, like her flour.' },
-  { id: 'tock', name: 'Professor Tock', patience: 19, taste: 'dark', from: 7, place: 'clock',
+  { id: 'tock', name: 'Professor Tock', patience: 19, taste: 'dark', from: copper ? 13 : 7, place: 'clock',
     note: 'Minds the clock tower. The darker the better.' },
-  { id: 'pepper', name: 'Pepper', patience: 13, taste: 'milk', two: 2.2, from: 9, place: 'nursery',
+  { id: 'pepper', name: 'Pepper', patience: 13, taste: 'milk', two: 2.2, from: copper ? 13 : 9, place: 'nursery',
     note: 'Helps at the Nursery. Milk chocolate, often one for each paw.' },
-  { id: 'blanche', name: 'Lady Blanche', patience: 13.5, taste: 'white', two: 1.6, from: 11, place: null,
+  { id: 'blanche', name: 'Lady Blanche', patience: 13.5, taste: 'white', two: 1.6, from: copper ? 13 : 11, place: null,
     note: 'Has taken a suite for the season. White, to match.' },
-  { id: 'brine', name: 'Captain Brine', patience: 17, taste: 'dark', two: 2, from: 13, place: 'quay',
-    note: 'Trades off his boat at the Quay. Black coffee, cold wind, dark chocolate.' },
+  { id: 'brine', name: 'Captain Brine', patience: 17, taste: 'dark', two: 2, from: 13, place: copper ? 'bazaar' : 'quay',
+    note: copper ? 'Runs the Flea market off his boat. Black coffee, cold wind, dark chocolate.' : 'Trades off his boat at the Quay. Black coffee, cold wind, dark chocolate.' },
   { id: 'sel', name: 'Monsieur Sel', patience: 15, taste: 'daily', two: 0, tip: 0.5, weight: 0.8, from: 15, place: null,
-    note: 'The critic. Pays half as much again, but his taste changes daily. The Gazette knows.' },
+    note: `The critic. Pays half as much again, but his taste changes daily. ${copper ? 'It’s on the morning card.' : 'The Gazette knows.'}` },
 ];
 
 /** What you sell: the level it needs, the price of one chocolate, and what the mould costs. */
-export const DESIGNS = [
+export const DESIGNS = copper ? [
+  // As recorded: a chocolate sells for 400 gold and 50 more for every level its mould needs. Moulds cost
+  // about 1,000 gold a level at first and 345,000 at level 44, the dearest one the recordings show.
+  { id: 'button', name: 'Star', level: 1, price: 500, cost: 0 },
+  { id: 'tile', name: 'Tile', level: 2, price: 550, cost: 1500 },
+  { id: 'leaf', name: 'Leaf', level: 4, price: 600, cost: 4000 },
+  { id: 'shell', name: 'Shell', level: 6, price: 700, cost: 6000 },
+  { id: 'heart', name: 'Heart', level: 8, price: 800, cost: 8000 },
+  { id: 'pod', name: 'Cacao pod', level: 10, price: 900, cost: 10000 },
+  { id: 'crown', name: 'Crown', level: 12, price: 1000, cost: 13000 },
+  { id: 'bow', name: 'Bow', level: 14, price: 1100, cost: 17000 },
+  { id: 'rose', name: 'Rose', level: 16, price: 1200, cost: 21000 },
+  { id: 'castle', name: 'Castle', level: 19, price: 1350, cost: 30000 },
+  { id: 'swan', name: 'Swan', level: 22, price: 1500, cost: 40000 },
+  { id: 'anchor', name: 'Anchor', level: 25, price: 1650, cost: 55000 },
+  { id: 'butterfly', name: 'Butterfly', level: 28, price: 1800, cost: 74000 },
+  { id: 'teapot', name: 'Teapot', level: 32, price: 2000, cost: 108000 },
+  { id: 'balloon', name: 'Balloon', level: 36, price: 2200, cost: 160000 },
+  { id: 'ship', name: 'Tall ship', level: 40, price: 2400, cost: 234000 },
+  { id: 'tortoise', name: 'Tortoise', level: 44, price: 2600, cost: 345000 },
+] : [
   { id: 'button', name: 'Button', level: 1, price: 400, cost: 0 },
   { id: 'tile', name: 'Tile', level: 2, price: 460, cost: 1500 },
   { id: 'leaf', name: 'Leaf', level: 4, price: 530, cost: 3000 },
@@ -41,19 +63,27 @@ export const DESIGNS = [
   { id: 'swan', name: 'Swan', level: 22, price: 1500, cost: 38000 },
 ];
 
-export const PACK = 24;                    // everything in the Pantry comes in twenty-fours
+export const PACK = copper ? 30 : 24;
 export const INGREDIENTS = {
-  cream: { name: 'Cream', pack: 480, note: 'For cream and caramel blocks. Goes off overnight.' },
-  cocoa: { name: 'Cocoa', pack: 480, note: 'For cocoa and caramel blocks. Keeps.' },
-  sugar: { name: 'Sugar', pack: 480, note: 'One for every chocolate. Keeps.' },
+  cream: { name: 'Cream', pack: copper ? 750 : 480, note: 'For cream and caramel blocks. Goes off overnight.' },
+  cocoa: { name: 'Cocoa', pack: copper ? 750 : 480, note: 'For cocoa and caramel blocks. Keeps.' },
+  sugar: { name: 'Sugar', pack: copper ? 750 : 480, note: 'One for every chocolate. Keeps.' },
 };
-export const DELIVERY = 45;                // for one, when you run out while the shop is open
+export const DELIVERY = copper ? 60 : 45;                // for one, when you run out while the shop is open
 
 export const FILLINGS = {
   strawberry: { name: 'Strawberry', pack: 850, add: 0.09, color: '#e8476f' },
   hazelnut: { name: 'Hazelnut', pack: 1300, add: 0.14, color: '#c98a4b' },
   pistachio: { name: 'Pistachio', pack: 1800, add: 0.19, color: '#8fb54a' },
 };
+/** The endless game: what goes on top of a chocolate you designed yourself. One portion for each, like syrup. */
+export const TOPPINGS = {
+  almond: { name: 'Almond slivers', pack: 700, add: 0.07 },
+  pearls: { name: 'Sugar pearls', pack: 1050, add: 0.11 },
+  raspberry: { name: 'Raspberry pieces', pack: 1500, add: 0.15 },
+};
+export const EXTRAS = copper ? { ...FILLINGS, ...TOPPINGS } : FILLINGS;
+export const extraName = id => FILLINGS[id] ? `${FILLINGS[id].name} syrup` : TOPPINGS[id].name;
 
 /**
  * What Otto sells for the shop. Most things come in steps: each step has its own name, its price,
@@ -61,7 +91,7 @@ export const FILLINGS = {
  */
 export const UPGRADES = [
   { id: 'drain', steps: [{ name: 'Kettle drain', cost: 2400, level: 2, text: 'Empties the kettle when a mix is past saving. What was in it is lost.' }] },
-  { id: 'pocket', steps: [{ name: 'Apron with pockets', cost: 3000, level: 3, text: 'Three things you didn’t use keep until tomorrow, not one.' }] },
+  { id: 'pocket', steps: [{ name: 'Apron with pockets', cost: 3000, level: 3, text: `Three things you didn’t use keep until tomorrow, ${copper ? 'instead of getting lost at closing' : 'not one'}.` }] },
   { id: 'till', steps: [{ name: 'Brass till', cost: 4000, level: 2, text: 'Coins stay on the counter twice as long.' }] },
   { id: 'dome', steps: [
     { name: 'Glass dome', cost: 4800, level: 3, text: 'Keeps three leftovers of each type overnight, not one.' },
@@ -75,7 +105,7 @@ export const UPGRADES = [
   { id: 'counter', steps: [
     { name: 'Longer counter', cost: 7200, level: 4, text: 'Each tray holds eight chocolates.' },
     { name: 'Tiered stand', cost: 20000, level: 11, text: 'Each tray holds ten chocolates.' }] },
-  { id: 'icebox', steps: [
+  { id: 'icebox', steps: copper ? [{ name: 'Ice box', cost: 100000, level: 8, text: 'All your cream keeps overnight.' }] : [
     { name: 'Ice box', cost: 8000, level: 5, text: 'Up to 60 cream keeps overnight.' },
     { name: 'Cold room', cost: 24000, level: 13, text: 'All your cream keeps overnight.' }] },
   { id: 'kettle', steps: [
@@ -86,13 +116,31 @@ export const UPGRADES = [
   { id: 'sign', steps: [{ name: 'Painted sign', cost: 22000, level: 10, text: 'Two more customers every day.' }] },
 ];
 
+// Copper Kettle has mixers to choose from instead of springs, and something new for whoever invests.
+if (copper) {
+  UPGRADES.splice(UPGRADES.findIndex(u => u.id === 'press'), 1);
+  UPGRADES.push({ id: 'motor', steps: [{ name: 'Brass motor', cost: 16000, level: 10, stage: 1, text: 'All three pips cook faster.' }] });
+}
+
+/**
+ * Copper Kettle: the five mixers. Each is good at one thing and worse at another, so the best one is a matter of
+ * taste. `stage` is how many stars Odds & Ends needs before Otto will sell it. `cfg` goes to the engine.
+ */
+export const MIXERS = [
+  { id: 'plain', name: 'Old Faithful', cost: 0, level: 1, stage: 0, good: 'It came with the shop, and it still works.', bad: 'It does nothing special.', cfg: {} },
+  { id: 'slow', name: 'Slowcoach', cost: 6000, level: 3, stage: 0, good: 'Blocks stay half as long again.', bad: 'Fewer of them come up.', cfg: { gap: 2, life: 2.3, waveSizes: [12, 18, 22, 17, 7, 2] } },
+  { id: 'quick', name: 'Quickstep', cost: 12000, level: 5, stage: 0, good: 'Blocks come up a quarter faster.', bad: 'They are gone sooner, too.', cfg: { gap: 1.34, life: 1.18 } },
+  { id: 'star', name: 'Stargazer', cost: 30000, level: 10, stage: 1, good: 'Three more stars a day, and they stay twice as long.', bad: 'Fewer blocks at a time.', stars: 3, cfg: { starLife: 11.2, waveSizes: [26, 24, 16, 8, 2, 0] } },
+  { id: 'full', name: 'Full House', cost: 60000, level: 14, stage: 2, good: 'More blocks at a time.', bad: 'Stars leave twice as fast.', cfg: { starLife: 2.8, waveSizes: [4, 13, 23, 22, 11, 3] } },
+];
+
 /**
  * A share in a neighbour's business. Every shop on the lane sells three, each dearer than the
  * last, and each changes something for good. With three in every shop the lane is in bloom.
  */
 export const SHARES = {
   cost: [5000, 13000, 30000],
-  from: { dairy: 12, glasshouse: 12 }, fromElse: 16,       // the day the first ones are offered
+  from: { dairy: 12, glasshouse: 12, ...(copper && { sundries: 12 }) }, fromElse: 16,       // the day the first ones are offered
   text: {
     pantry: ['Sugar costs a fifth less.', 'Sugar costs two fifths less.', 'Anything you run out of is delivered at the shelf price.'],
     dairy: ['Cream costs a fifth less.', 'Cream costs two fifths less.', 'A churn of 12 cream on your step every morning.'],
@@ -105,11 +153,27 @@ export const SHARES = {
   },
 };
 
+/**
+ * Copper Kettle: you put gold into a shop in the evening, as much as you like, and it earns stars. These are the
+ * sums at which the five stars come. Every star takes a twentieth off all its prices. The first, third and fifth do
+ * something more.
+ */
+export const STAGES = [10000, 60000, 300000, 1200000, 4000000];
+export const PERKS = {
+  pantry: ['Sells sugar by the hundred, much cheaper.', 'Whatever runs out is delivered at the shelf price.', 'Leaves 30 sugar on your step every morning.'],
+  dairy: ['Sells cream by the churn of 300.', 'Leaves 12 cream on your step every morning.', 'Leaves 30 cream on your step every morning.'],
+  glasshouse: ['Sells cocoa by the crate of 300.', 'Leaves 12 cocoa on your step every morning.', 'Leaves 30 cocoa on your step every morning.'],
+  atelier: ['A lesson costs half as much.', 'A drawing of your own takes 75 stars, not 100.', 'Every chocolate sells for a twentieth more.'],
+  sundries: ['New on the shelf: the brass motor and the Stargazer mixer.', 'Two of everything for your apron, every morning.', 'Coins and stars stay longer. Otto won’t say how.'],
+  clock: ['A ticket three days back.', 'A ticket a whole week back.', 'Your shop stays open ten seconds longer.'],
+  nursery: ['Better seeds, and a fourth pip to choose from.', 'Seeds sprout three days sooner.', 'Paired pips leave better seeds.'],
+};
+
 export const PLACES = [
   { id: 'shop', name: 'Your shop', from: 1, keeper: null },
-  { id: 'pantry', name: 'The Pantry', from: 4, keeper: 'crumb', say: 'Cream, cocoa, sugar. Everything else is icing.' },
-  { id: 'atelier', name: 'Atelier', from: 5, keeper: 'fern', say: 'A better shape is worth a better price.' },
-  { id: 'sundries', name: 'Odds & Ends', from: 6, keeper: 'otto', say: 'If it’s useful, it’s in here somewhere.' },
+  { id: 'pantry', name: 'The Pantry', from: pantryFrom, keeper: 'crumb', say: 'Cream, cocoa, sugar. Everything else is icing.' },
+  { id: 'atelier', name: 'Atelier', from: atelierFrom, keeper: 'fern', say: 'A better shape is worth a better price.' },
+  { id: 'sundries', name: 'Odds & Ends', from: copper ? 2 : 6, keeper: 'otto', say: 'If it’s useful, it’s in here somewhere.' },
   { id: 'clock', name: 'Clock tower', from: 7, keeper: 'tock', say: 'Yesterday is still in the drawer, if you want it back.' },
   { id: 'nursery', name: 'Pip nursery', from: 9, keeper: 'pepper', say: 'Mind your ankles. They nibble.' },
   { id: 'dairy', name: 'The Dairy', from: 12, keeper: 'nana', say: 'Sit down, dear. The cream isn’t going anywhere.' },
@@ -117,9 +181,19 @@ export const PLACES = [
   { id: 'quay', name: 'The Quay', from: 13, keeper: 'brine', say: 'New cargo with every other tide. Have a rummage.' },
 ];
 
+// Copper Kettle: Madame Praline stays on at the shop, and Captain Brine sells from a stall. This is the order in which
+// you walk past them.
+if (copper) {
+  PLACES.splice(PLACES.findIndex(p => p.id === 'quay'), 1);
+  Object.assign(PLACES[0], { keeper: 'praline', say: 'Whenever you’re ready, dear.' });
+  PLACES.push({ id: 'bazaar', name: 'Flea market', from: 6, keeper: 'brine', say: 'New stock every other day. Have a rummage.' });
+  const walk = ['shop', 'clock', 'pantry', 'dairy', 'nursery', 'atelier', 'glasshouse', 'sundries', 'bazaar'];
+  PLACES.sort((a, b) => walk.indexOf(a.id) - walk.indexOf(b.id));
+}
+
 /** What each keeper says the first time you come in, and once you hold all three shares. */
 export const WELCOME = {
-  pantry: ['You’re the one who took on Number One? Then you’ll be needing me. Everything comes in twenty-fours, and the cream won’t see tomorrow.', 'Partner! Mind the flour, it gets everywhere.'],
+  pantry: [`You’re the one who took on Number One? Then you’ll be needing me. Everything comes in packs of ${PACK}. Keep an eye on the cream!`, 'Partner! Mind the flour, it gets everywhere.'],
   atelier: ['Oh! A customer who makes chocolate. A new mould costs gold, and learning it costs a steady hand. Trace it once around and it’s yours.', 'Our shop, I suppose I should say now. I’ve hung your first Button by the door.'],
   sundries: ['Welcome, welcome. Nothing in here is new, but all of it works. Mostly. The better things want a shop of some standing, so come back as you grow.', 'Half of this is yours anyway, partner. Don’t ask which half.'],
   clock: ['Ah. You’ll have had a bad day, then. Nobody climbs ninety stairs after a good one. I can give you yesterday morning back, for a fee.', 'Partner, the clock has never been so nearly right.'],
@@ -130,8 +204,7 @@ export const WELCOME = {
 };
 
 /** The day the Salty Biscuit ties up. Its cargo changes every other day after that. */
-export const QUAY_DAY = 13;
-
+export const QUAY_DAY = copper ? 6 : 13;                 // in Copper Kettle, the Flea market's first day
 
 export const ITEMS = {
   watch: { name: 'Pocket watch', text: 'Ten more seconds of business.' },
@@ -140,8 +213,17 @@ export const ITEMS = {
   hat: { name: 'Party hat', text: 'For 20 seconds nobody minds which type they get.' },
 };
 
+/** Classic: the deed, and the evening by which the bank wants the gold for it. */
 export const DEED = 80000;
 export const DEED_DAY = 30;
+/**
+ * Copper Kettle has no deed and no last day. The bank's man comes for the rent on the last evening of every month:
+ * 100,000 gold in January and 10,000 more each month, as recorded.
+ */
+export const RENT = 100000;
+export const RENT_STEP = 10000;
+/** From this day Odds & Ends sells one of each of the ITEMS every morning (Copper Kettle). */
+export const APRON_DAY = 17;
 const price = DEED.toLocaleString('en');
 
 /** One front page a day. quest.kind is checked in career.js. */
@@ -208,6 +290,36 @@ export const BLOOM = {
   text: 'The deed hangs above the till. Madame Praline already has another idea: a lane where every door has a partner. Hold all three shares in each of the eight shops, and Praline Lane will be in bloom.',
 };
 
+// Copper Kettle: each lesson comes with the thing it is about. The neighbours do the talking, in copper/story.js.
+if (copper) {
+  const day = (head, quest) => ({ head, text: '', quest });
+  for (const id in STORY) delete STORY[id];
+  Object.assign(STORY, {
+    1: day('A shop of your own', { kind: 'percent', n: 100, gold: 400, exp: 10 }),
+    2: day('A queue before breakfast', { kind: 'cool', n: 8, gold: 800, exp: 10 }),
+    3: day('A glint in the kettle', { kind: 'golden', n: 1, stars: 4, exp: 10 }),
+    4: day('Stars over the lane', { kind: 'stars', n: 2, gold: 1200, exp: 10 }),
+    5: day('The last of the free cocoa', { kind: 'thrift', n: 4, gold: 1000, exp: 10 }),
+    6: day('Market day', { kind: 'stock', n: 30, exp: 10 }),
+    7: day('A second chance', { kind: 'cool', n: 10, stars: 4, exp: 10 }),
+    8: day('An ice box on loan', { kind: 'stars', n: 2, gold: 1000, exp: 10 }),
+    9: day('Pips in bloom', { kind: 'sold', n: 12, gold: 1000, exp: 10 }),
+    10: day('After hours', { kind: 'percent', n: 120, gold: 1200, exp: 10 }),
+    11: day('Fern comes down the hill', { kind: 'type', type: 'milk', n: 5, gold: 1000, exp: 10 }),
+    12: day('The Atelier opens its doors', { kind: 'learn', gold: 800, exp: 20 }),
+    13: day('New faces', { kind: 'type', type: 'dark', n: 5, gold: 2000, exp: 10 }),
+    14: day('Syrup in the Pantry', { kind: 'golden', n: 2, stars: 6, exp: 15 }),
+    15: day('The critic is in town', { kind: 'guest', who: 'sel', gold: 2400, exp: 15 }),
+    16: day('Everybody wants a partner', { kind: 'share', stars: 6, exp: 20 }),
+    17: day('Otto clears a shelf', { kind: 'nobad', n: 10, gold: 2000, exp: 15 }),
+    18: day('The Dairy wants its shelf back', { kind: 'percent', n: 120, gold: 2000, exp: 15 }),
+    21: day('Ten days to the rent', { kind: 'percent', n: 140, gold: 3000, exp: 15 }),
+    25: day('A crowd at the stall', { kind: 'cargo', gold: 2000, exp: 15 }),
+    31: day('The last day of January', { kind: 'percent', n: 120, gold: 3000, exp: 15 }),
+    32: day('A quiet first of the month', { kind: 'percent', n: 120, gold: 3000, exp: 15 }),
+  });
+}
+
 export const HEADLINES = [
   ['Pip found asleep in teapot', 'It was returned to its owner, who had not noticed.'],
   ['Lamplighter retires, lamps unsure', 'They have been going on by themselves ever since.'],
@@ -222,6 +334,41 @@ export const HEADLINES = [
   ['Snail wins lane race', 'All other entrants were disqualified for running.'],
   ['Moon unusually round', 'Fern has painted it eleven times.'],
 ];
+
+// A shop that never has to close needs more news. The day picks every fifth headline, so
+// the length of the list must not be a multiple of five.
+if (copper) HEADLINES.push(
+  ['Bakery smells of toast', 'The baker says this was always the plan.'],
+  ['Bridge repainted the same colour', 'Residents agree that it looks much better.'],
+  ['Postman delivers own birthday card', 'He signed for it with a flourish.'],
+  ['Lost kite found wearing hat', 'Nobody has reported a missing hat.'],
+  ['Wind changes its mind', 'Washing was hung out, taken in and hung out again.'],
+  ['Choir praised for quiet passage', 'The sheet music had blown away.'],
+  ['Puddle enters third week', 'The council has given it a small fence.'],
+  ['Gardener beats slug', 'The slug has asked for a rematch.'],
+  ['Town hall door sticks again', 'Meetings now end when somebody pushes.'],
+  ['Fishmonger reports quiet morning', 'The fish had nothing to add.'],
+  ['Weathervane points at bakery', 'Nobody has had the heart to correct it.'],
+  ['New bench thoroughly tested', 'Testing is expected to go on all summer.'],
+  ['Painter runs out of blue', 'Tomorrow’s sky will be mostly cloud.'],
+  ['Umbrella returned after nine years', 'It is said to have seen a great deal.'],
+  ['Echo on hill gets the last word', 'The last word was “word”.'],
+  ['Spoon missing from tea room', 'Everybody has been asked to check their pockets.'],
+  ['Biscuit tin found full of buttons', 'The sewing box is being searched for biscuits.'],
+  ['Harbour light mistaken for moon', 'Two poems have had to be withdrawn.'],
+  ['Street sweeper sweeps twice', 'The second time, he says, was for pleasure.'],
+  ['Library book due back tomorrow', 'So says the borrower, as he has since spring.'],
+  ['Cobbler’s children go barefoot', 'They say it is nicer in the grass.'],
+  ['Fog lifts, finds nothing underneath', 'It has put itself back.'],
+  ['Market sells out of string', 'Several parcels remain at large.'],
+  ['Brass band practises downhill', 'The tuba arrived first.'],
+  ['Stargazers report a cloud', 'They have given it a name.'],
+  ['Kettle judged loudest on the lane', 'Its owner calls it a singer.'],
+  ['Sign says “wet paint”', 'Eleven people checked. It was.'],
+  ['Mayor cuts ribbon, then finger', 'The opening went ahead with a plaster.'],
+  ['Haystack wins tidiest in show', 'There was some talk of a needle.'],
+  ['Letter to the editor arrives unsigned', 'We thank the writer for the jam.'],
+);
 
 /** What a neighbour says to a present they like, and to one they do not. */
 export const THANKS = {
