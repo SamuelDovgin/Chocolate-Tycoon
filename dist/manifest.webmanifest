@@ -1,0 +1,13 @@
+{
+  "name": "Praline Lane",
+  "short_name": "Praline Lane",
+  "description": "Mix, mould and serve. A chocolate shop game.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#430b23",
+  "theme_color": "#5a1230",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

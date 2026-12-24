@@ -1,0 +1,46 @@
+# Praline Lane
+
+A chocolate shop game for the browser, on phones and computers.
+
+**Play it: https://samueldovgin.github.io/Chocolate-Tycoon/**
+
+Tap cream, caramel and cocoa blocks to fill the kettle. The mix decides whether you make white, milk or dark chocolate. Feed it to three hungry pips, serve the queue before anyone loses patience, and catch the coins before they vanish. Between days there is a small town to visit, with moulds to learn, pips to raise and neighbours to win over. You have thirty days to buy the deed to the shop.
+
+## An original game
+
+Praline Lane has its own name, characters, art, town, levels, prices, story and music. Its rhythm of mixing, feeding and serving is a nod to the phone shop games of around 2011, above all Com2uS's *Chocolate Tycoon*. It uses nothing taken from that game and is not connected with Com2uS.
+
+## Running it
+
+There is no build step and nothing to install.
+
+```bash
+python3 tools/serve.py
+```
+
+Then open http://localhost:8791/.
+
+```bash
+node --test tests/*.test.mjs
+```
+
+```bash
+node tools/simulate.mjs
+```
+
+The first command runs the tests. The second plays the whole story with simple bots, to check that it is neither too easy nor too hard.
+
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| `dist/engine.js` | One day in the shop: blocks, kettle, pips, customers. No drawing. |
+| `dist/career.js` | Everything between days: money, levels, stock, moulds, pips, friends. |
+| `dist/data.js` | Guests, prices, upgrades, the story and the newspaper. |
+| `dist/shop.js`, `dist/town.js`, `dist/cards.js`, `dist/workshop.js` | The screens. |
+| `dist/art.js`, `dist/scenes.js` | Every picture, drawn in code as SVG. |
+| `dist/audio.js` | Every sound and tune, made in code with Web Audio. |
+
+Progress is saved in the player's browser and nowhere else. The two typefaces, Baloo 2 and Oleo Script, load from Google Fonts.
+
+Every push to `main` is tested and published by `.github/workflows/pages.yml`.
