@@ -43,4 +43,4 @@ The first command runs the tests. The second plays the whole story with simple b
 
 Progress is saved in the player's browser and nowhere else. The two typefaces, Baloo 2 and Oleo Script, load from Google Fonts.
 
-Every push to `main` is tested and published by `.github/workflows/pages.yml`.
+Every push to `main` runs the tests, then `.github/workflows/pages.yml` puts `dist/` on the `gh-pages` branch, which is the site.
