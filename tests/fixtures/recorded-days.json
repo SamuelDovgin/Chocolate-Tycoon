@@ -1,0 +1,122 @@
+{
+ "note": "Measured from recordings of the 2011 original. Each log is one day at the machine: w, o, d = a cream, caramel or cocoa block tapped; x = a block whose colour could not be seen; F = one feeding (3 blocks), F2 = two at once; start5 = 5 blocks already in the tank. The letter after a slash is what the tank's label then said: W white, M milk, D dark, G golden.",
+ "days": [
+  {
+   "day": "1",
+   "level": 1,
+   "target": 3300,
+   "gold": 6500,
+   "percent": 196,
+   "customers": 10,
+   "log": "o/M x/D w/M d/M F/M o/M o/M x/M w/M d/M w/M F/M w/M w/W d/M o/M F/M w/M w o/W F/W d/M d/M d/M o/M F/M F/M F d/D o/D w/M o/M d/M d/M o o/M F/M F/M o/M d/D d/D d/D w/M o/M o/M d d/D d/D F/D w/M d/D d/D o/D F F"
+  },
+  {
+   "day": "2",
+   "level": 2,
+   "target": 3400,
+   "gold": 7600,
+   "percent": 223,
+   "customers": 12,
+   "log": "w d d/M x/M d/M w/M w/M w/M w w/W w/W o/W w/W w/W F/W F/W F/W o/W d/M o/M d/M d/M o/M w/M w/M o/M o/M F/M F F/M d/M o/M d/M w/M w/M o/M o d/M F x x x/M F/M F/M F/M w/M w o/M o/M o d/M o/M o/M d o/M d/M x/M o/M x/M F F F/M w/M d/M o/M d d/M d w/M w/M d w/M F/M F/M F/M w o d/M w/M d/M w/M F/M F F/M o/M o/M d o/M o/M d/M w/M d w d w w F6"
+  },
+  {
+   "day": "3",
+   "level": 3,
+   "target": 3900,
+   "gold": 7200,
+   "percent": 184,
+   "customers": 12,
+   "log": "start2 x F o/M o/M o/M d/M d/D w w/M o/M d/M w/M d/M w/M w o/M o d w/M o d d/M F F/M F/M o/M d/G w/M w/M w d/M d w d/M F/M d/M o/M F F/M w/M d/M d/G w/M F/M d/G w w/M F/M F/M o/M o/M d/M o w/M F/M d/M w w/M w/M F F/M w o/M o w o/M w/M o/M d x/M F/M w/M o/M F/M F/M o/M x/M o d/M d/M d d/G F/G F/G F/G w/M x/M w w/M d/M w/M d o w/M F F/M F/M w/M d F2 w F2"
+  },
+  {
+   "day": "4",
+   "level": 3,
+   "target": 3900,
+   "gold": 8800,
+   "percent": 225,
+   "customers": 12,
+   "log": "start2 w F o/M o/M d/M o o/M o o/M F/M F/M d/D w d/M F/M w/W w/W d o/M o/M d/M w/M F F/M d/M o/M d/D d/D F/D d d/D w o/M w o/M o/M o/M o o/M w/M w/M d/M o d d/G F/G F/G F/G o/G w/M d/M w/M o/M d/M w/M F/M F/M F/M w/M d/M d w/M o/M o/M o d/M F/M F/M d d/M d/M F/M w/M w/M w w/M F/M F/M o/M o w/M F/M o/M o/M o d/M d/M F/M F/M o/M w/M o/M d/M d/G F/G o/M w/M F/M F/M w/M w o/M w/W d d o/M w o F o F F o"
+  },
+  {
+   "day": "5",
+   "level": 4,
+   "target": 4300,
+   "gold": 7200,
+   "percent": 167,
+   "customers": 12,
+   "log": "start2 w F w/W w/W d/W w/W w d/W w w/W o o/W d/M F/M F/M F/M x/M d/M d/M d/D o/M d/D d/D w/M d/D F/D d/D x/M F/M F/M w/M d/M o/M w/M o/M d/M F/M d/M d d w w/M o/M o/M F F/M o o d/M d/M o o/M o/M F/M o/M d d w w/M w o/M o/M F F/M w/M o w/M d/M F/M w o/M w/M w w/M F/M w d/M w/M F/M o/M F/M d/M d/M d d/M d/M F/M w/M d/M F/M o o/M o/M d/G F/G F/G d/M o o/M d/M w/M w/M F F/M F/M o/M w F2 w F2"
+  },
+  {
+   "day": "6",
+   "level": 5,
+   "target": 4900,
+   "gold": 7200,
+   "percent": 146,
+   "customers": 12,
+   "log": "start1 x x F o d/D d/D F d/D w/M w/W w/W F/W o/M o w d/M F/M o/M d/M d/D o o/M o/M d/M d d d/D F/D F/D w/M w/M o/M F/M d w/M w/M o/M o/M w/M d/M d/M F/M F F/M w/M w/M d/M d o/M d/M d/M d/M w/M o/M F F/M F/M o/M o/M o/M w d/M d/M d d w/M o/M o/M w/M F/M F F/M w/M d d/M d d d d/D o d/D w/M F/M F F/M d/D o/M d/D o d/D d/G w/D o/M o w/M F/M F F/M d o/M o o/M d/M x/M d/M w/M w/M F/M F/M F/M o/M d/M o o"
+  },
+  {
+   "day": "7",
+   "level": 5,
+   "target": 4900,
+   "gold": 7200,
+   "percent": 146,
+   "customers": 12,
+   "log": "x x x F w/W o/W o/W w/W F/W d/M o o/G w/M F/M d o/M F/M w o d/M w/M F/M o/M w/W w w/W d/W w/W F/W F/W o o/M w o/M o/M F/M w/W w/W d o/M d/M F/M F/M o/M d/M w/M o/M w/M F/M F/M o/M F d/D o/D d d/D d d/D d/D w/D d d/D F/D F/D o/D d/D w/D w/M o/M d/M o w/M d/M F/M w F/M w/M F/M o w d d d/M w/M o/M x/M o/G o/G F/G F/G w/M F/M o/M w d d/M w/M o/M o/M d/M d o/G w/M F F F/M o/M d o w w w F5"
+  },
+  {
+   "day": "7 again",
+   "level": 5,
+   "target": 4900,
+   "gold": 6000,
+   "percent": 122,
+   "customers": 10,
+   "log": "x x x F d/D o/D d d/D d/D F/D o o/D d/D w/M d/D o o/M F/M F/M o/M d/D o/M w w d/M o/M F F F/M w/W w o/W d/M w o/M o o/M o/M F F o/M o/M F/M w/W d o o/M d/M o/M d/M o/M d o w/M F/M F/M F/M w/M w/M d/M o/M o d/M w/M o/M o/M w w/M x/M d/M o/M F/M F/M F/M o/M o/M d/M d/M F F/M F/M w/M o d/M w/M o/M d/M o/M w/M o/M F/M F F/M w/M d/M w/M o/M o/M w d/M w/M d/M w o d/M F F"
+  },
+  {
+   "day": "8",
+   "level": 6,
+   "target": 5400,
+   "gold": 7800,
+   "percent": 144,
+   "customers": 13,
+   "log": "x x x F o/M w/W d w d/M w o/M w/M F/M F/M w/W o/W o/M w/W F/W w/W o/W o/W w/W o/W d/M d/M o/M d/M d/M d/G w/M d/M w/M o/M w/M d/M F F F/M w/M d/M o/M d/M w/M d/M o/M d/G d/M F/M F/M F/M o/M w w/M w/M o/M o/M o/M o/M o/M F F/M F/M w/M d/M w/M w/M w/M o/M w/M o/M d/M F/M F/M F/M o/M w/M o/M w/M d/M d/M d/M F F/M F/M w/M w w/M w/W o/M o/M d/M d/M d F/M F/M F/M w/M w/M w/M w/W d/M w/M d/M d/M d/M d/M d/M F/M F/M F/M d/M w/M d/M w d o/M o"
+  },
+  {
+   "day": "9",
+   "level": 6,
+   "target": 5400,
+   "gold": 7800,
+   "percent": 144,
+   "customers": 13,
+   "log": "start1 w w F o/M w/W d/M d/M w/M F/M d/M F w/W w w/W w/W o/W d/W w/W F/W o/W o o/W o/M o/M o/M F/M F/M d o/M d/M o/M d/M w/M w o/M d/M F/M o/M w d w/M F/M F/M o/M o/M d o/M o/M o w w/M d/M d w/M F/M F/M F/M d/M w/M o/M d/M w w/M d/M w/M o/M w/M F/M F/M F/M o/M w/M o/M w/M w/M d w d w/M F F F/M d/M w/M o o/M w/M d o/M o/M o/M F/M F/M w F/M o/M w/M w/M d d/M o w/M d/M F F/M F/M d/M d/M d/M d/M w/G F/G F/G F/G F x x F2"
+  },
+  {
+   "day": "10",
+   "level": 7,
+   "target": 5900,
+   "gold": 7800,
+   "percent": 132,
+   "customers": 13,
+   "log": "start1 w w F o/M d/D d/D F w/W o/W w/W F o/M o/M d/M d/D w w/M F/M o/M F/M w/W d/M x/M d/M o/M w/M o/M F/M d/M d/M w/M o/M F/M F/M d/M o/M d/M o/M o/M o/M o/M d/M F/M w/M w/M d/G o/M F F/M o/M o/M o/M o d/M o F/M w/M o/M d/M o/M d/M d/M o o w d w/M F/M F/M F/M w/M o/M d/M o w/M o/M w/M o/M o/M F/M F/M F/M d o/M x/M w/M w/M o/M o/M o o/M F F/M F/M w/M o/M x/M w/M d/M o/M d o/M d/M F/M F/M F/M o/M w/M d/M d/M F/M F/M d w"
+  },
+  {
+   "day": "11",
+   "level": 7,
+   "target": 5900,
+   "gold": 7800,
+   "percent": 132,
+   "customers": 13,
+   "log": "x/M w w F o/M w/W w/W F w/W o/W o/W F d/D d o/D o/D d/D d/D o/D F/D F/D d/D d/D F w/W o/W x/W w w/W o/W w/W o/W o/W o/W o/W o/W w/W F/W F/W F/W w o/W d w w/W w/W d d/M d/M d o w/M o/M w/M d/M o/M F/M F/M F/M d/M d/M d o/M d/M w/G w/M w/M o/M F/M w/M F/M F/M d/M o/M d/M d/M o/M w/M w/M F/M F/M o/M o/M w o/M w d/M w/M F/M w/M d/M w/M F/M F/M w/M d w/M o o o/M F/M F/M F/M w/M w/M"
+  },
+  {
+   "day": "12",
+   "level": 8,
+   "target": 6500,
+   "gold": 8400,
+   "percent": 129,
+   "customers": 13,
+   "log": "start1 w w F d/D d/D d w/D w/M w w/M o/M o/M d/M F/M F/M F/M w/W d/M w/M d/M o/M w/M d d/M w/M d/M w/M d/M d/M F F F/M w/M d/M w/M x/M o/M d/M o/M w/M w/M d d/M d/M d/M w w/M F/M F F/M d/M o/M o/M d/G w/M o/M d/M w/M o/M F/M F/M F/M o/M o/M o/M o/M d/M o/M d/M w/M d/G F/G F/G F/G d/M w/M d/M w d/M w/M w/M x/M w/M F/M F/M F/M o/M w/M w/M d/M w/M o/M d/M d/M o/M F/M F F/M w/M o d/M d/M w/M d w/M d/M d/M F/M F F/M o/M x/M o/M w/M w/M d w/M F/M F F/M o"
+  }
+ ]
+}

@@ -19,12 +19,12 @@ export function lesson(id) {
 <svg class="mould" viewBox="-2 -2 44 44" aria-hidden="true"><rect x="-1" y="-1" width="42" height="42" rx="6" fill="#c5ced6"/><rect x="0" y="0" width="40" height="40" rx="5" fill="#dfe6ea"/>
 <path d="${shape}" fill="#b9c4cd"/><path d="${lines}" fill="none" stroke="#9eabb6" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/><path class="groove" d="${shape}" fill="none" stroke="#8b99a5" stroke-width="4.200" stroke-linejoin="round"/><path class="piped" d="${shape}" fill="none" stroke="${TONES.milk[1]}" stroke-width="3.400" stroke-linejoin="round" stroke-linecap="round"/><path class="piped top" d="${shape}" fill="none" stroke="${TONES.milk[0]}" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/>
 <path class="way" fill="none" stroke="#fffaf0" stroke-width="1.100" stroke-linecap="round" stroke-linejoin="round"/><g class="carrier"><circle r="6.500" fill="#fffaf0" opacity=".55"/><g class="pip idle" transform="translate(-5 -5.600) scale(.1)">${inner(pip('honey'))}</g></g></svg>
-<div class="spills" aria-hidden="true"><i></i><i></i><i></i></div><button class="btn plain small">Stop here</button></section></div>`);
+<div class="spills" aria-hidden="true"><i></i><i></i><i></i></div><button class="btn plain small">${icon('back')}Stop here</button></section></div>`);
     const $ = q => node.querySelector(q), svg = $('.mould'), path = $('.groove'), piped = [...node.querySelectorAll('.piped')], carrier = $('.carrier');
     stage.append(node);
     $('.sheet').focus({ preventScroll: true });
     const length = path.getTotalLength(), pts = Array.from({ length: N + 1 }, (_, i) => path.getPointAtLength(length * i / N));
-    const limit = (5 + length / 9) * (1 - 0.01 * d.level);
+    const limit = (5 + length / 9) * (1 - 0.01 * Math.min(30, d.level));
     let k = 0, t = 0, spills = 0, held = false, started = false, over = false, last = performance.now();
     const place = () => { carrier.setAttribute('transform', `translate(${pts[k].x} ${pts[k].y})`); for (const p of piped) p.style.strokeDashoffset = length * (1 - k / N); };
     for (const p of piped) p.style.strokeDasharray = `${length} ${length}`;
@@ -98,10 +98,10 @@ export function drawing(s, save) {
   let brush = 1, mirror = true;
   return new Promise(resolve => {
     const node = h(`<div class="veil"><section class="sheet desk" role="dialog" aria-modal="true" aria-label="Draw your own chocolate" tabindex="-1">
-<button class="round x" aria-label="Close" data-x>${icon('close')}</button><header class="keeper"><span class="bust">${person('fern')}</span><div><h2>Drawing desk</h2><p class="view-of"></p></div></header>
+<button class="round x" aria-label="Close" data-x>${icon('close')}</button><header class="keeper"><span class="bust">${person('fern')}</span><div><h2>${icon('palette')}Drawing desk</h2><p class="view-of"></p></div></header>
 <div class="easel"><svg class="canvas" viewBox="0 0 12 12" role="img" aria-label="Drawing, twelve by twelve squares"></svg>
-<div class="tools"><div class="palette">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button data-n="${n}" aria-label="${['Rubber', 'Base colour', 'Light', 'Shadow', 'Raspberry', 'Mint', 'Gold leaf'][n]}">${n ? '' : icon('close')}</button>`).join('')}</div>
-<div class="odds"><div class="triple">${TYPES.map(t => `<span data-t="${t}"></span>`).join('')}</div><button class="btn plain small" data-m aria-pressed="true">Mirror</button><button class="btn plain small" data-u>Undo</button><button class="btn plain small" data-c>Clear</button></div></div></div>
+<div class="tools"><div class="palette">${[1, 2, 3, 4, 5, 6, 0].map(n => `<button data-n="${n}" aria-label="${['Rubber', 'Base colour', 'Light', 'Shadow', 'Raspberry', 'Mint', 'Gold leaf'][n]}">${n ? '' : icon('eraser')}</button>`).join('')}</div>
+<div class="odds"><div class="triple">${TYPES.map(t => `<span data-t="${t}"></span>`).join('')}</div><button class="btn plain small" data-m aria-pressed="true">${icon('mirror')}Mirror</button><button class="btn plain small" data-u>${icon('back')}Undo</button><button class="btn plain small" data-c>${icon('trash')}Clear</button></div></div></div>
 <div class="sendoff"><input maxlength="18" value="${esc(s.own?.name ?? '')}" placeholder="Give it a name" aria-label="Name of your chocolate" autocomplete="off" spellcheck="false"><button class="btn" data-go></button></div></section></div>`);
     const $ = q => node.querySelector(q), canvas = $('.canvas'), go = $('[data-go]');
     const paint = () => {
@@ -109,9 +109,9 @@ export function drawing(s, save) {
       canvas.innerHTML = cells.map((n, i) => `<rect x="${i % 12 + 0.03}" y="${(i / 12 | 0) + 0.03}" width=".94" height=".94" rx=".14" fill="${n ? pixel(n, TONES.milk) : (i + (i / 12 | 0)) % 2 ? '#f6e6d2' : '#fbf0e0'}"/>`).join('');
       node.querySelectorAll('.triple span').forEach(x => { x.innerHTML = choc('own', x.dataset.t, { own: cells }); });
       node.querySelectorAll('.palette button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === brush));
-      $('.view-of').textContent = ink ? `${VIEW[marks]} It would sell for ${num(C.ownPrice(s.level, marks))}.` : '“Go on. The first line is the hard one.”';
-      go.innerHTML = `Mould it ${icon('star')}${C.STARS_TO_DRAW}`;
-      go.classList.toggle('off', !ink || s.stars < C.STARS_TO_DRAW);
+      $('.view-of').textContent = ink ? `${VIEW[marks]} It would sell for ${num(C.ownPrice(s, marks))}.` : '“Go on. The first line is the hard one.”';
+      go.innerHTML = `Mould it ${icon('star')}${C.starsToDraw(s)}`;
+      go.classList.toggle('off', !ink || s.stars < C.starsToDraw(s));
     };
     const done = value => { node.classList.add('out'); setTimeout(() => node.remove(), calm() ? 0 : 200); removeEventListener('keydown', key, true); resolve(value); };
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
@@ -141,7 +141,7 @@ export function drawing(s, save) {
       else if ('x' in b.dataset) return done(false);
       else if ('go' in b.dataset) {
         if (!cells.some(Boolean)) { sound('no'); return toast('Draw something first.'); }
-        if (s.stars < C.STARS_TO_DRAW) { sound('no'); return toast(`Fern asks for ${C.STARS_TO_DRAW} stars. You have ${s.stars}.`); }
+        if (s.stars < C.starsToDraw(s)) { sound('no'); return toast(`Fern asks for ${C.starsToDraw(s)} stars. You have ${s.stars}.`); }
         C.mouldOwn(s, cells, $('input').value.trim());
         C.chooseDesign(s, 'own');
         save();

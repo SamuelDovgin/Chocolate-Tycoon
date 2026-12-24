@@ -1,0 +1,139 @@
+/* One family of candy buttons for both shops. Dimensions stay with each screen. */
+#stage :is(.btn, .round, .edition, .sharebtn, .item, .skip) {
+  --rim: #712335;
+  --top: #ff7564;
+  --bottom: #bd233e;
+  --edge: #8d2031;
+  color: #fffaf1;
+  text-shadow: 0 2px 1px #78162999;
+  border: 2px solid var(--rim);
+  background:
+    radial-gradient(ellipse 8px 3px at 18px 6px,#fff9 40%, transparent 75%),
+    linear-gradient(#ffffff36, transparent 44%),
+    linear-gradient(var(--top), var(--bottom) 88%);
+  box-shadow: inset 0 2px #fff9, inset 0 0 0 2px #fff4, inset 0 -3px #46112424,
+    0 3px var(--edge), 0 5px 4px #36111f45;
+}
+#stage :is(.plain, .round, .edition, .sharebtn, .item, .skip) {
+  --rim: #803d24;
+  --top: #fffce8;
+  --bottom: #ffda8e;
+  --edge: #ac592e;
+  color: #61271d;
+  text-shadow: 0 1px #fff8d6;
+}
+#stage :is(.btn.teal,.btn[aria-pressed=true]) {
+  --rim: #19434a;
+  --top: #36c7b1;
+  --bottom: #096b70;
+  --edge: #145059;
+  color: #fffdf0;
+  text-shadow: 0 2px 1px #053541a6;
+}
+#stage .btn:is(.off,:disabled,[aria-disabled=true]) {
+  --rim: #a88267;
+  --top: #f3e4d7;
+  --bottom: #d5bda9;
+  --edge: #a37d65;
+  color: #724a3c;
+  text-shadow: 0 1px #fff7;
+}
+#stage .btn:disabled .icon, .toggle[aria-checked=false] .icon { filter: saturate(.42); }
+#stage .btn.big { border-radius: 32px; }
+#stage .btn.big .icon { width: 29px; height: 29px; }
+#stage .round .icon { width: 64%; height: 64%; }
+#stage .round[data-do=menu] { min-width: 40px; border-radius: 50%; }
+#stage .round[data-do=menu] .icon { width: 27px; height: 27px; }
+#stage .keyrow .plain :is(.icon,svg) { width: 35px; height: 35px; }
+#stage .keyrow .btn { border-radius: 20px; }
+#stage .skip { display: flex; gap: 5px; align-items: center; }
+#stage .row .btn { gap: 5px; }
+#stage .title nav .btn { padding-inline: 14px; }
+#stage .title nav .btn.big { border-radius: 32px; }
+#stage[data-shape=tall] .keyrow { max-width: 100%; gap: 8px; }
+#stage[data-shape=tall] .keyrow .big { padding-inline: 12px; font-size: 19px; gap: 6px; }
+#stage[data-shape=tall] .keyrow .teal { padding-inline: 10px; gap: 4px; }
+#stage[data-shape=tall] .keyrow:has(.teal + .big + .plain) .btn { font-size: 16px; }
+#stage[data-shape=tall] .pair .btn { padding-inline: 13px; gap: 5px; }
+#stage[data-shape=tall] .row .btn.small { padding-inline: 9px; }
+
+/* Parchment cards, gilded insets and switches. */
+#stage :is(.sheet,.paper,.ledger,.lesson) {
+  background: linear-gradient(105deg,#ffedc6,#fff8de 45%,#ffebc3);
+  border: 2px solid #773d28;
+  box-shadow: inset 0 0 0 3px #fff9df,inset 0 0 0 5px #f5c689,0 5px #68311f,0 9px 16px #30111763;
+}
+#stage :is(.paper,.ledger) { border-radius: 20px; outline: none; }
+#stage .paper figure { border-radius: 12px; box-shadow: inset 0 1px 5px #71331b60; }
+#stage .topbar.mine { background: linear-gradient(#995031, #602c20); box-shadow: inset 0 2px #cb8653, 0 2px #45201d; }
+#stage .toast p { background: linear-gradient(#70311d,#431b24); color: #fff6cf; border: 2px solid #ffcf78; }
+#stage .row:not(.later,.lit), #stage .keeper p { background: #fffdf1; box-shadow: inset 0 0 0 1px #e8c28f,0 2px #ecc592; }
+#stage .row.lit { background: linear-gradient(110deg,#fff6c6,#ffe1a0); box-shadow: inset 0 0 0 1px #efb559,0 2px #ce8b39; }
+#stage .tag { box-shadow: inset 0 1px 3px #4c201b38,0 1px #fff; }
+#stage :is(.chip,.toggle,.tabs button[aria-selected=true]) {
+  background: linear-gradient(#fffef5,#ffeac2);
+  box-shadow: inset 0 0 0 1.5px #d89052,inset 0 0 0 3px #fff9d9,0 2px #bb7943;
+  border: 0;
+  color: #5c281b;
+}
+#stage button.chip[aria-pressed=true] {
+  color: #104f4b; background: linear-gradient(#edfff2,#abe8d7);
+  box-shadow: inset 0 0 0 3px #128d82, inset 0 0 0 5px #efffde, 0 2px #105756;
+}
+#stage .tabs { background: #e1ad74; box-shadow: inset 0 2px 3px #76311c5c; }
+#stage .tabs button { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 15px; color: #613422; }
+#stage .tabs button .icon { width: 21px; height: 21px; }
+#stage .toggle { gap: 8px; padding-inline: 12px; }
+.toggle > span { flex: 1; }
+.toggle .icon { width: 29px; height: 29px; }
+#stage[data-shape=tall] .toggle.abreast { gap: 4px; padding-inline: 9px 8px; }      /* half as wide: the word and the switch both have to fit */
+#stage[data-shape=tall] .toggle.abreast .icon { width: 24px; height: 24px; }
+#stage .toggle i, #stage .meter { box-shadow: inset 0 2px 3px #56251866,0 1px #fff; }
+#stage .toggle i::after { background: radial-gradient(circle at 36% 26%,white 10%,#ffedae 40%,#e6a047 86%); box-shadow: 0 2px 2px #5220157a; }
+#stage .meter i { background: linear-gradient(#96e7cd,#2bb2a4); box-shadow: inset 0 2px #fff6,inset 0 -3px #45152321; }
+#stage .meter.made i { background: linear-gradient(#ffe989,#ffb52b); }
+#stage .track .mark { background: #ffe4a7; box-shadow: 0 0 0 1px #542719; }
+#stage .rung { background: radial-gradient(circle at 50% 35%, #aa563c,#4d2026); border-radius: 50%; box-shadow: 0 0 0 1px #f7b560; }
+#stage .rung circle { stroke: #401722; }
+#stage .rung circle + circle { stroke: #ffc451; }
+#stage .dial i { background-image: linear-gradient(#fff4,transparent 52%,#4a140e33); }
+#stage .dial b { background: #df4144; border-color: #ffedaf; box-shadow: 0 1px 2px #431619; }
+#stage .sheet.desk { overflow-y: auto; }
+#stage .stack { overflow-y: auto; padding: 3px 3px 6px; }
+#stage .desk h2 { display: flex; align-items: center; gap: 6px; font-size: 24px; }
+#stage .desk h2 .icon { width: 27px; height: 27px; }
+#stage .canvas, #stage .sendoff input { box-shadow: inset 0 2px 4px #692b1654,0 0 0 2px #c88e51; }
+#stage .palette button { background-image: linear-gradient(#fff5,transparent 60%); box-shadow: inset 0 0 0 2px #6c321d80,inset 0 4px #fff7,0 2px #713825; }
+#stage .palette button[aria-pressed=true] { outline: 3px solid #108f8c; outline-offset: 1px; }
+#stage .odds .btn { padding-inline: 8px; gap: 6px; }
+
+/* Preserve the position and animation of the machine, map and prize buttons. */
+#stage :is(button,[role=button],.edition):focus-visible { outline: 3px solid #ffbf28; outline-offset: 2px; }
+@media (hover:hover) {
+  #stage :is(button,[role=button],.edition):not(:disabled,.off,.shut,[aria-disabled=true]):hover { filter: brightness(1.06); }
+}
+#stage :is(button,[role=button],.edition):not(:disabled,[aria-disabled=true]):active { filter: brightness(.92); }
+#stage :is(.btn,.round,.edition,.sharebtn,.item,.skip,.toggle,.palette button,.chip,.tabs button):not(:disabled,[aria-disabled=true]):active {
+  translate: 0 2px; box-shadow: inset 0 3px 5px #4c1e175c;
+}
+#stage .btn:active, #stage .round:active, #stage .sharebtn:active { transform: none; }
+#stage .finale .btn:active { transform: translateX(-50%); }
+
+/* Shift signs, award ribbons and the two celebrations. */
+#stage .banner { background: #35131896; }
+#stage .shutter { background: linear-gradient(#3e18176b,transparent 50%,#3e181757),repeating-linear-gradient(#eb6963,#bc3449 26px,#762638 27px,#922d3a 30px); }
+#stage :is(.banner,.shutter) > .icon { width: 92px; height: 92px; margin: 0 auto 8px; filter: drop-shadow(0 4px 2px #461f1966); }
+#stage .banner b { text-shadow: 0 4px #5a201e; }
+#stage .banner span, #stage .shutter b, #stage .record li, #stage .finale header p {
+  background: linear-gradient(#fffce8,#ffe2a6); border: 2px solid #70381f; color: #5f2718;
+  box-shadow: inset 0 0 0 2px #fff8da,0 3px #ab602e,0 5px 7px #45211352;
+}
+#stage .stamp, #stage .rk { position: relative; padding: 0; outline: none; border: 0; background: none; }
+#stage .stamp { width: 88px; height: 88px; }
+#stage :is(.stamp,.rk) .icon { width: 100%; height: 100%; position: absolute; inset: 0; }
+#stage .stamp b, #stage .rk b { position: relative; color: #6d2e18; text-shadow: 0 1px #fff8dc; }
+#stage .stamp b { font: 800 34px/1 var(--ui); margin-top: -16px; }
+#stage .rk { width: 34px; height: 34px; }
+#stage .rk b { font-size: 15px; padding-top: 2px; }
+#stage .record li { padding: 6px 10px; font-size: 14px; }
+#stage .confetti { position: absolute; inset: 0; z-index: 2; pointer-events: none; }

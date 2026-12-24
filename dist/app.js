@@ -1,14 +1,14 @@
-// Praline Lane: which screen comes next.
+// The 30-day Classic: which screen comes next. The endless game has its own flow in copper/app.js.
 
+import { begin } from './begin.js';
 import * as C from './career.js';
 import { playDay } from './shop.js';
 import { town } from './town.js';
 import { title, gazette, results, menu, deed } from './cards.js';
 import { toast } from './stage.js';
-import { wake } from './audio.js';
 import { prefs, saveGame, savedGame } from './store.js';
 
-for (const type of ['pointerdown', 'keydown']) addEventListener(type, wake, true);
+begin(['lane', 'pips', 'bottle', 'mixes', 'bonbons', 'portraits', 'controls', 'treasures', 'actions', 'daybreak', 'houses', 'port', 'fittings', 'moonlight']);
 
 let s = savedGame();
 const save = () => saveGame(s);

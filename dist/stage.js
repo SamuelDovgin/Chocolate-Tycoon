@@ -1,29 +1,65 @@
 // The stage: one box that always fills the screen. Everything inside is laid out in stage pixels
 // (390 wide when the screen is tall, 480 to 600 high when it is wide) and scaled as a whole.
+// A phone on its side has too little height for the wide layout: that is the short stage, 360 high,
+// with its own compact arrangement of every screen (village/short.css).
+
+import { copper } from './edition.js';
 
 const game = document.getElementById('game');
+
+/** Opened from the Home Screen as an app of its own, with none of the browser's bars around it. */
+export const inApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+// An iPhone lays such an app out lower than its screen when it is opened sideways: it leaves out the height
+// of a status bar that is not there. A page that is itself as tall as the screen (html.app in style.css) is
+// given all of it.
+const root = document.documentElement;
+root.classList.toggle('app', inApp());
 export const stage = document.getElementById('stage');
-export const view = { w: 390, h: 760, s: 1, tall: true };
+export const view = { w: 390, h: 760, s: 1, tall: true, short: false };
 const watchers = new Set();
 const clamp = (lo, x, hi) => Math.max(lo, Math.min(hi, x));
 
+let was = '';
 export function fit() {
   const css = getComputedStyle(game);
   const vw = game.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   const vh = game.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
   if (vw < 50 || vh < 50) return;
+  const now = [vw, vh, css.paddingLeft, css.paddingTop].join();   // several events can report one change
+  if (now === was) return;
+  was = now;
   view.tall = vh > vw * 1.05;
-  if (view.tall) { view.s = Math.min(vw / 390, vh / 590); view.w = Math.min(560, vw / view.s); view.h = Math.min(900, vh / view.s); }
+  view.short = !view.tall && vh < 470 && vw >= vh * 1.5;
+  // The pages of the endless game are longer, so on a tablet held upright it shows things a little smaller.
+  if (view.tall) { view.s = Math.min(vw / 390, vh / (copper && vw > 600 ? 700 : 590)); view.w = Math.min(560, vw / view.s); view.h = Math.min(900, vh / view.s); }
+  else if (view.short) { view.s = Math.min(vh / 360, vw / 640); view.w = Math.min(1100, vw / view.s); view.h = vh / view.s; }
   else { view.s = Math.min(vh < 600 ? Math.min(1, vh / 480) : vh / 600, vw / 860); view.w = Math.min(1300, vw / view.s); view.h = Math.min(820, vh / view.s); }
   Object.assign(stage.style, {
     width: `${view.w}px`, height: `${view.h}px`,
     transform: `translate(${parseFloat(css.paddingLeft) + (vw - view.w * view.s) / 2}px, ${parseFloat(css.paddingTop) + (vh - view.h * view.s) / 2}px) scale(${view.s})`,
   });
   stage.style.setProperty('--tall', `${view.h}px`);
+  stage.style.setProperty('--wide', `${view.w}px`);
   stage.dataset.shape = view.tall ? 'tall' : 'wide';
+  stage.toggleAttribute('data-short', view.short);
   for (const f of watchers) f(view);
 }
 new ResizeObserver(fit).observe(game);
+// Phones are not always prompt about telling the observer: turning the phone, or a browser bar
+// sliding away, may only show up as one of these.
+let settling = 0;
+const settle = () => { clearTimeout(settling); settling = setTimeout(shown, 900); };
+// Should the window still show less than the tall page, the foot of the game would be out of sight and out of
+// reach: then the page goes back to the size the window reports.
+function shown() {
+  if (!root.classList.contains('app') || document.activeElement instanceof HTMLInputElement) return;
+  if (window.innerHeight < game.clientHeight - 1) { root.classList.remove('app'); fit(); }
+}
+addEventListener('resize', () => { fit(); settle(); });
+addEventListener('orientationchange', () => { setTimeout(fit, 300); settle(); });
+window.visualViewport?.addEventListener('resize', fit);
+fit();
+settle();
 
 /** Calls f now and whenever the stage changes size, for as long as `node` is on the page. */
 export function whenFit(node, f) {
