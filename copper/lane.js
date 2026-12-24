@@ -21,6 +21,8 @@ const SPOTS = {
   wide: [[0, 0, 1], [0.255, 0.17, 0.6], [0.455, -0.03, 0.78], [0.8, 0.1, 0.6], [1.1, 0.2, 0.5]],
   tall: [[0, 0, 1], [0.37, 0.35, 0.5], [0.21, 0.525, 0.34], [0.62, 0.54, 0.3], [0.9, 0.54, 0.3]],
 };
+// Upright, the neighbours' names hang above the shoulders of the shop in front. These two are broader up there than the rest.
+const SHOULDERS = { sundries: 2.5, bazaar: 2.7 };
 
 /** What scrolls by at the top: what is asked of you, and who fancies what. */
 const news = s => [
@@ -48,11 +50,13 @@ export function lane(s, save, first) {
     const place = () => {
       const { w, h: high, tall, short } = view, floor = high - (tall ? 138 : short ? 88 : 114), room = floor - (tall ? 60 : 44);
       const size = tall ? Math.min(w * 0.74, room * 0.52) : Math.min(room * 0.86, w * 0.34);
+      const lift = tall ? Math.max(room, size * (SHOULDERS[PLACES[at].id] ?? 2.25)) : room;
       root.style.setProperty('--house', `${size}px`);
       root.style.setProperty('--floor', `${high - floor}px`);
+      root.style.setProperty('--turn', `${SPOTS.tall[1][1] * Math.max(room, size * SHOULDERS.sundries) + size / 4}px`);     // the arrows' height upright: on the neighbours, above their names, and the same for every shop
       stops.forEach((el, i) => {
         const d = ((i - at + N + 4) % N) - 4, [x, y, k] = SPOTS[tall ? 'tall' : 'wide'][Math.abs(d)], far = Math.abs(d) > 2;
-        el.style.transform = `translate(${(Math.sign(d) * x * w).toFixed(1)}px, ${(-y * room).toFixed(1)}px) scale(${k})`;
+        el.style.transform = `translate(${(Math.sign(d) * x * w).toFixed(1)}px, ${(-y * lift).toFixed(1)}px) scale(${k})`;
         el.style.setProperty('--k', k);
         el.style.zIndex = d ? 6 - Math.abs(tall || Math.abs(d) < 2 ? d : 0) : 8;
         el.classList.toggle('here', !d);
@@ -122,7 +126,9 @@ export function lane(s, save, first) {
       from = null;
     });
     root.addEventListener('click', async e => {
-      const b = e.target.closest('[data-do]');
+      // The see-through corners of the pictures lie over each other. A tap on a name always means the shop of that name.
+      const sign = e.target.closest('.stop') && document.elementsFromPoint(e.clientX, e.clientY).find(n => n.matches('.plaque'));
+      const b = (sign || e.target).closest('[data-do]');
       if (!b || swiped || moving) { swiped = false; return; }
       const [name, arg] = b.dataset.do.split(':');
       sound('tap');

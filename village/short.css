@@ -3,15 +3,15 @@
    The arrangement: the queue and the trays on the left, the machine over the pips on the right, pause in the corner. */
 
 /* the shop: counter and trays on the left under the bar, the machine over the pips' bench on the right (see shop.js) */
-#stage[data-short] .shop { grid-template: 50px minmax(0, 1fr) 98px / minmax(0, 1fr) var(--col); grid-template-areas: 'hud machine' 'view machine' 'case bench'; }
-#stage[data-short] .hud { grid-template: 1fr 1fr / 1fr auto; gap: 0 10px; padding: 2px 10px 3px 12px; }
+#stage[data-short] .shop { --hr: 0px; --mt: var(--bt); grid-template: 50px minmax(0, 1fr) 98px / minmax(0, 1fr) var(--col); grid-template-areas: 'hud machine' 'view machine' 'case bench'; }
+#stage[data-short] .hud { grid-template: 1fr 1fr / 1fr auto; gap: 0 10px; --pt: 2px; --pr: 10px; --pb: 3px; --pl: 12px; }
 #stage[data-short] .track { margin: 5px 12px 0 6px; }
 #stage[data-short] .pausebtn { position: absolute; z-index: 4; top: 7px; right: 9px; width: 34px; height: 34px; box-shadow: 0 3px 0 var(--teal3); }
 #stage[data-short] .side { padding-top: 38px; }
 #stage[data-short] .goal em { font-size: 13.5px; }
 #stage[data-short] .tank .label { font-size: 13.5px; }
-#stage[data-short] .machine { padding: 8px 10px; gap: 10px; }
-#stage[data-short] .case { padding: 6px 7px 8px; gap: 6px; }
+#stage[data-short] .machine { --pt: 8px; --px: 10px; gap: 10px; }
+#stage[data-short] .case { --pt: 6px; --pr: 7px; --pb: 8px; --pl: 7px; gap: 6px; }
 #stage[data-short] .slot { --who: min(68%, 100% - 86px); }
 #stage[data-short] .want { height: 28px; }
 #stage[data-short] .want > i { width: 25px; }
@@ -24,8 +24,8 @@
 #stage[data-short] .btn.big { min-height: 50px; font-size: 20px; padding: 8px 22px 5px; border-radius: 17px; }
 
 /* pages: the button stands beside the sheet of paper and stays in sight while the paper scrolls */
-#stage[data-short] :is(.paperback, .results) { grid-template-columns: fit-content(720px) auto; justify-content: center; align-items: center; gap: 14px; padding: 10px 14px 12px; }
-#stage[data-short] :is(.paperback, .results) > .btn { position: sticky; top: 12px; bottom: 12px; max-width: 136px; padding-left: 16px; padding-right: 16px; flex-direction: column; gap: 1px; }
+#stage[data-short] :is(.paperback, .results) { grid-template-columns: fit-content(720px) auto; justify-content: center; align-items: center; gap: 14px; --pt: 10px; --pr: 14px; --pb: 12px; --pl: 14px; }
+#stage[data-short] :is(.paperback, .results) > .btn { position: sticky; top: calc(12px + var(--bt)); bottom: calc(12px + var(--bb)); max-width: 136px; padding-left: 16px; padding-right: 16px; flex-direction: column; gap: 1px; }
 #stage[data-short] :is(.paperback, .results) > .btn .icon { margin: 0 0 -2px; }
 #stage[data-short] .paper { padding: 9px 16px 12px; }
 #stage[data-short] .paper > header h1 { font-size: 27px; }
@@ -48,7 +48,7 @@
 #stage[data-short] .ledger dl div { line-height: 1.32; }
 #stage[data-short] .remark .bust { width: 56px; }
 #stage[data-short] .remark p { margin-bottom: 14px; padding: 6px 12px 4px; }
-#stage[data-short] .results { padding-bottom: 7px; }
+#stage[data-short] .results { --pb: 7px; }
 #stage[data-short] .half:has(+ .half) { padding-bottom: 57px; }
 #stage[data-short] .half + .half { position: relative; }
 #stage[data-short] .remark { position: absolute; right: calc(100% + 22px); bottom: 0; width: 100%; margin: 0; }
@@ -78,7 +78,7 @@
 #stage[data-short] .sheet:has(> .rows):has(> .keeper, > .mine, > .tabs) > .x { left: calc(var(--pane) - 46px); right: auto; top: 10px; }
 #stage[data-short] .keeper { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; margin-top: 0; padding-right: 0; }
 #stage[data-short] .keeper > div { display: contents; }
-#stage[data-short] .keeper .bust { width: 62px; margin: -2px 0 0; }
+#stage[data-short] .keeper .bust { width: 56px; margin: -2px 0 0; }
 #stage[data-short] .keeper h2 { font-size: clamp(22px, calc(var(--pane, 290px) * .088), 25px); margin: 0; padding-right: 40px; }
 #stage[data-short] .keeper p { grid-column: 1 / 3; font-size: 15px; padding: 6px 11px 4px; border-radius: 3px 14px 14px 14px; }
 #stage[data-short] .topbar.mine { height: auto; min-height: 38px; flex-wrap: wrap; gap: 2px 8px; padding: 3px 11px; font-size: 16.5px; }
@@ -168,23 +168,27 @@
 
 /* Copper Kettle: the same arrangement, with its own machine */
 [data-edition=copper] #stage[data-short] .shop { grid-template-rows: 50px minmax(0, 1fr) 104px; }
-[data-edition=copper] #stage[data-short] .hud { grid-template: 1fr 1fr / auto 1fr auto; gap: 0 8px; padding: 2px 10px 4px 8px; }
+[data-edition=copper] #stage[data-short] .hud { grid-template: 1fr 1fr / auto 1fr auto; gap: 0 8px; --pt: 2px; --pr: 10px; --pb: 4px; --pl: 8px; }
 [data-edition=copper] #stage[data-short] .track { margin: 0; height: 14px; }
 [data-edition=copper] #stage[data-short] .today { padding: 0 2px; font-size: 22px; line-height: .95; text-align: center; }
 [data-edition=copper] #stage[data-short] .today span { display: block; font-size: 15px; }      /* the month under the day: six figures need the room */
 [data-edition=copper] #stage[data-short] .till { gap: 5px; font-size: 18px; }
 [data-edition=copper] #stage[data-short] .goal { height: 18px; }
 [data-edition=copper] #stage[data-short] .goal em { line-height: 20px; }
-[data-edition=copper] #stage[data-short] .pausebtn { top: 4px; right: 8px; box-shadow: 0 3px 0 #6f351d; }
-[data-edition=copper] #stage[data-short] .machine { margin: 20px 8px -5px 0; padding: 16px 16px 18px; gap: 14px; border-radius: 30px 30px 20px 20px; }
+[data-edition=copper] #stage[data-short] .pausebtn { top: 4px; right: calc(8px - min(var(--br), 14px)); box-shadow: 0 3px 0 #6f351d; }
+/* The machine and the bench reach over the strip at the right where a phone's camera may be, but not their wells, kettle and pips */
+[data-edition=copper] #stage[data-short] .shop { --reach: min(var(--br), 56px); }
+[data-edition=copper] #stage[data-short] .machine { margin: 20px calc(8px - var(--reach)) -5px 0; padding: 16px max(16px, calc(var(--reach) + 4px)) 18px 16px; gap: 14px; border-radius: 30px 30px 20px 20px; }
 [data-edition=copper] #stage[data-short] .beacon { top: -19px; height: 21px; border-bottom-width: 4px; }
 [data-edition=copper] #stage[data-short] .side { padding-top: 6px; }
-[data-edition=copper] #stage[data-short] .bench { margin: 10px 8px 4px 0; padding: 12px 16px 8px; gap: 10px; border-radius: 18px; }
+[data-edition=copper] #stage[data-short] .bench { margin: 10px calc(8px - var(--reach)) 4px 0; padding: 12px max(16px, calc(var(--reach) + 4px)) 8px 16px; gap: 10px; border-radius: 18px; }
+/* The wells and the pips' seats fill the plates, so the rivets show only on that strip, where there is one */
+[data-edition=copper] #stage[data-short] :is(.machine, .bench)::before { --off: min(0px, calc(var(--reach) - 28px)); background: var(--bolt) top 0 right var(--off), var(--bolt) bottom 0 right var(--off); background-size: 16px 16px; background-repeat: no-repeat; }
 [data-edition=copper] #stage[data-short] .seat .say { font-size: 14px; padding: 1px 9px 0; }
-[data-edition=copper] #stage[data-short] .case { padding: 8px 8px 17px; gap: 7px; }
+[data-edition=copper] #stage[data-short] .case { --pt: 8px; --pr: 8px; --pb: 17px; --pl: 8px; gap: 7px; }
 [data-edition=copper] #stage[data-short] .tray .name { bottom: -11px; font-size: 14px; line-height: 15px; padding: 1px 10px; }
-[data-edition=copper] #stage[data-short] .shop:has(.item) .case { padding: 8px 8px 17px 50px; }
-[data-edition=copper] #stage[data-short] .shop.delivery .case::after { top: -9px; right: 9px; bottom: auto; }      /* off the names of the trays */
+[data-edition=copper] #stage[data-short] .shop:has(.item) .case { --pl: 50px; }
+[data-edition=copper] #stage[data-short] .shop.delivery .case::after { top: -9px; right: calc(9px + var(--vr)); bottom: auto; }      /* off the names of the trays */
 [data-edition=copper] #stage[data-short] .shop .items { flex-direction: column; bottom: 5px; left: 6px; gap: 3px; }
 [data-edition=copper] #stage[data-short] .item { width: 31px; height: 31px; }
 [data-edition=copper] #stage[data-short] .item .icon { width: 22px; height: 22px; }

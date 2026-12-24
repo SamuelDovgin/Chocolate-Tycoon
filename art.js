@@ -15,23 +15,31 @@ const pa = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" ${extra}/>`;
 
 // ---- people --------------------------------------------------------------------------------
 
-// The portraits are one painted sheet (see ART.md). Each is cut to its own bounds, [x, y, width, height]
-// in the sheet's pixels, and stands on the bottom edge of the same 120 by 128 frame.
+// The portraits are one painted sheet (see ART.md) on which neighbours touch. Each is cut to its own bounds,
+// [x, y, width, height], and along a line down the middle of the gaps around it, so that no face loses its white
+// edge or shows a sliver of the next one. All in pixels of the sheet. A face stands on the bottom edge of the same
+// 120 by 128 frame.
 const sheetUrl = name => new URL(`./village/${name}.webp`, import.meta.url).href;
 const PORTRAITS = {
-  nana: [1, 0, 370, 362], bram: [373, 0, 339, 362], otto: [721, 0, 357, 362], fern: [1091, 0, 349, 362],
-  crumb: [0, 367, 371, 356], tock: [373, 367, 344, 356], pepper: [723, 365, 362, 359], blanche: [1110, 364, 332, 360],
-  brine: [0, 727, 368, 359], sel: [370, 727, 348, 359], praline: [704, 727, 371, 359], sprout: [1088, 727, 360, 359],
+  nana: [3, 0, 370, 365, '198,0 348,0 372,217 327,364 3,364 3,1'],
+  bram: [371, 2, 341, 364, '710,2 710,250 697,365 646,362 412,365 371,346 377,256 371,163 371,4'],
+  otto: [720, 1, 360, 366, '1047,2 1079,152 1049,366 914,362 896,361 884,360 878,362 866,363 860,365 724,362 720,110 739,2'],
+  fern: [1089, 2, 340, 365, '1428,2 1426,366 1369,359 1351,358 1348,359 1342,360 1339,361 1330,362 1324,364 1178,364 1166,362 1151,361 1089,362 1089,5'],
+  crumb: [0, 364, 374, 362, '246,366 373,397 372,508 368,586 335,725 232,724 205,722 165,722 150,724 0,725 0,365'],
+  tock: [370, 362, 349, 364, '718,384 717,570 714,725 564,723 528,722 525,723 516,724 370,724 371,511 375,406 427,370 649,363'],
+  pepper: [721, 360, 364, 369, '912,362 921,364 1083,388 1084,727 911,725 890,721 881,721 878,720 875,721 866,722 854,724 842,727 722,728 722,558 749,376 857,366 869,363 881,362'],
+  blanche: [1113, 358, 326, 371, '1363,359 1366,359 1420,381 1438,528 1395,728 1113,728 1115,372 1151,362 1163,362 1181,365 1319,367 1321,365 1333,362 1348,360'],
+  brine: [0, 720, 369, 366, '200,721 216,722 232,725 268,732 344,804 368,987 367,1085 1,1085 0,1020 1,743 150,725 168,722 185,721'],
+  sel: [371, 722, 350, 364, '538,723 562,723 583,725 720,756 720,963 690,1052 642,1085 378,1085 371,926 378,738 519,724'],
+  praline: [700, 720, 375, 366, '893,722 920,727 968,739 1074,870 1073,1085 701,1085 700,978 725,939 744,762 840,728 855,724 867,722'],
+  sprout: [1086, 730, 353, 355],
 };
-// Two neighbours on the sheet lean into each other's squares, so they are cut apart along the gap: shares
-// of their own square, turned into pixels of the sheet, because a percentage would mean the whole sheet.
-const GAP = { praline: [[16, 0], [100, 0], [100, 100], [0, 100], [0, 74], [9, 59], [9, 29]], sel: [[0, 0], [100, 0], [100, 67], [90, 80], [90, 100], [0, 100]] };
 // A painted face keeps its smile, so a mood is a mark beside the head: a heart when pleased, a huff when cross.
 const MOOD = `<g class="f1">${pa('M99 37C66 18 94 1 101 15C115 3 131 25 99 37Z', '#ee4562', 'stroke="#fff4dd" stroke-width="3"')}</g>
 <g class="f2">${pa('M97 12l4 8 7-6-2 9 10 1-8 6 5 9-10-3-4 9-3-10-10 2 6-9-8-5 10-1z', '#ce3346', 'stroke="#fff4dd" stroke-width="2"')}</g>`;
 export function person(id, cls = '') {
-  const [x, y, w, h] = PORTRAITS[id] ?? PORTRAITS.praline, k = 120 / Math.max(w, h);
-  const cut = GAP[id] ? ` style="clip-path:polygon(${GAP[id].map(([px, py]) => `${x + px * w / 100}px ${y + py * h / 100}px`).join(',')}) fill-box"` : '';
+  const [x, y, w, h, line] = PORTRAITS[id] ?? PORTRAITS.praline, k = 120 / Math.max(w, h);
+  const cut = line ? ` style="clip-path:polygon(${line.split(' ').map(p => p.replace(',', 'px ') + 'px').join(',')}) fill-box"` : '';
   return svg(120, 128, `<svg x="${(120 - w * k) / 2}" y="${128 - h * k}" width="${w * k}" height="${h * k}" viewBox="${x} ${y} ${w} ${h}" overflow="hidden"><image href="${sheetUrl('portraits')}" width="1448" height="1086"${cut}/></svg>${MOOD}`, `person ${cls}`);
 }
 

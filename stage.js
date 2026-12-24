@@ -1,7 +1,10 @@
-// The stage: one box that always fills the screen. Everything inside is laid out in stage pixels
+// The stage: one box as large as the screen allows. Everything inside is laid out in stage pixels
 // (390 wide when the screen is tall, 480 to 600 high when it is wide) and scaled as a whole.
 // A phone on its side has too little height for the wide layout: that is the short stage, 360 high,
 // with its own compact arrangement of every screen (village/short.css).
+// Buttons and words keep to the stage. It leaves out what a phone's camera, round corners and home bar
+// may cover (#game's padding in style.css), but the scenes go on behind those, to the edges of the window:
+// --bt, --br, --bb and --bl say how far that is at the top, right, bottom and left, in stage pixels.
 
 import { copper } from './edition.js';
 
@@ -21,11 +24,11 @@ const clamp = (lo, x, hi) => Math.max(lo, Math.min(hi, x));
 
 let was = '';
 export function fit() {
-  const css = getComputedStyle(game);
-  const vw = game.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-  const vh = game.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const css = getComputedStyle(game), W = game.clientWidth, H = game.clientHeight;
+  const [top, right, bottom, left] = ['Top', 'Right', 'Bottom', 'Left'].map(side => parseFloat(css[`padding${side}`]) || 0);
+  const vw = W - left - right, vh = H - top - bottom;
   if (vw < 50 || vh < 50) return;
-  const now = [vw, vh, css.paddingLeft, css.paddingTop].join();   // several events can report one change
+  const now = [W, H, top, right, bottom, left].join();   // several events can report one change
   if (now === was) return;
   was = now;
   view.tall = vh > vw * 1.05;
@@ -34,10 +37,11 @@ export function fit() {
   if (view.tall) { view.s = Math.min(vw / 390, vh / (copper && vw > 600 ? 700 : 590)); view.w = Math.min(560, vw / view.s); view.h = Math.min(900, vh / view.s); }
   else if (view.short) { view.s = Math.min(vh / 360, vw / 640); view.w = Math.min(1100, vw / view.s); view.h = vh / view.s; }
   else { view.s = Math.min(vh < 600 ? Math.min(1, vh / 480) : vh / 600, vw / 860); view.w = Math.min(1300, vw / view.s); view.h = Math.min(820, vh / view.s); }
-  Object.assign(stage.style, {
-    width: `${view.w}px`, height: `${view.h}px`,
-    transform: `translate(${parseFloat(css.paddingLeft) + (vw - view.w * view.s) / 2}px, ${parseFloat(css.paddingTop) + (vh - view.h * view.s) / 2}px) scale(${view.s})`,
-  });
+  const wide = view.w * view.s, high = view.h * view.s, x = left + (vw - wide) / 2, y = top + (vh - high) / 2;
+  Object.assign(stage.style, { width: `${view.w}px`, height: `${view.h}px`, transform: `translate(${x}px, ${y}px) scale(${view.s})` });
+  // Whole pixels and one to spare, so that no hairline of the page behind shows at an edge.
+  const beyond = { '--bt': y, '--br': W - x - wide, '--bb': H - y - high, '--bl': x };
+  for (const [side, gap] of Object.entries(beyond)) stage.style.setProperty(side, `${gap > 0.5 ? Math.ceil(gap / view.s) + 1 : 0}px`);
   stage.style.setProperty('--tall', `${view.h}px`);
   stage.style.setProperty('--wide', `${view.w}px`);
   stage.dataset.shape = view.tall ? 'tall' : 'wide';
@@ -72,7 +76,9 @@ export function whenFit(node, f) {
 export function h(html) {
   const t = document.createElement('template');
   t.innerHTML = html.trim();
-  return t.content.firstElementChild;
+  // A template keeps its content in a document of its own, whose clock stands still: an animation started
+  // there would hold its first frame for good. So the new piece moves to this document at once.
+  return document.adoptNode(t.content.firstElementChild);
 }
 export const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const num = n => Math.round(n).toLocaleString('en');

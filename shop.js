@@ -487,13 +487,13 @@ class ShopView {
       const one = tell && g.taste ? this.choc(g.taste) : tell ? `<span class="any">${TYPES.map(t => this.choc(t)).join('')}</span>` : choc(this.look.design, 'milk', { own: this.look.own }).replace('class="choc"', 'class="choc plain"');
       el.className = `slot here ${g.taste && tell ? 'tells' : ''}`;
       el.querySelector('.who').innerHTML = person(who);
-      el.querySelector('.want').innerHTML = copper && !(g.taste && tell) ? `<strong>${want}, please!</strong>` : Array.from({ length: want }, () => `<i>${one}</i>`).join('');
+      el.querySelector('.want').innerHTML = copper && !(g.taste && tell) ? `<strong>${tell && C.picky(this.s) ? `Any ${want}!` : `${want}, please!`}</strong>` : Array.from({ length: want }, () => `<i>${one}</i>`).join('');
       el.querySelector('.gift').innerHTML = g.item ? icon(g.item) : '';
-      el.setAttribute('aria-label', `${C.guest(who)?.name ?? who} wants ${want}`);
+      el.setAttribute('aria-label', `${C.guest(who)?.name ?? who} wants ${want}${!tell ? '' : g.taste ? ` ${TYPE_NAME[g.taste].toLowerCase()}` : ' of any kind'}`);
       sound('arrive');
       if (want > 1) this.hint('two', 'An order for two: tap a chocolate twice.');
       if (g.item) this.hint('item', 'This customer brought something. Serve them and it’s yours.');
-      if (g.taste && !this.s.hints?.taste) this.hint('taste', `${C.guest(who).name} wants ${TYPE_NAME[g.taste].toLowerCase()} chocolate, and only that. Remember it.`);
+      if (g.taste && !this.s.hints?.taste) this.hint('taste', `${C.guest(who).name} wants ${TYPE_NAME[g.taste].toLowerCase()} chocolate, and only that.${this.o.reminders?.tastes ? '' : ' Remember it.'}`);
     },
     select: () => sound('select'),
     who: () => { for (const [i, g] of this.d.slots.entries()) if (g?.state === 'wait') this.shake(this.e.slots[i]); sound('no'); this.hint('who', copper ? 'Nobody is waiting yet. Your chocolates will keep in the tray.' : 'Tap a customer first, then a chocolate.'); },

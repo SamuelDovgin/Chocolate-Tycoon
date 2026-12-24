@@ -9,9 +9,14 @@ const GAME = copper ? 'praline-lane-copper' : 'praline-lane', PREFS = GAME + '-s
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, text) => { try { localStorage.setItem(key, text); } catch { /* nowhere to save */ } };
 
-/** sound, music, and tastes: always show what each guest likes. */
-export const prefs = Object.assign(audio, { tastes: false });
-try { Object.assign(prefs, JSON.parse(read(PREFS) ?? '{}')); } catch { /* keep the defaults */ }
+/** sound, music, and tastes: always show what each guest likes. That one used to be off until it was asked for, and
+ *  every other switch stored the "off" along with itself. So a stored one from before version 2 was nobody's choice. */
+export const prefs = Object.assign(audio, { tastes: true, v: 2 });
+try {
+  const kept = JSON.parse(read(PREFS) ?? '{}');
+  if (kept.v !== 2) delete kept.tastes;
+  Object.assign(prefs, kept, { v: 2 });
+} catch { /* keep the defaults */ }
 export const savePrefs = () => write(PREFS, JSON.stringify(prefs));
 
 export const saveGame = s => write(GAME, JSON.stringify(s));
