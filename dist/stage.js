@@ -1,6 +1,8 @@
 // The stage: one box that always fills the screen. Everything inside is laid out in stage pixels
 // (390 wide when the screen is tall, 480 to 600 high when it is wide) and scaled as a whole.
 
+import { copper } from './edition.js';
+
 const game = document.getElementById('game');
 export const stage = document.getElementById('stage');
 export const view = { w: 390, h: 760, s: 1, tall: true };
@@ -13,7 +15,8 @@ export function fit() {
   const vh = game.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
   if (vw < 50 || vh < 50) return;
   view.tall = vh > vw * 1.05;
-  if (view.tall) { view.s = Math.min(vw / 390, vh / 590); view.w = Math.min(560, vw / view.s); view.h = Math.min(900, vh / view.s); }
+  // The pages of the endless game are longer, so on a tablet held upright it shows things a little smaller.
+  if (view.tall) { view.s = Math.min(vw / 390, vh / (copper && vw > 600 ? 700 : 590)); view.w = Math.min(560, vw / view.s); view.h = Math.min(900, vh / view.s); }
   else { view.s = Math.min(vh < 600 ? Math.min(1, vh / 480) : vh / 600, vw / 860); view.w = Math.min(1300, vw / view.s); view.h = Math.min(820, vh / view.s); }
   Object.assign(stage.style, {
     width: `${view.w}px`, height: `${view.h}px`,

@@ -1,9 +1,11 @@
+import { copper } from './edition.js';
+
 // Saving. Everything stays in this browser. Where storage is blocked, the game still runs until the tab closes.
 
 import { load } from './career.js';
 import { prefs as audio } from './audio.js';
 
-const GAME = 'praline-lane', PREFS = 'praline-lane-settings';
+const GAME = copper ? 'praline-lane-copper' : 'praline-lane', PREFS = GAME + '-settings';
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, text) => { try { localStorage.setItem(key, text); } catch { /* nowhere to save */ } };
 
@@ -14,3 +16,11 @@ export const savePrefs = () => write(PREFS, JSON.stringify(prefs));
 
 export const saveGame = s => write(GAME, JSON.stringify(s));
 export const savedGame = () => load(read(GAME) ?? '');
+
+// An optional restore point is independent of the normal rolling autosave.
+export const checkpoint = () => load(read(GAME + '-checkpoint') ?? '');
+export function saveCheckpoint(s) {
+  const key = GAME + '-checkpoint', data = JSON.stringify(s);
+  write(key, data);
+  return read(key) === data;
+}

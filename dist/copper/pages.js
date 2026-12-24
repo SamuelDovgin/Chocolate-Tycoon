@@ -1,0 +1,282 @@
+// The round menu of the endless game and its eight pages. Inside a shift the same pages open to look, not to change.
+
+import * as C from '../career.js';
+import * as D from './deals.js';
+import { GRADES, atWork } from './pips.js';
+import { RULES } from '../engine.js';
+import { GUESTS, PLACES, DESIGNS, UPGRADES, INGREDIENTS, FILLINGS, EXTRAS, ITEMS, PACK, TYPE_NAME, extraName } from '../data.js';
+import { person, choc, icon, gear } from '../art.js';
+import { sheet, num, toast, esc, calm } from '../stage.js';
+import { sound } from '../audio.js';
+import { closer, hearts, help } from '../cards.js';
+import { prefs, savePrefs, checkpoint, saveCheckpoint } from '../store.js';
+import { dateOf, stamp, brief, until } from './calendar.js';
+import { arc, shelf, head, price, facts, bar, act, why, rating, body } from './board.js';
+import { mug, tell, sure, signName } from './talk.js';
+import { sells, workBack } from './works.js';
+
+// ---- the ring ----------------------------------------------------------------------------
+
+const PAGES = [
+  ['info', 'My info', () => mug('me')], ['goods', 'Ingredients', () => icon('basket')], ['things', 'Sundries', () => gear('kettle')],
+  ['moulds', 'Moulds', () => gear('duo')], ['pips', 'Pips', () => icon('sleep')], ['quests', 'Quests', () => icon('book')],
+  ['people', 'Customers', () => icon('crowd')], ['system', 'System', () => icon('options')],
+];
+/** What is new on a page since it was last opened today. */
+const fresh = (s, page) => s.seen['menu ' + page] !== s.day && !!{
+  things: () => s.gifts > 0, moulds: () => Object.values(s.designs).includes(false), pips: () => s.born.length,
+  quests: () => s.phase === 'morning' && !s.questDone, people: () => GUESTS.some(g => g.from === s.day && s.day > 1),
+}[page]?.();
+
+/** Resolves to 'quit' when the player wants the title page. `shift` is the shop day the menu was opened in, if any. */
+export async function ring(s, save, { shift = null } = {}) {
+  let at = 'info';
+  for (;;) {
+    const pick = await sheet({
+      cls: 'board wheel', label: shift ? 'Paused' : 'Menu',
+      draw: () => `${closer}<nav>${PAGES.map(([id, name, pic], i) => `<button data-do="close:${id}" style="--i:${i}" class="${id === at ? 'on' : ''}" aria-label="${name}">${pic()}<small>${name}</small>${fresh(s, id) ? '<i class="new">New</i>' : ''}</button>`).join('')}
+<p>${shift ? 'Paused' : PAGES.find(x => x[0] === at)[1]}</p></nav>${arc(s)}`,
+    });
+    if (!pick) return undefined;
+    at = pick;
+    s.seen['menu ' + pick] = s.day;
+    const out = await { info, goods, things, moulds, pips, quests, people, system }[pick](s, save, { shift });
+    if (out === 'quit') return out;
+    if (out === 'back') return undefined;
+  }
+}
+
+/** Says that a page can only be looked at while the shop is open. */
+const later = why('You can change this when the shop is closed.');
+
+// ---- my info -----------------------------------------------------------------------------
+
+function info(s, save, { shift }) {
+  const next = DESIGNS.find(d => d.level > s.level), last = DESIGNS.findLast(d => d.level <= s.level)?.level ?? 1;
+  return sheet({
+    cls: 'board info', label: 'My info',
+    draw: () => {
+      const share = s.exp / C.need(s.level), line = (pic, html) => `<li><span>${pic}</span><div>${html}</div></li>`;
+      return `${closer}<h2 class="tab">My info</h2><ul>
+${line(mug('me'), `<b>${esc(s.name)}</b>${shift ? '' : `<button class="btn small plain" data-do="name">${icon('pencil')}Change</button>`}`)}
+${line(icon('trophy'), bar(next ? (s.level + share - last) / (next.level - last) : 1, `Level ${s.level}`, next ? `${next.level} · ${next.name}` : ''))}
+${line(icon('medal'), bar(share, `${num(s.exp)} of ${num(C.need(s.level))} experience`, 'Up'))}
+${line(icon('home'), `<b>${s.day}</b> day${s.day === 1 ? '' : 's'} in business<button class="btn small plain" data-do="book">${icon('ledger')}Sales book</button>`)}
+${line(icon('heart'), `${hearts3(shift?.hearts ?? s.hearts)}<small>${s.hearts < 3 ? 'One mends every night.' : 'All in one piece.'}</small>`)}</ul>${arc(s)}`;
+    },
+    acts: { name: async () => { s.name = await signName(s.name); save(); }, book: () => book(s) },
+  });
+}
+const hearts3 = n => `<span class="hearts" role="img" aria-label="${n} of 3 hearts">${[0, 1, 2].map(i => `<i class="${i < n ? '' : 'gone'}">${icon('heart')}</i>`).join('')}</span>`;
+
+const ranks = list => { const n = list.filter(d => d.rank === 'S').length; return `${n || 'No'} S rank${n === 1 ? '' : 's'}`; };
+/** Every day of the shop, newest first. A month that is over folds up into one line. */
+export function book(s) {
+  const day = d => `<li><b>${brief(d.day)}</b><span>${icon('coin')}${num(d.sales)}</span><span>${d.percent}%</span><i class="rk rk${d.rank}">${icon('rosette')}<b>${d.rank}</b></i></li>`;
+  const months = Map.groupBy ? Map.groupBy([...s.history].reverse(), d => dateOf(d.day).month) : [...s.history].reverse().reduce((m, d) => m.set(dateOf(d.day).month, [...(m.get(dateOf(d.day).month) ?? []), d]), new Map());
+  const now = dateOf(s.day).month;
+  return sheet({
+    label: 'Sales book',
+    draw: () => `${closer}<h2>${icon('ledger')} Sales book</h2><div class="rows">${s.history.length ? [...months].map(([m, list]) => {
+      const sum = list.reduce((n, d) => n + d.sales, 0), rent = list.find(d => d.rent != null)?.rent, { name, year } = dateOf(list[0].day);
+      return `<details class="month"${m === now || months.size === 1 ? ' open' : ''}><summary><b>${name}, year ${year}</b><span>${icon('coin')}${num(sum)}</span><small>${ranks(list)}, best day ${num(Math.max(...list.map(d => d.sales)))}${rent == null ? '' : `, rent ${num(rent)}`}</small></summary><ol class="days">${list.map(day).join('')}</ol></details>`;
+    }).join('') : '<p>Nothing in the book yet. Open the shop!</p>'}</div>`,
+  });
+}
+
+// ---- ingredients -------------------------------------------------------------------------
+
+function goods(s, save, { shift }) {
+  const stock = shift && !C.freeStock(s) ? shift.stock : s.stock, left = id => shift ? shift.cfg.larder[id]?.left ?? 0 : s.syrup[id];
+  const next = C.overnight(s);
+  const note = { cream: next.cold === Infinity ? 'Your ice box keeps all of it.' : next.cold ? 'Nana keeps 50 of it cold until the 18th.' : 'What you don’t use goes off overnight.' };
+  return shelf(s, {
+    title: 'Ingredients', bare: C.freeStock(s) ? 'Mrs. Crumb pays for your ingredients until 5 January.' : 'Your cupboard is bare.',
+    list: () => [
+      ...(C.freeStock(s) ? [] : Object.keys(INGREDIENTS).map(k => ({ key: k, pic: icon(k), name: INGREDIENTS[k].name, count: Math.floor(stock[k]) }))),
+      ...(s.day >= 14 ? Object.keys(EXTRAS).map(k => ({ key: k, pic: icon(k), name: extraName(k), count: left(k), dim: !left(k), mark: s.filling === k ? 'on' : '' })) : []),
+    ],
+    panel: x => EXTRAS[x.key]
+      ? head(x.pic, x.name, `${x.count} portions left`) + facts([['Sells for', `${Math.round(EXTRAS[x.key].add * 100)}% more`]]) + `<p>${FILLINGS[x.key] ? 'A filling for your chocolates. One portion for each.' : 'For chocolates you design yourself. One portion for each.'}</p>`
+        + (!FILLINGS[x.key] ? '' : shift ? later : x.mark ? act('Leave it out', 'fill:', { plain: true }) : act('Use as filling', `fill:${x.key}`, { off: !x.count }))
+      : head(x.pic, x.name, `In stock: ${x.count}`) + facts([['A pack of ' + PACK, `${num(C.packPrice(s, x.key))} gold`], ['Brought round', `${num(C.deliveryPrice(s, x.key))} each`]]) + `<p>${INGREDIENTS[x.key].note} ${note[x.key] ?? ''}</p>`,
+    acts: { fill: k => {
+      if (k && !s.syrup[k]) { sound('no'); toast('Mrs. Crumb sells it at the Pantry.', { ms: 1800 }); return 'stay'; }
+      s.filling = k || null; sound('select'); save();
+    } },
+  });
+}
+
+// ---- sundries ----------------------------------------------------------------------------
+
+/** What came with the shop. A better one takes its place. */
+const BASICS = {
+  kettle: ['Old kettle', 'Holds 20 blocks.'], counter: ['Short counter', 'Each tray holds six chocolates.'], dome: ['Biscuit tin', 'Keeps one leftover of each type overnight.'],
+};
+const SMALL = { dome: 'dome', counter: 'counter', kettle: 'kettle' };
+
+/** How a mixer looks: the machine's nine wells, each kind in its own metal. */
+export const mixerPic = id => `<span class="mixer mixer-${id}" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
+
+function things(s, save, { shift }) {
+  const all = () => [
+    ...(s.gifts ? [{ key: 'gift', pic: icon('gift'), name: 'Gift box', count: s.gifts, mark: 'new' }] : []),
+    ...s.mixers.map(id => ({ key: 'mixer:' + id, pic: mixerPic(id), name: C.mixer(id).name, mark: s.mixer === id ? 'on' : '' })),
+    ...UPGRADES.filter(u => C.has(s, u.id) || BASICS[u.id]).map(u => { const n = C.step(s, u.id); return { key: 'gear:' + u.id, pic: gear(SMALL[u.id] ?? u.id, Math.max(0, n - 1)), name: n ? u.steps[n - 1].name : BASICS[u.id][0], text: n ? u.steps[n - 1].text : BASICS[u.id][1], worth: n ? u.steps[n - 1].cost : 0, mark: 'on' }; }),
+    ...(shift?.items ?? s.pocket).map((id, i) => ({ key: `item:${i}`, id, pic: icon(id), name: ITEMS[id].name })),
+  ];
+  return shelf(s, {
+    title: 'Sundries', list: all,
+    panel: x => {
+      if (x.key === 'gift') return head(x.pic, 'Gift box', x.count > 1 ? `${x.count} of them` : 'From a customer') + facts([['Worth', `${D.BOX} gold`]]) + '<p>Somebody left it because you were quick. It may be empty.</p>' + (shift ? later : act(`${icon('gift')}Open`, 'open'));
+      if (x.key.startsWith('mixer')) { const m = C.mixer(x.key.slice(6)); return head(x.pic, m.name, 'Mixer') + price(m.cost) + `<p>${m.good} ${m.bad}</p>` + (shift ? later : x.mark ? why('In use.') : act('Use this one', `use:${m.id}`)); }
+      if (x.key.startsWith('gear')) return head(x.pic, x.name, 'In the shop') + price(x.worth) + `<p>${x.text}</p>`;
+      return head(x.pic, x.name, 'In your apron') + `<p>${ITEMS[x.id].text}</p>${why(C.pocketKeeps(s) ? 'Keeps until you use it.' : 'Use it in the shop today, or it is lost at closing time.')}`;
+    },
+    acts: { open: () => unwrap(s, save), use: id => { D.useMixer(s, id); sound('select'); save(); toast(`${C.mixer(id).name} is on.`, { ms: 1500 }); } },
+  });
+}
+
+const FOUND = {
+  gold: r => [icon('coin'), r.purse ? `A whole purse! You got ${num(r.n)} gold.` : `You got ${num(r.n)} gold.`], stars: r => [icon('star'), `You got ${r.n} stars.`],
+  design: r => [choc(r.id, 'milk'), `You got the ${C.design(r.id).name} mould. Learn it at the Atelier.`],
+  seed: r => [icon('seed'), `You got a ${r.golden ? 'golden' : 'fine'} seed. It sprouts in ${r.days} days.`],
+  syrup: r => [icon(r.id), `You got ${r.n} portions of ${FILLINGS[r.id].name.toLowerCase()} syrup.`], nothing: () => [icon('ribbon'), 'Nothing in it but a very nice ribbon.'],
+};
+async function unwrap(s, save) {
+  if (!s.gifts || !await sure('Open the gift box?', { pic: icon('gift') })) return;
+  sound('paper');
+  const got = C.openGift(s);
+  save();
+  await new Promise(f => setTimeout(f, calm() ? 0 : 350));
+  sound(got.kind === 'nothing' ? 'paper' : got.purse ? 'level' : got.kind === 'gold' ? 'coins' : 'star');
+  const [pic, text] = FOUND[got.kind](got);
+  await tell(text, { pic });
+}
+
+// ---- moulds and pips: what works at which of the three places ------------------------------
+
+/** A chocolate from this mould, whether it is one of Fern's or your own. */
+export const cast = (s, id, type = 'milk') => choc(id, type, { own: C.mould(s, id).art });
+/** One of the chocolates that are left, as it came out of the machine. */
+export function piece(s, c, type) {
+  const own = c.recipe ? c.recipe.own : C.mould(s, s.design).art;
+  return choc(c.recipe?.design ?? s.design, type, { gold: c.gold, filling: c.filling, own: c.bare ? { ...own, syrup: null, topping: null } : own });
+}
+export const mouldTile = (s, id, more) => ({ key: id, pic: cast(s, id), name: C.mould(s, id).name, ...more });
+export const mouldPanel = (s, id, cost) => {
+  const d = C.mould(s, id), { syrup, topping } = d.art ?? {};
+  return head(cast(s, id), esc(d.name), d.art ? 'Your own design' : '') + price(cost ?? d.cost ?? workBack(d), d.level) + facts([['Sells for', num(sells(s, d))], syrup && ['Syrup', FILLINGS[syrup].name], topping && ['Topping', EXTRAS[topping].name]]);
+};
+const seatRow = (seat, pics, names) => pics.map((pic, i) => `<button class="tile" data-do="seat:${i}" aria-pressed="${seat === i}" aria-label="Place ${i + 1}: ${esc(names[i])}">${pic}<b>${i + 1}</b></button>`).join('');
+
+export function moulds(s, save, { shift, place = null } = {}) {
+  let seat = 0;
+  const mine = () => [...DESIGNS.filter(d => d.id in s.designs).map(d => mouldTile(s, d.id, { mark: s.trio.includes(d.id) ? 'on' : s.designs[d.id] ? '' : 'learn' })), ...s.works.map(w => mouldTile(s, w.id, { mark: s.trio.includes(w.id) ? 'on' : '' }))];
+  const put = (id, i) => { if (C.chooseDesign(s, id, i)) { sound('select'); save(); } };
+  return shelf(s, {
+    title: 'Moulds', place, list: mine,
+    foot: () => seatRow(seat, s.trio.map(id => cast(s, id)), s.trio.map(id => C.mould(s, id).name)),
+    panel: x => mouldPanel(s, x.key) + (shift ? later : s.designs[x.key] === false ? `<p>You haven’t learned this one yet. Fern will teach you, at the Atelier.</p>` + act('Equip', 'learn', { off: true })
+      : s.trio.every(id => id === x.key) ? why('In use at all three places.') : `<p>Place ${seat + 1} makes ${esc(C.mould(s, s.trio[seat]).name)} now.</p><div class="pair">${act(`Equip at ${seat + 1}`, `put:${x.key}`, { off: s.trio[seat] === x.key })}${act('At all three', `all:${x.key}`, { plain: true })}</div>`),
+    acts: {
+      seat: i => { seat = +i; sound('select'); },
+      put: id => { if (s.trio[seat] === id) return 'stay'; put(id, seat); seat = (seat + 1) % 3; },
+      all: id => { for (const i of [0, 1, 2]) put(id, i); },
+      learn: () => { sound('no'); toast('Learn the mould before you use it.', { ms: 1800 }); return 'stay'; },
+    },
+  });
+}
+
+/** A pip's scores, as they are on its label. */
+export const scores = p => facts([['Speed', p.speed], ['Care', p.care], ['Pairing', p.pair], p.twin && ['Two at once', `${Math.round(p.twin * 100)}%`]], 'scores');
+export const pipPanel = (p, gold) => head(body(p), p.name) + price(gold, p.level) + scores(p);
+
+export function pips(s, save, { shift, place = null } = {}) {
+  let seat = 0;
+  const of = id => s.pips.find(p => p.id === id);
+  return shelf(s, {
+    title: 'Pips', place,
+    list: () => [
+      ...s.pips.map(p => ({ key: String(p.id), p, pic: body(p), name: p.name, mark: s.team.includes(p.id) ? 'on' : s.born.includes(p.id) ? 'new' : p.level > s.level ? String(p.level) : '' })),
+      ...s.seeds.map((x, i) => ({ key: 'seed' + i, x, pic: icon('seed'), name: GRADES[x.grade].name, count: x.day - s.day })),
+    ],
+    foot: () => seatRow(seat, s.team.map(id => body(of(id))), s.team.map(id => of(id).name)),
+    panel: ({ p, x }) => x ? head(icon('seed'), GRADES[x.grade].name, `Sprouts on ${stamp(x.day)}`) + `<p>${GRADES[x.grade].text}</p>`
+      : pipPanel(p, D.pipBack(p)) + `<p>Cooks in ${seconds(s, p)} seconds.${atWork(p).care > 1.1 ? ` Its chocolates sell for ${Math.round(3 * (atWork(p).care - 1))}% more.` : ''}</p>` + (shift ? later : s.team.includes(p.id) ? why(`At place ${s.team.indexOf(p.id) + 1}.`)
+        : p.level > s.level ? why(`Works for a shop of level ${p.level}.`) : act(`Equip at ${seat + 1}`, `work:${p.id}`)),
+    acts: {
+      seat: (i, { pick }) => { seat = +i; pick(String(s.team[seat])); sound('select'); },
+      work: id => { if (C.employ(s, +id, seat)) { sound('serve'); save(); } },
+    },
+  });
+}
+const seconds = (s, p) => (RULES.swallow + (RULES.cook + RULES.rest) * (1 - 0.07 * (Math.min(8, atWork(p).speed + (C.has(s, 'motor') ? 1 : 0)) - 2))).toFixed(1);
+
+// ---- quests ------------------------------------------------------------------------------
+
+/** What is asked of the player just now, and for the long run. */
+export function errands(s) {
+  const left = s.rentDay - s.day, month = dateOf(s.rentDay).name, asked = C.rentAsked(s), out = [];
+  if (s.quest) out.push({ key: 'day', name: 'Today', text: C.questText(s.quest), reward: C.rewardText(s.quest), done: s.questDone, over: s.phase === 'evening' && !s.questDone });
+  out.push({ key: 'rent', name: 'The monthly rent', text: `The bank’s man comes on the last evening of every month. For ${month} he asks ${num(asked)} gold, or a third of what you sold if that is less.`, have: Math.max(0, s.gold), n: asked, foot: `${left ? `Due ${until(left)}` : 'Due tonight'}. So far it comes to ${num(C.rentNow(s))} gold.`, line: `The rent for ${month} is ${num(asked)} gold. ${left ? `Due ${until(left)}.` : 'He comes tonight.'}` });
+  if (s.day >= 8 && s.day < 18) out.push({ key: 'loan', name: 'A shelf on loan', text: 'Nana Wool keeps 50 cream for you overnight. She wants her shelf back on 18 January.', foot: `${18 - s.day} day${s.day === 17 ? '' : 's'} left.`, line: `${18 - s.day} day${s.day === 17 ? '' : 's'} left with Nana’s shelf.` });
+  return [...out, ...D.goals(s).map(g => ({ ...g, reward: `${g.stars} stars` }))];
+}
+function quests(s) {
+  return shelf(s, {
+    title: 'Quests', bare: 'Nothing in the book.',
+    list: () => errands(s).map(q => ({ ...q, pic: icon({ day: 'sun', rent: 'deed', loan: 'cream' }[q.key] ?? 'book'), mark: q.done ? 'done' : '', dim: q.over })),
+    panel: q => head(q.pic, q.name) + `<p>${esc(q.text)}</p>${q.n > 1 ? bar(q.have / q.n, `${num(q.have)} of ${num(q.n)}`) : ''}${q.foot ? why(q.foot) : ''}${q.reward ? facts([['Reward', q.reward]]) : ''}${q.done ? why('Done!') : q.over ? why('Not today. There’s a new one in the morning.') : ''}`,
+  });
+}
+
+// ---- customers ---------------------------------------------------------------------------
+
+function people(s) {
+  const met = g => s.met[g.id] || g.from <= s.day || PLACES.some(p => p.keeper === g.id && p.from <= s.day);
+  return shelf(s, {
+    title: 'Customers',
+    list: () => GUESTS.map(g => ({ key: g.id, g, pic: person(g.id), name: met(g) ? g.name : 'Somebody new', mark: g.from === s.day && s.day > 1 ? 'new' : '', dim: !met(g) })),
+    panel: ({ g, pic }) => {
+      if (!met(g)) return head(pic, 'Somebody new') + '<p>Not seen on the lane yet.</p>';
+      const taste = C.tasteOf(s, g), place = PLACES.find(p => p.id === g.place);
+      const stars = place && C.KEPT.includes(place.id) ? C.stage(s, place.id) : null;
+      return head(pic, g.name, place?.name ?? '') + `<p>${g.id === 'fern' && s.day <= 12 ? 'The artist on the hill. She’ll take anything until 12 January. After that, milk.' : g.note}</p>`
+        + facts([['Likes', taste ? `${cast(s, s.design, taste)}${TYPE_NAME[taste]}${g.taste === 'daily' ? ' today' : ''}` : 'Anything'], ['Waits', g.patience > 17 ? 'Patiently' : g.patience > 14.5 ? 'A while' : 'Not for long'], ['Rating', hearts(C.friendship(s, g.id))], stars !== null && ['Invested', rating(stars)]]);
+    },
+  });
+}
+
+// ---- system ------------------------------------------------------------------------------
+
+async function system(s, save, { shift }) {
+  for (;;) {
+    const mark = checkpoint(), pick = await sheet({
+      cls: 'board choices', label: 'System',
+      draw: () => `${closer}<nav>${[['on', 'Continue'], ...(shift ? [] : [['save', 'Save']]), ['help', 'Help'], ['options', 'Options'], ['quit', 'Main menu']].map(([key, name]) => `<button class="btn plain" data-do="close:${key}">${name}</button>`).join('')}<p class="word">${shift ? 'If you leave now, today starts over when you come back.' : `Every step is saved by itself. Save keeps a day to come back to${mark ? `, now ${stamp(mark.day)}` : ''}.`}</p></nav>${arc(s)}`,
+    });
+    if (!pick) return undefined;
+    if (pick === 'on') return 'back';
+    if (pick === 'quit') return 'quit';
+    if (pick === 'help') await help(s);
+    if (pick === 'options') await options();
+    if (pick === 'save') await keep(s);
+  }
+}
+/** Saves a day to come back to. There is one, so an older one is replaced. */
+export async function keep(s) {
+  const mark = checkpoint();
+  if (mark && mark.day !== s.day && !await sure(`This takes the place of the day you saved, ${stamp(mark.day)}. Save?`)) return;
+  const ok = saveCheckpoint(s);
+  sound(ok ? 'buy' : 'no');
+  await tell(ok ? 'Saved.' : 'This browser won’t let the game save anything.');
+}
+export function options() {
+  const toggle = (key, name, more = '') => `<button class="toggle" role="switch" aria-checked="${!!prefs[key]}" data-do="flip:${key}">${icon(key)}<span>${name}${more ? `<small>${more}</small>` : ''}</span><i></i></button>`;
+  return sheet({
+    cls: 'small', label: 'Options',
+    draw: () => `${closer}<h2>Options</h2><div class="stack">${toggle('sound', 'Sound')}${toggle('music', 'Music')}${toggle('tastes', 'Always show tastes', 'Otherwise only on a customer’s first two visits')}</div>`,
+    acts: { flip: key => { prefs[key] = !prefs[key]; savePrefs(); sound('tap'); } },
+  });
+}

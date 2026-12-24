@@ -1,0 +1,13 @@
+{
+  "name": "Praline Lane: 30-day Classic",
+  "short_name": "Praline Classic",
+  "description": "Mix, mould and serve. A chocolate shop game.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#430b23",
+  "theme_color": "#5a1230",
+  "icons": [
+    { "src": "../village/emblem-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "../village/emblem-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

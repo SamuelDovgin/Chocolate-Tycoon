@@ -1,3 +1,5 @@
+import { copper } from './edition.js';
+
 // One day in the shop. No drawing and no clock of its own: call step(seconds), then read the
 // state and the list of events.
 
@@ -15,10 +17,22 @@ export const RULES = {
   coolBonus: 1.2, goldBonus: 2, wrongPay: 0.5,
   coinBlink: 5, coinLife: 7,
   firstArrival: 10, arrivalGap: 8, rushAt: 0.8, rushShare: 0.4,   // the rush is the last fifth of the day
+  rushFirst: 0.4, rushGap: Infinity, rushWobble: 0.2,             // by default the rush is spread until closing
+  places: [1, 0, 2],                        // which free place at the counter is taken first
   react: 0.9, starLife: 9,
+  starFrom: 8, starUntil: 0.92, starPull: 0.55,   // when stars show, and how often a wave aims for one
   whiteBelow: 0.35, darkFrom: 0.65,         // share of cocoa
-  // Golden mixes come in sevens: two, four or five parts cocoa out of seven.
+  // Classic golden mixes come in sevens: two, four or five parts cocoa out of seven.
   golden: { white: 2 / 7, milk: 4 / 7, dark: 5 / 7 }, goldenEdge: 0.004,
+  // Measured in the recordings. They never show a golden white. Two parts cocoa in fifteen is what
+  // players of the Korean versions wrote down, beside milk and dark mixes that do match.
+  ...(copper && {
+    waveGap: 1.68, blockLife: 1.48, swallow: 0.45, cook: 3.1, rest: 5.2, react: 0.95,
+    coinLife: 6.5, firstArrival: 13, rushFirst: 0.9, rushGap: 2.3, rushWobble: 0.35, places: [0, 1, 2],
+    starLife: 5.6, starFrom: 2, starUntil: 1, starPull: 0,
+    whiteBelow: 0.338, darkFrom: 0.68,
+    golden: { white: 2 / 15, milk: 0.5606, dark: 0.722 }, goldenEdge: 0.003,
+  }),
 };
 
 /** Day length in seconds. */
@@ -26,7 +40,10 @@ export const dayLength = level => Math.min(120, 78 + 2 * level);
 
 const EPS = 1e-9;
 export const typeOf = share => share < RULES.whiteBelow - EPS ? 'white' : share < RULES.darkFrom - EPS ? 'milk' : 'dark';
-export const isGolden = share => Math.abs(share - RULES.golden[typeOf(share)]) <= RULES.goldenEdge;
+export const isGolden = share => {
+  const center = RULES.golden[typeOf(share)];
+  return center !== undefined && Math.abs(share - center) <= RULES.goldenEdge;
+};
 
 export function random(seed) {           // mulberry32
   let a = seed >>> 0;
@@ -40,10 +57,10 @@ export function random(seed) {           // mulberry32
 
 /** What is in the kettle: how many blocks, and what share of them is cocoa. */
 export class Tank {
-  constructor(size = RULES.tank) { this.size = size; this.n = 0; this.share = 0; }
+  constructor(size = RULES.tank, goldEnabled = true) { this.goldEnabled = goldEnabled; this.size = size; this.n = 0; this.share = 0; }
   get full() { return this.n >= this.size; }
   get type() { return this.n ? typeOf(this.share) : null; }
-  get golden() { return this.n > 0 && isGolden(this.share); }
+  get golden() { return this.goldEnabled && this.n > 0 && isGolden(this.share); }
   add(kind) {
     if (this.full) return false;
     this.share = (this.share * this.n + COCOA[kind]) / (this.n + 1);
@@ -69,14 +86,16 @@ const pick = (rnd, weights) => {
 /**
  * cfg: { level, seed, price, customers, guests:[{id,patience,taste,two,weight,tip}], pips:[{speed,care}],
  *        tankSize, tanks, shelfSize, hearts, stock:{cream,cocoa,sugar}, shelf:{white:[],milk:[],dark:[]},
- *        drain, patience, coinLife, stars, items, gifts, twos, filling:{left,add}, length }
+ *        drain, patience, coinLife, stars, items, itemChance, gifts, twos, filling:{left,add}, larder:{name:{left,add}}, length,
+ *        waveSizes, gap, life, starLife (what the mixer does, in seconds), startItems:[names] }
  */
 export class ShopDay {
   constructor(cfg = {}) {
     const c = this.cfg = {
       level: 1, seed: 1, price: 500, customers: 10, guests: [{ id: 'guest', patience: 18, taste: null }],
       pips: [{}, {}, {}], tankSize: RULES.tank, tanks: 1, drain: false, shelfSize: RULES.shelf, hearts: RULES.hearts,
-      patience: 1, coinLife: 1, stars: 0, items: 0, gifts: 0, twos: 0, filling: null, ...cfg,
+      patience: 1, coinLife: 1, stars: 0, items: 0, itemChance: 0.34, gifts: 0, twos: 0, filling: null, larder: {}, waveSizes: RULES.waveSizes,
+      gap: RULES.waveGap, life: RULES.blockLife, starLife: RULES.starLife, startItems: [], ...cfg,
     };
     this.rnd = random(c.seed);
     this.length = c.length ?? dayLength(c.level);
@@ -84,7 +103,7 @@ export class ShopDay {
     this.open = true;
     this.events = [];
     this.cells = Array.from({ length: RULES.cells }, () => ({ block: null, star: null }));
-    this.tanks = Array.from({ length: c.tanks }, () => new Tank(c.tankSize));
+    this.tanks = Array.from({ length: c.tanks }, () => new Tank(c.tankSize, c.goldEnabled));
     this.active = 0;
     this.pips = c.pips.map(p => ({ speed: 2, care: 1, ...p, state: 'idle', t: 0, type: null, gold: false }));
     this.shelf = Object.fromEntries(TYPES.map(t => [t, (c.shelf?.[t] ?? []).slice(0, c.shelfSize)]));
@@ -93,9 +112,10 @@ export class ShopDay {
     this.hearts = c.hearts;
     this.stock = { cream: Infinity, cocoa: Infinity, sugar: Infinity, ...c.stock };
     this.delivered = { cream: 0, cocoa: 0, sugar: 0 };
-    this.items = [];
+    this.items = [...c.startItems];       // what was in your pocket this morning
     this.hat = 0;                         // seconds left in which nobody minds the type
     this.rush = false;
+    this.lastCall = false;                // the time is up, but somebody is still at the counter
     this.nextWave = 0.6;
     this.sales = 0;
     this.stats = {
@@ -105,7 +125,7 @@ export class ShopDay {
     };
     this.cools = [];                      // who was pleased
     this.arrivals = this.planArrivals(c.customers);
-    this.starTimes = this.spread(c.stars, 8, 0.92);
+    this.starTimes = this.spread(c.stars, RULES.starFrom, RULES.starUntil);
   }
 
   get tank() { return this.tanks[this.active]; }
@@ -125,8 +145,8 @@ export class ShopDay {
     const inRush = Math.round(n * RULES.rushShare), before = n - inRush, out = [];
     const gap = Math.min(RULES.arrivalGap, (rushStart - RULES.firstArrival - 1) / Math.max(1, before - 1));
     for (let i = 0; i < before; i++) out.push(RULES.firstArrival + i * gap + wobble(1.2));
-    const each = (this.length - rushStart - 3) / Math.max(1, inRush);
-    for (let i = 0; i < inRush; i++) out.push(rushStart + 0.4 + i * each + wobble(each * 0.2));
+    const each = Math.min(RULES.rushGap, (this.length - rushStart - 3) / Math.max(1, inRush));
+    for (let i = 0; i < inRush; i++) out.push(rushStart + RULES.rushFirst + i * each + wobble(each * RULES.rushWobble));
     return out.map(t => Math.max(1, t)).sort((a, b) => a - b);
   }
 
@@ -172,12 +192,18 @@ export class ShopDay {
     const why = this.refusal(i);
     if (why) { this.emit('refuse', { pip: i, why }); return false; }
     const p = this.pips[i];
-    const filling = this.cfg.filling, add = filling?.left > 0 ? (filling.left--, filling.add) : 0;
-    Object.assign(p, this.tank.scoop(), { state: 'swallow', t: 0, progress: 0, add });
+    Object.assign(p, this.tank.scoop(), { state: 'swallow', t: 0, progress: 0, ...this.dress(p.recipe) });
     this.use('sugar', 1);
     this.stats.fed++;
     this.emit('feed', { pip: i, kind: p.type, gold: p.gold });
     return true;
+  }
+
+  /** What goes on top: what the recipe asks for, as long as there is some, or without a recipe the filling of the day. */
+  dress(recipe) {
+    const wants = recipe?.extras ?? ['filling'], jar = id => id === 'filling' ? this.cfg.filling : this.cfg.larder[id];
+    const got = wants.filter(id => jar(id)?.left > 0 && jar(id).left--);
+    return { add: got.reduce((n, id) => n + jar(id).add, 0), color: got.includes('filling') ? jar('filling').color : null, bare: wants.some(id => id !== 'filling' && !got.includes(id)) };
   }
 
   swap() {
@@ -196,13 +222,22 @@ export class ShopDay {
     return true;
   }
 
+  /**
+   * Copper Kettle: while anyone waits, somebody is chosen. New arrivals don't change who. Once that
+   * order is done, whoever has waited longest is next, so tapping chocolates is enough to serve a queue.
+   */
+  aim() {
+    if (!copper || this.slots[this.selected]?.state === 'wait') return;
+    this.selected = this.slots.reduce((best, g, i) => g?.state === 'wait' && !(this.slots[best]?.t >= g.t) ? i : best, -1);
+  }
+
   /** Tap a place at the counter: takes the coins there, or chooses that customer. */
   touch(slot) {
     const g = this.slots[slot];
     if (!this.open || !g) return false;
     if (g.state === 'coins') return this.collect(slot);
     if (g.state !== 'wait') return false;
-    this.selected = this.selected === slot ? -1 : slot;
+    this.selected = !copper && this.selected === slot ? -1 : slot;
     this.emit('select', { slot: this.selected });
     return true;
   }
@@ -217,19 +252,20 @@ export class ShopDay {
     return true;
   }
 
-  /** Hands chocolate number `index` of a pile to the chosen customer (or to the only one waiting). */
+  /** Hands chocolate number `index` of a pile to the chosen customer (in Classic, if nobody is chosen, to the only one waiting). */
   serve(type, index = this.shelf[type].length - 1) {
     const pile = this.shelf[type];
     if (!this.open || !pile[index]) return false;
+    this.aim();
     let slot = this.selected;
     if (this.slots[slot]?.state !== 'wait') {
       const waiting = this.slots.flatMap((g, i) => g?.state === 'wait' ? [i] : []);
-      if (waiting.length !== 1) { this.emit('who', { kind: type }); return false; }
+      if (copper || waiting.length !== 1) { this.emit('who', { kind: type }); return false; }
       slot = waiting[0];
     }
     const g = this.slots[slot], [choc] = pile.splice(index, 1);
-    g.got.push({ type, gold: !!choc.gold, care: choc.care ?? 1, add: choc.add ?? 0 });
-    this.emit('serve', { slot, kind: type, gold: !!choc.gold, index });
+    g.got.push({ type, recipe: choc.recipe, gold: !!choc.gold, care: choc.care ?? 1, add: choc.add ?? 0 });
+    this.emit('serve', { slot, kind: type, gold: !!choc.gold, index, choc });
     if (g.got.length >= g.want) this.rate(slot);
     return true;
   }
@@ -240,7 +276,7 @@ export class ShopDay {
     if (item === 'ribbon' && this.hearts >= RULES.hearts) { this.emit('noneed', { item }); return false; }
     this.items.splice(i, 1);
     if (item === 'watch') {
-      this.length += 10;
+      this.length = Math.max(this.length, this.t) + 10;
       const late = this.arrivals.length ? this.arrivals.at(-1) : this.t;
       this.arrivals.push(Math.max(late, this.length - 11) + 2, Math.max(late, this.length - 11) + 5);
     }
@@ -260,7 +296,7 @@ export class ShopDay {
     const g = this.slots[slot], wrong = g.got.some(c => this.minds(g, c)), left = g.patience / g.max;
     g.rating = wrong ? 'bad' : left >= RULES.coolAt - 1e-9 ? 'cool' : 'good';
     const factor = { cool: RULES.coolBonus, good: 1, bad: RULES.wrongPay }[g.rating];
-    const sum = g.got.reduce((s, c) => s + this.cfg.price * (c.gold ? RULES.goldBonus : 1) * (1 + 0.03 * (c.care - 1) + c.add), 0);
+    const sum = g.got.reduce((s, c) => s + (c.recipe?.price ?? this.cfg.price) * (c.gold ? RULES.goldBonus : 1) * (1 + 0.03 * (c.care - 1) + c.add), 0);
     g.coins = Math.round(sum * factor * (1 + (g.tip ?? 0)) / 10) * 10;
     this.stats.served++;
     for (const c of g.got) { this.stats.sold++; this.stats.soldType[c.type]++; if (c.gold) this.stats.soldGolden++; }
@@ -276,9 +312,10 @@ export class ShopDay {
     g.state = 'react';
     g.t = 0;
     if (this.selected === slot) this.selected = -1;
+    this.aim();
     this.emit('rate', { slot, rating: g.rating, who: g.id, why });
     if (g.rating === 'bad') {
-      this.hearts--;
+      this.hearts = Math.max(0, this.hearts - 1);
       this.emit('heart', { hearts: this.hearts });
     }
   }
@@ -289,24 +326,25 @@ export class ShopDay {
     const who = list[pick(this.rnd, list.map(g => g.weight ?? 1))];
     const want = this.rnd() < this.cfg.twos * (who.two ?? 1) ? 2 : 1;
     const max = who.patience * this.cfg.patience * (want > 1 ? 1.15 : 1);
-    const item = this.stats.items + this.slots.filter(g => g?.item).length < this.cfg.items && this.rnd() < 0.34
+    const item = this.stats.items + this.slots.filter(g => g?.item).length < this.cfg.items && this.rnd() < this.cfg.itemChance
       ? this.cfg.itemKinds?.[Math.floor(this.rnd() * this.cfg.itemKinds.length)] ?? null : null;
     this.slots[slot] = { ...who, want, got: [], max, patience: max, state: 'wait', t: 0, item, coins: 0, rating: null };
     this.stats.arrived++;
+    this.aim();
     this.emit('arrive', { slot, who: who.id, want });
   }
 
   wave() {
     const empty = this.cells.flatMap((c, i) => c.block ? [] : [i]);
-    let n = Math.min(empty.length, 1 + pick(this.rnd, RULES.waveSizes));
+    let n = Math.min(empty.length, 1 + pick(this.rnd, this.cfg.waveSizes));
     const starred = empty.find(i => this.cells[i].star);
-    if (starred !== undefined && this.rnd() < 0.55) { this.put(starred); empty.splice(empty.indexOf(starred), 1); n--; }
+    if (starred !== undefined && this.rnd() < RULES.starPull) { this.put(starred); empty.splice(empty.indexOf(starred), 1); n--; }
     while (n-- > 0 && empty.length) this.put(empty.splice(Math.floor(this.rnd() * empty.length), 1)[0]);
     this.emit('wave');
   }
 
   put(cell, kind = KINDS[Math.floor(this.rnd() * 3)]) {
-    this.cells[cell].block = { kind, t: 0, life: RULES.blockLife };
+    this.cells[cell].block = { kind, t: 0, life: this.cfg.life };
     this.stats.seen++;
   }
 
@@ -322,9 +360,9 @@ export class ShopDay {
 
     for (const [i, c] of this.cells.entries()) {
       if (c.block && (c.block.t += dt) >= c.block.life) { this.emit('expire', { cell: i, kind: c.block.kind }); c.block = null; }
-      if (c.star && (c.star.t += dt) >= RULES.starLife) { this.emit('starlost', { cell: i }); c.star = null; }
+      if (c.star && (c.star.t += dt) >= this.cfg.starLife) { this.emit('starlost', { cell: i }); c.star = null; }
     }
-    if (this.t >= this.nextWave) { this.nextWave += RULES.waveGap; this.wave(); }
+    if (this.t >= this.nextWave) { this.nextWave += this.cfg.gap; this.wave(); }
     if (this.starTimes.length && this.t >= this.starTimes[0]) {
       const empty = this.cells.flatMap((c, i) => c.block || c.star ? [] : [i]);
       if (empty.length) {
@@ -350,12 +388,16 @@ export class ShopDay {
         this.emit('coinslost', { slot: i, coins: g.coins });
       }
     }
-    if (this.arrivals.length && this.t >= this.arrivals[0]) {
-      const slot = [1, 0, 2].find(i => !this.slots[i]);
+    // Copper Kettle lets nobody else in once the time is up, but the shop stays open, machine and
+    // all, until the last customer has gone and the last coins are off the counter.
+    const late = copper && this.t >= this.length;
+    if (!late && this.arrivals.length && this.t >= this.arrivals[0]) {
+      const slot = RULES.places.find(i => !this.slots[i]);
       if (slot !== undefined) { this.arrivals.shift(); this.arrive(slot); }
     }
 
     if (this.hearts <= 0) this.close('hearts');
+    else if (late && this.slots.some(Boolean)) { if (!this.lastCall) { this.lastCall = true; this.emit('lastcall'); } }
     else if (this.t >= this.length) this.close('time');
   }
 
@@ -372,19 +414,26 @@ export class ShopDay {
     p.progress = 0;
     if (state === 'rest') this.emit('cooked', { pip: i, kind: p.type });
     if (state !== 'idle') return;
-    this.stats.made[p.type]++;
-    if (p.gold) this.stats.golden++;
-    const room = this.shelf[p.type].length < this.cfg.shelfSize;
-    if (room) this.shelf[p.type].push({ gold: p.gold, care: p.care, add: p.add });
-    else this.stats.wasted++;
-    this.emit('drop', { pip: i, kind: p.type, gold: p.gold, lost: !room });
+    // A pip out of a golden seed now and then makes two from one helping.
+    for (let n = p.twin && this.rnd() < p.twin ? 2 : 1; n > 0; n--) {
+      this.stats.made[p.type]++;
+      if (p.gold) this.stats.golden++;
+      const room = this.shelf[p.type].length < this.cfg.shelfSize;
+      if (room) this.shelf[p.type].push({
+        gold: p.gold, care: p.care, add: p.add,
+        ...(p.recipe && { recipe: p.recipe, filling: p.color, ...(p.bare && { bare: true }) }),
+      });
+      else this.stats.wasted++;
+      this.emit('drop', { pip: i, kind: p.type, gold: p.gold, lost: !room });
+    }
   }
 
   close(why) {
     this.open = false;
     this.selected = -1;
     for (const [i, g] of this.slots.entries()) {
-      if (g?.coins) { this.sales += g.coins; this.stats.best = Math.max(this.stats.best, g.coins); }
+      if (copper && g?.coins) this.stats.lostCoins += g.coins;
+      else if (g?.coins) { this.sales += g.coins; this.stats.best = Math.max(this.stats.best, g.coins); }
       this.slots[i] = null;
     }
     this.emit('close', { why });

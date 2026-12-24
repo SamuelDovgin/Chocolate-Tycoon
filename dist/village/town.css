@@ -1,0 +1,135 @@
+.title { background: #ffe9bf url(boutique.webp) center/100% 100% no-repeat; }
+.title::before { display: none; }
+.title .logo { transform: rotate(-5deg); }
+.title .logo h1 {
+  color: #5c2419; -webkit-text-stroke: .1em #fff7d7; letter-spacing: -.04em;
+  filter: drop-shadow(0 4px 0 #ba6a38) drop-shadow(0 4px 2px #4f1e1138);
+}
+.title .logo p {
+  margin-top: 18px; font: 800 16px/1.25 var(--ui); text-transform: uppercase;
+  letter-spacing: 2.5px; color: #ffedbd; background: #9b2b1a; border: 2px solid #632114;
+  border-radius: 6px; box-shadow: inset 0 0 0 2px #e88442, 0 3px #77351b52; padding: 7px 20px 5px;
+}
+[data-shape=wide] .title .logo { width: 44%; top: 10%; left: 1.5%; }
+[data-shape=wide] .title .logo h1 { font-size: min(118px,calc(var(--tall) * .174)); }
+[data-shape=wide] .title nav { left: 1.5%; width: 44%; top: 61%; bottom: auto; }
+[data-shape=wide] .title nav:has([data-go=continue]) { top: 57%; }
+[data-shape=tall] .title { background-size: auto 100%; background-position: 86% center; }
+[data-shape=tall] .title .logo { top: 8%; }
+[data-shape=tall] .title .logo h1 { font-size: 78px; }
+[data-shape=tall] .title .logo p { font-size: 13px; margin-top: 10px; }
+[data-shape=tall] .title .mini { bottom: 148px; }
+.title nav .btn { border-radius: 30px; font-size: 22px; }
+.title nav button:hover, .edition:hover { filter: brightness(1.09); }
+.paperback, .results { background: linear-gradient(#4313096b,#47180080),url(boutique.webp) center / cover; }
+.paper figure { background: linear-gradient(#fff3d958,#fff3d958),url(lane.webp) center 40%/cover; }
+.view .street { background: url(lane.webp) center top/100% 100%; filter: saturate(calc(1 - var(--dusk)*.36)) brightness(calc(1 - var(--dusk)*.53)); }
+[data-shape=tall] .title .edition { top: 12px; bottom: auto; right: 5px; width: 68px; line-height: 1.1; }
+[data-shape=tall] .title nav .btn { max-width: 260px; }
+
+/* Shared illustrated town and characters. Distances here are stage pixels. */
+.person { filter: drop-shadow(0 2px 1px #3d1d2740); }
+.cross .person, .person.cross { filter: saturate(.65) drop-shadow(0 0 4px #b92834); }
+.house { background: url(houses.webp) no-repeat 0 0 / 400% 200%; aspect-ratio: 1; }
+.house.port { background-image: url(port.webp); background-size: 200% 100%; }
+.house.bazaar { background-position: 100% 0; }
+
+.town .map {
+  top: 48px;
+  background: #a4d581 url(daybreak.webp) no-repeat center / 100% 100%;
+  filter: none;
+}
+.town.night .map { background-color: #27365f; background-image: url(moonlight.webp); }
+.town .topbar {
+  background: linear-gradient(#794130, #4b2421);
+  box-shadow: inset 0 2px #ffefb059, 0 2px #47201d, 0 5px 9px #36112050;
+  border-bottom: 3px solid #f2b969;
+  color: #fff5d6;
+  text-shadow: 0 2px #331526;
+}
+.town.night .topbar { background: linear-gradient(#483050, #2e1e40); }
+.town .coinage { background: #190e204d; border-radius: 24px; padding: 2px 9px 2px 4px; box-shadow: 0 1px #ffd79945; }
+.town .topbar .round { background: linear-gradient(#fff9d9, #ffd485); color: #512636; box-shadow: inset 0 0 0 2px #fff0c6,0 3px #9b572a; }
+.town .spot .house { filter: drop-shadow(0 4px 2px #331d2770); }
+.town.night .spot .house { filter: drop-shadow(0 4px 3px #130e3a) drop-shadow(0 0 9px #ffd9814a); }
+.town .spot.shut .house { filter: saturate(.32) brightness(.87) drop-shadow(0 3px 2px #331d2770); }
+.town.night .spot.shut .house { filter: brightness(.62) saturate(.6); }
+.town .spot .sign {
+  padding: 2px 9px 1px;
+  background: linear-gradient(#fff8de,#ffdfa3);
+  color: #52271e;
+  border: 1.5px solid #803f24;
+  box-shadow: inset 0 0 0 1px #fff6cb, 0 2px #643024,0 4px 5px #26162e55;
+  border-radius: 14px;
+  transform: translate(-50%,-9px);
+  font-size: 15px;
+}
+.town.night .spot .sign { color: #fff5d9; background: linear-gradient(#583550,#311f3b); border-color: #fbc879; box-shadow:0 2px #1b1430,0 4px 5px #180b3177; }
+.town .spot.at-shop .sign {
+  background: linear-gradient(#de4d55,#a32037); border-color:#ffdf94; color:white;
+  box-shadow:0 2px #612134,0 4px 5px #44152944; padding-inline: 14px; font-size: 17px;
+}
+.town .spot.shut .sign { font-size: 14px; }
+.town .new { background: #ffdf71; border: 2px solid #a54d20; color:#642113; }
+.town.night .face {
+  width: var(--portrait); height: var(--portrait);
+  margin: calc(-.5 * var(--portrait)) 0 0 calc(-.5 * var(--portrait));
+  z-index: 2;
+}
+.town.night .face > span {
+  background: radial-gradient(ellipse at 50% 100%, #ffb545, #ffedbb);
+  box-shadow: 0 0 0 2px #fffae2, 0 0 0 4px #cf8034, 0 4px 0 4px #3319368c;
+  overflow: visible;
+  transition: transform .18s;
+}
+.face:hover > span, .face:focus-visible > span { transform: translateY(-3px) scale(1.1); }
+.town .face .person { position: absolute; width: 106%; height: 112%; bottom: 1%; left: -3%; margin: 0; filter: none; }
+.town .face.seen > span { filter: brightness(.77) saturate(.6); }
+.town .dock { padding: 0 10px 13px; gap: 8px; background: linear-gradient(transparent, #43202780); }
+.town .strip { padding: 5px 13px 4px; background: linear-gradient(#fffcee, #ffebc8); border: 2px solid #a86139; box-shadow: inset 0 0 0 2px #fff9e6, 0 2px 0 #58272c; color: #512333; }
+.town .keyrow { align-items: center; }
+.town .keyrow .btn {
+  color: white;
+  background: linear-gradient(#fa6e6c,#c52d43 80%);
+  border: 2px solid #672138;
+  box-shadow: inset 0 0 0 2px #ffffff55, inset 0 4px #ffb98088,0 3px #711f39,0 5px 4px #2e0f2340;
+  border-radius: 21px; text-shadow: 0 2px #73203888; min-height: 54px;
+}
+.town .keyrow .teal { background: linear-gradient(#40c7b7,#137677 80%); border-color:#203e48; box-shadow: inset 0 0 0 2px #ffffff55,0 3px #113a4b; }
+.town .keyrow .plain { background: linear-gradient(#fffce7,#ffda8e); color:#6f3625; border-color:#773826; box-shadow: inset 0 0 0 2px #fffdce,0 3px #7c4228; }
+.town .keyrow .btn:active { transform: translateY(3px); box-shadow: inset 0 3px 3px #25112e60; }
+[data-shape=tall] .town .topbar { gap: 8px; padding-inline: 10px; font-size: 16px; }
+[data-shape=tall] .town .topbar .coinage { padding-right: 6px; gap: 3px; }
+[data-shape=tall] .town .keyrow .btn { padding-inline: 14px; white-space: nowrap; font-size: 18px; }
+[data-shape=tall] .town .keyrow .big { font-size: 21px; padding-inline: 21px; }
+[data-shape=tall] .town .keyrow .plain { padding: 0; }
+[data-shape=tall] .town .strip { font-size: 15px; padding-inline: 10px; }
+[data-shape=tall] .spot .sign:has(.held), .compact .spot .sign {
+  font-size: 14px; padding-inline: 7px;
+}
+[data-shape=tall] .spot .sign .held i { height: 6px; width: 6px; }
+.town .map::after {
+  content: ''; position: absolute; top: 32%; left: 8%;
+  width: 4px; height: 4px; border-radius: 50%; background: #fffcd2;
+  box-shadow: 0 0 8px 2px #ffd069, 38vw 8vh 3px #fffcda, 13vw 28vh 4px 1px #fff5ad, 71vw 18vh 3px 1px #fffdb3;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night .map::after { animation: fireflies 4s ease-in-out infinite; }
+  @keyframes fireflies { 50% { opacity: .93; transform: translate(6px, -14px); } }
+}
+
+/* Classic keeps its teal kettle and berry-coloured counter. */
+html:not([data-edition=copper]) .shop {
+  --cherry: linear-gradient(#91374a,#551d35);
+  --walnut: repeating-linear-gradient(178deg,#a4532c 0 4px,#b96439 7px,#914024 19px);
+}
+html:not([data-edition=copper]) .hud { background: var(--cherry); box-shadow: 0 3px #ffbf76,0 6px 6px #54272570; }
+html:not([data-edition=copper]) .case { background: var(--walnut); box-shadow: inset 0 3px #ffc67a,0 -3px #532921; }
+html:not([data-edition=copper]) .tray { background: linear-gradient(#75b3ab,#bce7d0); box-shadow: inset 0 0 0 2px #793920,inset 0 0 0 5px #ffe3ab,inset 0 9px 3px #30585299; }
+html:not([data-edition=copper]) .tray .name { box-shadow: 0 0 0 2px #733322,0 3px 1px #71362288; }
+html:not([data-edition=copper]) .machine { background: linear-gradient(115deg,#248780,#1a6565 62%,#194a50); box-shadow: inset 0 0 0 3px #542926,inset 0 0 0 6px #eeb066,inset 0 10px #fff4b5,inset 0 -11px #8f5128; }
+html:not([data-edition=copper]) .cell { background: radial-gradient(ellipse at bottom, #24636b, #12363b); box-shadow: inset 0 4px 6px #081c25,0 2px #8bcdc2; }
+html:not([data-edition=copper]) .bench { background: linear-gradient(#ffc877 0 4px,transparent 4px),var(--walnut); }
+html:not([data-edition=copper]) .seat { margin: 5px 3px; background: var(--cherry); border-radius: 18px; box-shadow: inset 0 0 0 2px #5a231e,inset 0 4px 5px #3c151c,0 2px #ffc587; }
+html:not([data-edition=copper]) .seat .say { box-shadow: 0 0 0 2px #f6ca88; }
