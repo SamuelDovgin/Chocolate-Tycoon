@@ -1,0 +1,448 @@
+// The shop screen: shows a ShopDay, turns taps and keys into its actions, and plays what happens.
+
+import { ShopDay, TYPES, KINDS, RULES } from './engine.js';
+import { ITEMS, TYPE_NAME, FILLINGS } from './data.js';
+import * as C from './career.js';
+import { person, pip, block, choc, icon, TONES } from './art.js';
+import { streetScene, awning } from './scenes.js';
+import { h, show, view, stage, box, whenFit, toast, num, calm } from './stage.js';
+import { sound, music } from './audio.js';
+import { teach } from './tutorial.js';
+
+const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+const KEYS = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyA: 3, KeyS: 4, KeyD: 5, KeyZ: 6, KeyX: 7, KeyC: 8, Numpad7: 0, Numpad8: 1, Numpad9: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad1: 6, Numpad2: 7, Numpad3: 8 };
+const cap = k => `<kbd>${k}</kbd>`;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/** Colour of a mix, from cream to near black. */
+function liquid(share) {
+  const stops = [[0, 255, 241, 214], [0.35, 228, 184, 128], [0.5, 184, 112, 62], [0.65, 122, 64, 36], [1, 62, 26, 22]];
+  const i = Math.max(1, stops.findIndex(s => s[0] >= share)), [a, b] = [stops[i - 1], stops[i]], k = (share - a[0]) / (b[0] - a[0]);
+  return `rgb(${[1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k)).join(' ')})`;
+}
+
+const JAR = 'M16 20h68c7 8 10 15 10 25v68c0 10-6 15-15 15H21c-9 0-15-5-15-15V45c0-10 3-17 10-25z';
+const jar = i => `<svg viewBox="0 0 100 134" preserveAspectRatio="none" class="jar" aria-hidden="true"><defs><clipPath id="jar${i}"><path d="${JAR}"/></clipPath></defs>
+<path d="${JAR}" fill="#0f4c56"/><g clip-path="url(#jar${i})"><g class="liquid"><path class="wave" d="M-100 6c12-7 24-7 36 0s24 7 36 0 24-7 36 0 24 7 36 0 24-7 36 0 24 7 36 0v140h-216z" fill="currentColor"/></g><path d="M18 42c0 24-2 44 0 70" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".35" fill="none"/></g>
+<path d="${JAR}" fill="none" stroke="#dff4f2" stroke-width="4"/><path d="M80 52h8M80 72h8M80 91h8M80 110h8" stroke="#dff4f2" stroke-width="2.500" stroke-linecap="round"/><rect x="14" y="7" width="72" height="14" rx="6" fill="#e2a93b"/><rect x="58" y="7" width="28" height="14" rx="6" fill="#c98412"/><circle cx="50" cy="5" r="5" fill="#ffd77a"/></svg>`;
+
+const layout = (goal, keys) => `<section class="screen shop${keys ? ' keys' : ''}">
+<header class="hud"><div class="track" role="img" aria-label="Time of day"><i class="past"></i><span class="mark">${icon('crowd')}</span><b class="orb">${icon('sun')}</b></div>
+<div class="till">${icon('coin')}<b class="sum">0</b><span class="goal" title="Target ${num(goal)}"><i></i><em>0%</em></span></div>
+<div class="hearts" role="img"></div><button class="round pausebtn" aria-label="Pause">${icon('pause')}</button></header>
+<div class="view"><div class="skies"><i></i><i></i><i></i></div>${streetScene()}
+<div class="slots">${[0, 1, 2].map(i => `<button class="slot" data-i="${i}" aria-label="Counter place ${i + 1}, empty"><span class="bubble"><span class="want"></span><i class="bar"><b></b></i><span class="gift"></span></span><span class="who"></span><span class="pile">${icon('coin')}${icon('coin')}${icon('coin')}<b></b></span><span class="verdict"></span>${cap('UIO'[i])}</button>`).join('')}</div>
+<svg class="awn" aria-hidden="true"><defs><pattern id="awn" width="52" height="60" patternUnits="userSpaceOnUse">${awning(0, 0, 52, 22, 2)}</pattern></defs><rect width="100%" height="40" fill="url(#awn)"/></svg></div>
+<div class="case">${TYPES.map((t, i) => `<button class="tray ${t}" data-type="${t}" aria-label="${TYPE_NAME[t]} chocolates"><span class="plate"></span><b class="name">${TYPE_NAME[t]}</b>${cap('JKL'[i])}</button>`).join('')}</div>
+<div class="machine"><div class="grid">${Array.from({ length: 9 }, (_, i) => `<button class="cell" data-i="${i}" aria-label="Mould ${i + 1}"><span class="star">${icon('star')}</span>${KINDS.map(k => `<span class="b ${k}">${block(k)}</span>`).join('')}${cap('QWEASDZXC'[i])}</button>`).join('')}</div>
+<div class="side"><div class="tanks"></div><div class="dial" role="img" aria-label="Mix"><i class="white"></i><i class="milk"></i><i class="dark"></i><em style="left:28.6%"></em><em style="left:57.1%"></em><em style="left:71.4%"></em><b></b></div><div class="items"></div></div></div>
+<div class="bench">${[0, 1, 2].map(i => `<button class="seat" data-i="${i}"><span class="say"></span><span class="body"></span><i class="prog"><b></b></i>${cap(i + 1)}</button>`).join('')}</div>
+<div class="fx" aria-hidden="true"></div></section>`;
+
+/** Plays one day. Resolves with the finished ShopDay, or null if the player leaves. */
+export function playDay(state, { tutorial = false, reminders = {}, pause }) {
+  return new Promise(resolve => new ShopView(state, { tutorial, reminders, pause, resolve }));
+}
+
+class ShopView {
+  constructor(state, opts) {
+    this.s = state;
+    this.o = opts;
+    this.cfg = C.dayConfig(state);
+    this.goal = C.target(state.level);
+    this.team = state.team.map(id => state.pips.find(p => p.id === id));
+    this.root = h(layout(this.goal, matchMedia('(hover: hover) and (pointer: fine)').matches));
+    const $ = q => this.root.querySelector(q), $$ = q => [...this.root.querySelectorAll(q)];
+    this.e = { hud: $('.hud'), past: $('.past'), orb: $('.orb'), sum: $('.sum'), goal: $('.goal i'), pct: $('.goal em'), hearts: $('.hearts'), view: $('.view'), skies: $$('.skies i'), street: $('.street'),
+      slots: $$('.slot'), trays: Object.fromEntries($$('.tray').map(t => [t.dataset.type, t])), cells: $$('.cell'), tanks: $('.tanks'), dial: $('.dial'), needle: $('.dial b'), items: $('.items'), seats: $$('.seat'), fx: $('.fx'), grid: $('.grid'), machine: $('.machine'), bench: $('.bench'), case: $('.case') };
+    this.e.dial.classList.toggle('golden', state.day >= 3);
+    this.look = { design: state.design, own: state.own?.cells };
+    this.fill = this.cfg.filling ? FILLINGS[state.filling].color : null;
+    this.paused = true;
+    this.over = false;
+    this.start(opts.tutorial ? this.practiceDay() : new ShopDay(this.cfg));
+    this.bind();
+    show(this.root);
+    whenFit(this.root, () => this.fit());
+    music('day');
+    this.last = performance.now();
+    requestAnimationFrame(this.frame);
+    if (opts.tutorial) teach(this); else this.opening();
+  }
+
+  // ---- setting up --------------------------------------------------------------------------
+
+  practiceDay() {
+    return new ShopDay({ ...this.cfg, customers: 0, length: 1e7, rushStart: 1e7, coinLife: 1e5, stars: 0, items: 0, gifts: 0, pips: [{ speed: 7 }, { speed: 7 }, { speed: 7 }], shelf: undefined });
+  }
+
+  /** Points the screen at a day and draws all of it. */
+  start(day) {
+    this.d = day;
+    this.practice = day.cfg.length > 1e6;
+    this.e.fx.innerHTML = '';
+    this.shown = { sales: 0, slots: [], seats: [], tank: '' };
+    this.e.tanks.innerHTML = day.tanks.map((_, i) => `<div class="tank" data-i="${i}" ${day.tanks.length > 1 ? 'role="button" tabindex="0"' : ''}>${jar(i)}<span class="label"></span><span class="count"></span></div>`).join('')
+      + (day.cfg.drain ? `<button class="round drain" aria-label="Empty the kettle">${icon('drain')}${cap('R')}</button>` : '');
+    this.e.tanks.classList.toggle('two', day.tanks.length > 1);
+    this.e.cells.forEach(c => { c.className = 'cell'; });
+    this.e.seats.forEach((seat, i) => { seat.querySelector('.body').innerHTML = pip(this.team[i]?.hue ?? 'honey'); });
+    for (const s of this.e.slots) s.className = 'slot';
+    this.money(true); this.drawHearts(); this.drawTank(); this.drawItems();
+    for (const t of TYPES) this.drawTray(t);
+    this.paint(true);
+  }
+
+  fit() {
+    const { w, h: hh, tall } = view, col = tall ? w : clamp(w * 0.47, 430, 560), side = tall ? clamp(w * 0.29, 108, 150) : clamp(col * 0.27, 116, 152);
+    const room = tall ? (hh * 0.385 - 28) / 3 : (hh - 54 - 138 - 40) / 3;
+    const cell = Math.floor(Math.min(tall ? 96 : 110, (col - side - 48) / 3, room));
+    for (const [k, v] of Object.entries({ cell, side, col })) this.root.style.setProperty(`--${k}`, `${Math.round(v)}px`);
+  }
+
+  async opening() {
+    const sign = h(`<div class="banner"><b>Day ${this.s.day}</b><span>Target ${num(this.goal)}</span></div>`);
+    this.root.append(sign);
+    sound('open');
+    await wait(calm() ? 700 : 1300);
+    sign.classList.add('out');
+    setTimeout(() => sign.remove(), 300);
+    this.paused = false;
+  }
+
+  // ---- input -------------------------------------------------------------------------------
+
+  bind() {
+    // pointerdown, because a block may be gone before a click would arrive. A click without a
+    // pointer (keyboard or screen reader) does the same.
+    const press = (sel, act) => {
+      this.root.addEventListener('pointerdown', e => { const t = e.target.closest(sel); if (t && (e.button ?? 0) === 0) { t.dataset.by = 'pointer'; act(t, e); } });
+      this.root.addEventListener('click', e => { const t = e.target.closest(sel); if (!t) return; if (t.dataset.by) delete t.dataset.by; else if (e.detail === 0) act(t, e); });
+    };
+    const live = f => (...a) => { if (!this.paused && !this.over) { f(...a); this.flush(); } };
+    press('.cell', live(t => this.d.tap(+t.dataset.i)));
+    press('.seat', live(t => this.d.feed(+t.dataset.i)));
+    press('.slot', live(t => this.d.touch(+t.dataset.i)));
+    press('.tray', live((t, e) => this.serve(t.dataset.type, this.nearest(t, e))));
+    press('.item', live(t => this.d.useItem(+t.dataset.i)));
+    press('.drain', live(() => this.d.pour()));
+    press('.tank', live(t => { if (+t.dataset.i !== this.d.active) this.d.swap(); }));
+    this.root.querySelector('.pausebtn').addEventListener('click', () => this.stop());
+    this.root.addEventListener('contextmenu', e => e.preventDefault());
+    this.key = e => {
+      if (e.metaKey || e.ctrlKey || e.altKey || stage.querySelector('.veil')) return;
+      if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); return this.stop(); }
+      if (e.repeat || this.paused || this.over) return;
+      const d = this.d, n = 'UIO'.indexOf(e.code.slice(3)), k = 'JKL'.indexOf(e.code.slice(3)), num = /^Digit([1-6])$/.exec(e.code)?.[1];
+      if (e.code in KEYS) d.tap(KEYS[e.code]);
+      else if (num <= 3) d.feed(num - 1);
+      else if (num) d.useItem(num - 4);
+      else if (e.code.length === 4 && n >= 0) d.touch(n);
+      else if (e.code.length === 4 && k >= 0) { const pile = d.shelf[TYPES[k]], i = pile.findLastIndex(c => !!c.gold === e.shiftKey); this.serve(TYPES[k], i < 0 ? pile.length - 1 : i); }
+      else if (e.code === 'KeyR') d.pour();
+      else if (e.code === 'KeyT') d.swap();
+      else return;
+      e.preventDefault();
+      this.flush();
+    };
+    this.hide = () => { if (document.hidden) this.stop(); };
+    addEventListener('keydown', this.key);
+    document.addEventListener('visibilitychange', this.hide);
+  }
+
+  serve(type, index) {
+    if (this.d.shelf[type].length) this.d.serve(type, index);
+    else { this.bump(this.e.trays[type]); sound('no'); }
+  }
+
+  /** Which chocolate of a tray is closest to the finger. */
+  nearest(tray, e) {
+    const n = this.d.shelf[tray.dataset.type].length;
+    if (!n || !e.clientX) return n - 1;
+    const b = tray.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+    let best = n - 1, d2 = Infinity;
+    for (let i = 0; i < n; i++) { const [px, py] = this.spot(i), q = (px - x) ** 2 + ((py - y) * 0.7) ** 2; if (q < d2) { d2 = q; best = i; } }
+    return best;
+  }
+  spot(i) {                                // place of chocolate i in its tray, as shares of the tray
+    const per = this.d.cfg.shelfSize > 6 ? 4 : 3;
+    return [0.5 + ((i % per) - (per - 1) / 2) * (per > 3 ? 0.225 : 0.285), i < per ? 0.62 : 0.3];
+  }
+
+  async stop() {
+    if (this.paused || this.over || !this.o.pause) return;
+    this.paused = true;
+    this.root.classList.add('paused');
+    if (await this.o.pause() === 'quit') { this.end(null); return; }
+    this.root.classList.remove('paused');
+    this.last = performance.now();
+    this.paused = false;
+  }
+
+  end(result) {
+    this.over = true;
+    removeEventListener('keydown', this.key);
+    document.removeEventListener('visibilitychange', this.hide);
+    this.o.resolve(result);
+  }
+
+  // ---- the loop ----------------------------------------------------------------------------
+
+  frame = now => {
+    if (this.over) return;
+    requestAnimationFrame(this.frame);
+    const dt = Math.min(0.12, (now - this.last) / 1000);
+    this.last = now;
+    if (this.paused) return;
+    this.d.step(dt);
+    this.flush();
+    this.paint();
+  };
+
+  flush() {
+    for (const e of this.d.drain()) this.on[e.type]?.(e);
+    if (this.d.tank.n + '|' + this.d.active !== this.shown.tank) this.drawTank();
+  }
+
+  paint(all) {
+    const d = this.d, e = this.e, t = this.practice ? 0 : clamp(d.t / d.length);
+    e.orb.style.left = `${t * 100}%`;
+    e.past.style.transform = `scaleX(${t})`;
+    if (all || d.t - (this.shown.sky ?? -1) > 0.25 || d.t < this.shown.sky) {
+      this.shown.sky = d.t;
+      const at = d.t / d.rushStart;
+      e.skies[1].style.opacity = this.practice ? 0 : clamp((at - 0.5) / 0.4);
+      e.skies[2].style.opacity = this.practice ? 0 : clamp((at - 0.94) / 0.12);
+      e.street.style.setProperty('--dusk', this.practice ? 0 : clamp((at - 0.94) / 0.14));
+      if (all) this.root.querySelector('.mark').style.left = `${100 * d.rushStart / d.length}%`;
+    }
+    for (const [i, g] of d.slots.entries()) {
+      const el = e.slots[i];
+      if (g?.state === 'wait') {
+        const left = g.patience / g.max, bar = el.querySelector('.bar'), zone = left >= RULES.coolAt ? 'cool' : left > 0.25 ? 'good' : 'low';
+        bar.firstChild.style.transform = `scaleX(${left})`;
+        if (bar.dataset.zone !== zone) { bar.dataset.zone = zone; el.classList.toggle('worried', zone === 'low'); }
+      }
+      if (g?.state === 'coins') el.classList.toggle('blink', g.t > RULES.coinBlink * d.cfg.coinLife);
+      if (this.shown.sel !== d.selected || all) el.classList.toggle('chosen', d.selected === i);
+    }
+    this.shown.sel = d.selected;
+    for (const [i, p] of d.pips.entries()) {
+      const seat = e.seats[i], why = p.state === 'idle' ? d.refusal(i) : null;
+      const mood = p.state === 'idle' ? (why === 'full' ? 'full' : why ? 'idle' : 'hungry') : { swallow: 'chew', cook: 'cook', rest: 'rest' }[p.state];
+      if (this.shown.seats[i] !== mood || all) {
+        this.shown.seats[i] = mood;
+        seat.className = `seat ${mood}`;
+        seat.style.setProperty('--fill', TONES[p.gold ? 'gold' : p.type]?.[0] ?? '#b56f3e');
+        const text = { hungry: 'Feed me!', idle: 'Needs 3', full: 'Tray full', chew: '', cook: '', rest: '' }[mood];
+        seat.querySelector('.say').textContent = text;
+        seat.setAttribute('aria-label', `${this.team[i]?.name ?? 'Pip'}: ${text || { chew: 'eating', cook: 'cooking', rest: 'nearly done' }[mood]}`);
+      }
+      if (p.state !== 'idle') seat.querySelector('.prog b').style.transform = `scaleX(${(p.state === 'swallow' ? 0 : p.state === 'cook' ? 0.05 + 0.35 * p.progress : 0.4 + 0.6 * p.progress)})`;
+    }
+    if (d.hat > 0 !== !!this.shown.hat) { this.shown.hat = d.hat > 0; this.root.classList.toggle('party', d.hat > 0); }
+  }
+
+  // ---- drawing the parts -------------------------------------------------------------------
+
+  money(all) {
+    const { sales } = this.d, percent = Math.floor(100 * sales / this.goal);
+    this.e.sum.textContent = num(sales);
+    this.e.goal.style.transform = `scaleX(${clamp(percent / 100)})`;
+    this.e.pct.textContent = `${percent}%`;
+    this.e.hud.classList.toggle('made', percent >= 100);
+    if (!all) { this.bump(this.e.sum); if (percent >= 100 && this.shown.sales < this.goal && !this.practice) { toast('Target reached!', { ms: 1600, cls: 'gold' }); sound('level'); } }
+    this.shown.sales = sales;
+  }
+
+  drawHearts() {
+    this.e.hearts.innerHTML = Array.from({ length: RULES.hearts }, (_, i) => `<i class="${i < this.d.hearts ? '' : 'gone'}">${icon('heart')}</i>`).join('');
+    this.e.hearts.setAttribute('aria-label', `${this.d.hearts} hearts left`);
+  }
+
+  drawTank() {
+    const d = this.d;
+    this.shown.tank = d.tank.n + '|' + d.active;
+    for (const [i, t] of d.tanks.entries()) {
+      const el = this.e.tanks.children[i], liq = el.querySelector('.liquid');
+      liq.style.transform = `translateY(${t.n ? 124 - 98 * t.n / t.size : 136}px)`;
+      liq.style.color = t.golden ? '#ffc62e' : liquid(t.share);
+      el.className = `tank ${i === d.active ? 'active' : ''} ${t.golden ? 'golden' : ''} ${t.type ?? 'none'} ${t.full ? 'full' : ''}`;
+      el.querySelector('.label').textContent = t.golden ? 'Golden' : t.type ? TYPE_NAME[t.type] : 'Empty';
+      el.querySelector('.count').textContent = t.full ? 'Full' : t.n;
+      if (d.tanks.length > 1) el.setAttribute('aria-label', `Kettle ${i + 1}: ${t.type ? TYPE_NAME[t.type] : 'empty'}, ${t.n} blocks`);
+    }
+    this.e.needle.style.left = `${d.tank.n ? d.tank.share * 100 : 50}%`;
+    this.e.dial.classList.toggle('on', d.tank.n > 0);
+  }
+
+  drawTray(type, hidden = -1) {
+    this.e.trays[type].querySelector('.plate').innerHTML = this.d.shelf[type].map((c, i) => {
+      const [x, y] = this.spot(i);
+      return `<i class="c${i === hidden ? ' coming' : ''}${c.gold ? ' gold' : ''}" style="left:${x * 100}%;top:${y * 100}%">${this.choc(type, c)}</i>`;
+    }).join('');
+    this.e.trays[type].classList.toggle('packed', this.d.shelf[type].length >= this.d.cfg.shelfSize);
+    this.e.trays[type].classList.toggle('many', this.d.cfg.shelfSize > 6);
+    this.e.trays[type].setAttribute('aria-label', `${TYPE_NAME[type]}: ${this.d.shelf[type].length}`);
+  }
+  choc(type, c = {}) { return choc(this.look.design, type, { gold: c.gold, own: this.look.own, filling: c.add ? this.fill : null }); }
+
+  drawItems(fresh) {
+    this.e.items.innerHTML = this.d.items.slice(0, 3).map((k, i) => `<button class="item${fresh && i === this.d.items.length - 1 ? ' fresh' : ''}" data-i="${i}" aria-label="${ITEMS[k].name}: ${ITEMS[k].text}">${icon(k)}${cap(i + 4)}</button>`).join('');
+  }
+
+  // ---- little shows ------------------------------------------------------------------------
+
+  bump(el) { if (el && !calm()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 220 }); }
+  shake(el) { if (el && !calm()) el.animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 280 }); }
+
+  /** Sends a small picture along an arc from one point to another. */
+  fly(html, a, b, { ms = 300, size = 30, arc = 40, from = 1, to = 1, then } = {}) {
+    if (calm()) { then?.(); return; }
+    const el = h(`<span class="flyer" style="width:${size}px;height:${size}px">${html}</span>`), at = (x, y, s) => `translate(${x - size / 2}px, ${y - size / 2}px) scale(${s})`;
+    this.e.fx.append(el);
+    const steps = Array.from({ length: 9 }, (_, i) => { const k = i / 8; return { transform: at(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - arc * 4 * k * (1 - k), from + (to - from) * k) }; });
+    const run = el.animate(steps, { duration: ms, easing: 'ease-in', fill: 'forwards' });
+    run.onfinish = run.oncancel = () => { el.remove(); then?.(); };
+  }
+  float(text, x, y, cls = '') {
+    const el = h(`<b class="float ${cls}" style="left:${x}px;top:${y}px">${text}</b>`);
+    this.e.fx.append(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+  sparkle(x, y, colour, n = 7) {
+    if (calm()) return;
+    for (let i = 0; i < n; i++) {
+      const el = h(`<i class="spark" style="background:${colour};left:${x}px;top:${y}px"></i>`), a = i / n * 6.283 + Math.random(), r = 22 + Math.random() * 20;
+      this.e.fx.append(el);
+      el.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) scale(0)` }], { duration: 420, easing: 'ease-out' }).onfinish = () => el.remove();
+    }
+  }
+  hint(key, text) {
+    this.s.hints ??= {};
+    if (this.practice || (this.s.hints[key] ?? 0) >= 1) return;
+    this.s.hints[key] = 1;
+    toast(text, { ms: 4200 });
+  }
+  trayPoint(type, i) { const b = box(this.e.trays[type]), [x, y] = this.spot(i); return { x: b.x + b.w * x, y: b.y + b.h * y }; }
+
+  // ---- what each event looks like ----------------------------------------------------------
+
+  on = {
+    wave: () => { for (const [i, c] of this.d.cells.entries()) if (c.block && c.block.t < 0.06) this.e.cells[i].className = `cell on ${c.block.kind}${c.star ? ' starry' : ''}`; },
+    expire: ({ cell }) => { this.e.cells[cell].className = `cell${this.d.cells[cell].star ? ' starry' : ''}`; },
+    tap: ({ cell, kind, gold }) => {
+      const el = this.e.cells[cell], a = box(el), b = box(this.e.tanks.children[this.d.active]);
+      el.className = `cell hit${this.d.cells[cell].star ? ' starry' : ''}`;
+      this.fly(block(kind), { x: a.cx, y: a.cy }, { x: b.cx, y: b.y + 10 }, { ms: 230, size: a.w * 0.8, arc: 16, to: 0.3 });
+      sound(kind);
+      if (gold) {
+        this.drawTank();
+        sound('golden');
+        this.sparkle(b.cx, b.cy, '#ffd257', 12);
+        this.hint('golden', 'A golden mix! Stop tapping and feed a pip.');
+      }
+    },
+    tankfull: () => { this.shake(this.e.tanks); sound('full'); this.hint('tankfull', 'The kettle is full. Feed a pip to make room.'); },
+    feed: ({ pip: i, kind, gold }) => {
+      const a = box(this.e.tanks.children[this.d.active]), b = box(this.e.seats[i]);
+      const drop = `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="${TONES[gold ? 'gold' : kind][0]}"/></svg>`;
+      for (let k = 0; k < 3; k++) setTimeout(() => this.fly(drop, { x: a.cx, y: a.y + a.h * 0.8 }, { x: b.cx, y: b.y + b.h * 0.6 }, { ms: 240, size: 18, arc: 26 }), k * 70);
+      sound('feed');
+      this.drawTank();
+    },
+    refuse: ({ pip: i, why }) => {
+      if (why === 'busy') return;
+      this.shake(this.e.seats[i]);
+      sound('no');
+      if (why === 'full') this.hint('full', `The ${TYPE_NAME[this.d.tank.type]} tray is full. Sell some, or mix another type.`);
+      if (why === 'empty') this.hint('empty', 'A pip needs three blocks in the kettle.');
+    },
+    drop: ({ pip: i, kind, gold, lost }) => {
+      const a = box(this.e.seats[i]), k = this.d.shelf[kind].length - 1, from = { x: a.cx, y: a.y + a.h * 0.55 };
+      if (lost) {
+        const b = box(this.e.trays[kind]);
+        this.fly(this.choc(kind, { gold }), from, { x: b.cx, y: b.y - 10 }, { ms: 380, size: 34, arc: 40, to: 0.2 });
+        this.float('No room', b.cx, b.y - 4, 'bad');
+        sound('lost');
+        return;
+      }
+      this.drawTray(kind, k);
+      const land = () => { this.e.trays[kind].querySelectorAll('.coming').forEach(c => c.classList.remove('coming')); };
+      this.fly(this.choc(kind, this.d.shelf[kind][k]), from, this.trayPoint(kind, k), { ms: 380, size: 38, arc: 50, from: 0.5, then: land });
+      sound(gold ? 'golddrop' : 'drop');
+    },
+    arrive: ({ slot, who, want }) => {
+      const el = this.e.slots[slot], g = this.d.slots[slot], met = this.s.met;
+      met[who] = (met[who] ?? 0) + (this.practice ? 0 : 1);
+      const tell = met[who] <= 2 || this.o.reminders?.tastes;
+      const one = tell && g.taste ? this.choc(g.taste) : tell ? `<span class="any">${TYPES.map(t => this.choc(t)).join('')}</span>` : choc(this.look.design, 'milk', { own: this.look.own }).replace('class="choc"', 'class="choc plain"');
+      el.className = `slot here ${g.taste && tell ? 'tells' : ''}`;
+      el.querySelector('.who').innerHTML = person(who);
+      el.querySelector('.want').innerHTML = Array.from({ length: want }, () => `<i>${one}</i>`).join('');
+      el.querySelector('.gift').innerHTML = g.item ? icon(g.item) : '';
+      el.setAttribute('aria-label', `${C.guest(who)?.name ?? who} wants ${want}`);
+      sound('arrive');
+      if (want > 1) this.hint('two', 'An order for two: tap a chocolate twice.');
+      if (g.item) this.hint('item', 'This customer brought something. Serve them and it’s yours.');
+      if (g.taste && !this.s.hints?.taste) this.hint('taste', `${C.guest(who).name} wants ${TYPE_NAME[g.taste].toLowerCase()} chocolate, and only that. Remember it.`);
+    },
+    select: () => sound('select'),
+    who: () => { for (const [i, g] of this.d.slots.entries()) if (g?.state === 'wait') this.shake(this.e.slots[i]); sound('no'); this.hint('who', 'Tap a customer first, then a chocolate.'); },
+    serve: ({ slot, kind, gold, index }) => {
+      const b = box(this.e.slots[slot]), g = this.d.slots[slot];
+      this.fly(this.choc(kind, { gold }), this.trayPoint(kind, index), { x: b.cx, y: b.y + b.h * 0.62 }, { ms: 240, size: 36, arc: 30, to: 0.8 });
+      this.drawTray(kind);
+      this.e.slots[slot].querySelectorAll('.want i')[g.got.length - 1]?.classList.add('done');
+      sound('serve');
+    },
+    rate: ({ slot, rating, who, why }) => {
+      const el = this.e.slots[slot], b = box(el);
+      el.className = `slot here react ${rating === 'bad' ? 'cross' : 'happy'}`;
+      el.querySelector('.verdict').textContent = { cool: 'Cool!', good: 'Good', bad: why === 'taste' ? 'Yuck!' : 'Too slow' }[rating];
+      el.querySelector('.verdict').dataset.r = rating;
+      if (rating === 'cool') this.sparkle(b.cx, b.y + b.h * 0.5, '#ffd257', 9);
+      setTimeout(() => sound(rating), 110);
+      if (rating === 'bad') this.shake(this.e.view);
+      if (why === 'taste') this.hint('wrong', `${C.guest(who).name} doesn’t like that type. The guest book in the pause menu knows who likes what.`);
+    },
+    coins: ({ slot, coins }) => { const el = this.e.slots[slot]; el.className = 'slot paid'; el.querySelector('.pile b').textContent = num(coins); el.setAttribute('aria-label', `${num(coins)} gold to collect`); },
+    collect: ({ slot, coins }) => {
+      const b = box(this.e.slots[slot]), t = box(this.e.sum);
+      this.e.slots[slot].className = 'slot';
+      for (let i = 0; i < 4; i++) setTimeout(() => this.fly(icon('coin'), { x: b.cx + (i - 1.5) * 12, y: b.y + b.h * 0.8 }, { x: t.x, y: t.cy }, { ms: 380, size: 22, arc: 30 }), i * 45);
+      this.float(`+${num(coins)}`, b.cx, b.y + b.h * 0.6, 'gold');
+      sound('coins');
+      this.money();
+    },
+    coinslost: ({ slot, coins }) => { const b = box(this.e.slots[slot]); this.e.slots[slot].className = 'slot'; this.float(`−${num(coins)}`, b.cx, b.y + b.h * 0.6, 'bad'); sound('lost'); this.hint('coins', 'Coins don’t wait for ever. Tap them before they vanish.'); },
+    leave: ({ slot }) => { this.e.slots[slot].className = 'slot'; },
+    heart: () => { this.drawHearts(); this.shake(this.e.hearts); },
+    starshow: ({ cell }) => { this.e.cells[cell].classList.add('starry'); this.hint('star', 'A star! Tap a block on the same spot to catch it.'); },
+    starlost: ({ cell }) => this.e.cells[cell].classList.remove('starry'),
+    star: ({ cell }) => { const b = box(this.e.cells[cell]); this.sparkle(b.cx, b.cy, '#ffd257', 10); this.float('+1 star', b.cx, b.cy, 'gold'); this.e.cells[cell].classList.remove('starry'); sound('star'); },
+    item: ({ slot, item }) => { const b = box(this.e.slots[slot]), t = box(this.e.items); this.fly(icon(item), { x: b.cx, y: b.cy }, { x: t.cx, y: t.cy }, { ms: 420, size: 32, then: () => this.drawItems(true) }); this.hint('use', `${ITEMS[item].name}: ${ITEMS[item].text} Tap it when you need it.`); },
+    used: ({ item }) => { this.drawItems(); this.drawHearts(); sound('star'); toast(ITEMS[item].text, { ms: 1600, cls: 'gold' }); this.root.querySelector('.mark').style.left = `${100 * this.d.rushStart / this.d.length}%`; },
+    noneed: () => { sound('no'); toast('No heart to mend yet.', { ms: 1400 }); },
+    gift: ({ slot }) => { const b = box(this.e.slots[slot]); this.fly(icon('gift'), { x: b.cx, y: b.cy }, { x: b.cx, y: b.y - 6 }, { ms: 700, size: 40, arc: 30 }); this.float('A gift!', b.cx, b.y + b.h * 0.3, 'gold'); sound('star'); },
+    delivery: () => { toast('You’ve run out. The Pantry is sending more, at more than twice the price.', { ms: 3000 }); this.root.classList.add('delivery'); },
+    pour: () => { this.drawTank(); sound('pour'); },
+    swap: () => { this.drawTank(); sound('select'); },
+    rush: () => { if (this.practice) return; toast('Rush hour!', { ms: 1500, cls: 'rush' }); sound('rush'); music('rush'); this.root.classList.add('rushing'); },
+    close: ({ why }) => { this.finish(why); },
+  };
+
+  async finish(why) {
+    this.paused = true;
+    this.money(true);
+    for (const el of this.e.slots) el.className = 'slot';
+    this.e.cells.forEach(c => { c.className = 'cell'; });
+    music(null);
+    sound('close');
+    const shut = h(`<div class="shutter"><b>${why === 'hearts' ? 'Closed early' : 'Closed'}</b><span>${why === 'hearts' ? 'No hearts left today' : `Day ${this.s.day} is done`}</span></div>`);
+    this.root.append(shut);
+    await wait(calm() ? 900 : 2000);
+    this.end(this.d);
+  }
+}
+

@@ -1,0 +1,16 @@
+// Saving. Everything stays in this browser. Where storage is blocked, the game still runs until the tab closes.
+
+import { load } from './career.js';
+import { prefs as audio } from './audio.js';
+
+const GAME = 'praline-lane', PREFS = 'praline-lane-settings';
+const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const write = (key, text) => { try { localStorage.setItem(key, text); } catch { /* nowhere to save */ } };
+
+/** sound, music, and tastes: always show what each guest likes. */
+export const prefs = Object.assign(audio, { tastes: false });
+try { Object.assign(prefs, JSON.parse(read(PREFS) ?? '{}')); } catch { /* keep the defaults */ }
+export const savePrefs = () => write(PREFS, JSON.stringify(prefs));
+
+export const saveGame = s => write(GAME, JSON.stringify(s));
+export const savedGame = () => load(read(GAME) ?? '');
