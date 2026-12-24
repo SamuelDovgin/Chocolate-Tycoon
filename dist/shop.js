@@ -3,7 +3,7 @@
 import { ShopDay, TYPES, KINDS, RULES } from './engine.js';
 import { ITEMS, TYPE_NAME, FILLINGS } from './data.js';
 import * as C from './career.js';
-import { person, pip, block, choc, icon, TONES } from './art.js';
+import { person, pip, block, choc, icon, TONES, CRUMBS } from './art.js';
 import { streetScene, awning } from './scenes.js';
 import { h, show, view, stage, box, whenFit, toast, num, calm } from './stage.js';
 import { sound, music } from './audio.js';
@@ -73,7 +73,7 @@ class ShopView {
   // ---- setting up --------------------------------------------------------------------------
 
   practiceDay() {
-    return new ShopDay({ ...this.cfg, customers: 0, length: 1e7, rushStart: 1e7, coinLife: 1e5, stars: 0, items: 0, gifts: 0, pips: [{ speed: 7 }, { speed: 7 }, { speed: 7 }], shelf: undefined });
+    return new ShopDay({ ...this.cfg, customers: 0, length: 1e7, rushStart: 1e7, coinLife: 1e5, stars: 0, items: 0, gifts: 0, startItems: [], pips: [{ speed: 7 }, { speed: 7 }, { speed: 7 }], shelf: undefined });
   }
 
   /** Points the screen at a day and draws all of it. */
@@ -165,8 +165,8 @@ class ShopView {
     return best;
   }
   spot(i) {                                // place of chocolate i in its tray, as shares of the tray
-    const per = this.d.cfg.shelfSize > 6 ? 4 : 3;
-    return [0.5 + ((i % per) - (per - 1) / 2) * (per > 3 ? 0.225 : 0.285), i < per ? 0.62 : 0.3];
+    const per = Math.ceil(this.d.cfg.shelfSize / 2);
+    return [0.5 + ((i % per) - (per - 1) / 2) * [0.285, 0.225, 0.186][per - 3], i < per ? 0.62 : 0.3];
   }
 
   async stop() {
@@ -276,6 +276,16 @@ class ShopView {
     this.e.dial.classList.toggle('on', d.tank.n > 0);
   }
 
+  /** The kettle takes a block: the count hops, and the label too when the type has changed. */
+  plop() {
+    const el = this.e.tanks.children[this.d.active];
+    if (!el) return;
+    this.bump(el.querySelector('.count'));
+    const type = this.d.tank.golden ? 'golden' : this.d.tank.type;
+    if (type && this.shown.type && type !== this.shown.type) { el.classList.remove('turned'); void el.offsetWidth; el.classList.add('turned'); }
+    this.shown.type = type;
+  }
+
   drawTray(type, hidden = -1) {
     this.e.trays[type].querySelector('.plate').innerHTML = this.d.shelf[type].map((c, i) => {
       const [x, y] = this.spot(i);
@@ -283,6 +293,7 @@ class ShopView {
     }).join('');
     this.e.trays[type].classList.toggle('packed', this.d.shelf[type].length >= this.d.cfg.shelfSize);
     this.e.trays[type].classList.toggle('many', this.d.cfg.shelfSize > 6);
+    this.e.trays[type].classList.toggle('lots', this.d.cfg.shelfSize > 8);
     this.e.trays[type].setAttribute('aria-label', `${TYPE_NAME[type]}: ${this.d.shelf[type].length}`);
   }
   choc(type, c = {}) { return choc(this.look.design, type, { gold: c.gold, own: this.look.own, filling: c.add ? this.fill : null }); }
@@ -310,6 +321,33 @@ class ShopView {
     this.e.fx.append(el);
     setTimeout(() => el.remove(), 1100);
   }
+  /** A tapped block cracks open: a ring, then crumbs in its own colours, wider than the mould. */
+  burst(a, kind) {
+    if (calm()) return;
+    const [face, edge, light] = CRUMBS[kind], fx = this.e.fx, turn = Math.random() * 6.283, at = `left:${a.cx}px;top:${a.cy}px`, mid = 'translate(-50%,-50%)';
+    const ring = h(`<i class="ring" style="${at};width:${a.w}px;height:${a.w}px;border-color:${light}"></i>`);
+    fx.append(ring);
+    ring.animate([{ transform: `${mid} scale(.7)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.3,1)' }, { transform: `${mid} scale(1.28)`, opacity: 0.85, offset: 0.45 }, { transform: `${mid} scale(1.5)`, opacity: 0 }], { duration: 320 }).onfinish = () => ring.remove();
+    for (let i = 0; i < 9; i++) {
+      const angle = turn + i / 9 * 6.283, far = a.w * (0.7 + 0.4 * ((i * 7) % 5) / 4), size = Math.round(a.w * (0.17 + 0.1 * ((i * 3) % 4) / 3));
+      const x = Math.cos(angle) * far, y = Math.sin(angle) * far, spin = (i % 2 ? 1 : -1) * (120 + 40 * (i % 3));
+      const el = h(`<i class="crumb" style="${at};width:${size}px;height:${size}px;background:${[face, light, edge][i % 3]}"></i>`);
+      fx.append(el);
+      // Out fast, hang for a moment, then drop and fade: the crumbs are at full size for about half of it.
+      el.animate([
+        { transform: `${mid} scale(.6)`, opacity: 1, easing: 'cubic-bezier(.1,.7,.3,1)' },
+        { transform: `translate(calc(-50% + ${x * 0.86}px), calc(-50% + ${y * 0.86}px)) rotate(${spin * 0.6}deg) scale(1)`, opacity: 1, offset: 0.5, easing: 'ease-in' },
+        { transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y + a.w * 0.22}px)) rotate(${spin}deg) scale(.4)`, opacity: 0 },
+      ], { duration: 400 + 25 * (i % 3) }).onfinish = () => el.remove();
+    }
+  }
+  /** How many taps have followed each other closely: each one sounds a step higher. */
+  run() {
+    const now = performance.now();
+    this.streak = now - (this.tapped ?? 0) < 950 ? Math.min(5, (this.streak ?? 0) + 1) : 0;
+    this.tapped = now;
+    return this.streak;
+  }
   sparkle(x, y, colour, n = 7) {
     if (calm()) return;
     for (let i = 0; i < n; i++) {
@@ -334,8 +372,9 @@ class ShopView {
     tap: ({ cell, kind, gold }) => {
       const el = this.e.cells[cell], a = box(el), b = box(this.e.tanks.children[this.d.active]);
       el.className = `cell hit${this.d.cells[cell].star ? ' starry' : ''}`;
-      this.fly(block(kind), { x: a.cx, y: a.cy }, { x: b.cx, y: b.y + 10 }, { ms: 230, size: a.w * 0.8, arc: 16, to: 0.3 });
-      sound(kind);
+      this.burst(a, kind);
+      this.fly(block(kind), { x: a.cx, y: a.cy }, { x: b.cx, y: b.y + 10 }, { ms: 230, size: a.w * 0.8, arc: 16, to: 0.3, then: () => this.plop() });
+      sound(kind, this.run());
       if (gold) {
         this.drawTank();
         sound('golden');

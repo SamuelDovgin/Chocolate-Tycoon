@@ -1,7 +1,7 @@
 // Plays the whole story with simple bots, to check the balance.   node tools/simulate.mjs [days] [seeds]
 import { ShopDay, TYPES, Tank } from '../dist/engine.js';
 import * as C from '../dist/career.js';
-import { DESIGNS, UPGRADES, DEED } from '../dist/data.js';
+import { DESIGNS, UPGRADES, DEED, QUAY_DAY } from '../dist/data.js';
 
 export const BOTS = {
   casual: { rate: 1.5, notice: 1.1, miss: 0.35, taste: 0.8, shop: 0.6 },
@@ -68,14 +68,17 @@ export function playDay(cfg, bot, rnd = Math.random) {
 
 export function morning(s, bot, rnd = Math.random) {
   const best = DESIGNS.filter(x => s.designs[x.id] === undefined && x.level <= s.level).at(-1);
-  const spare = () => s.gold - (s.day > 3 ? 5000 : 0) - (s.day > 22 ? DEED * (s.day - 20) / 10 : 0);
-  if (s.day >= 5 && best && best.price > C.priceNow(s) && spare() > best.cost + 2 * C.lessonPrice(best.id)) C.buyDesign(s, best.id);
-  for (const id in s.designs) if (s.designs[id] === false && s.day >= 5 && DESIGNS.find(x => x.id === id).price > C.priceNow(s)) {
-    for (let k = 0; k < 3 && s.designs[id] === false && spare() > C.lessonPrice(id); k++) if (C.payLesson(s, id) && rnd() < bot.shop) C.learn(s, id);
+  // Keeps a float for ingredients and, from day 23 until the deed is signed, saves towards it.
+  const spare = () => s.gold - (s.day > 3 ? 5000 : 0) - (s.day > 22 && !s.deed ? DEED * Math.min(1, (s.day - 20) / 10) : 0);
+  if (s.day >= 5 && best && C.sellsFor(s, best.price) > C.priceNow(s) && spare() > C.mouldPrice(s, best.id) + 2 * C.lessonPrice(s, best.id)) C.buyDesign(s, best.id);
+  for (const id in s.designs) if (s.designs[id] === false && s.day >= 5 && C.sellsFor(s, DESIGNS.find(x => x.id === id).price) > C.priceNow(s)) {
+    for (let k = 0; k < 3 && s.designs[id] === false && spare() > C.lessonPrice(s, id); k++) if (C.payLesson(s, id) && rnd() < bot.shop) C.learn(s, id);
   }
-  if (s.day >= 6) for (const u of UPGRADES) if (rnd() < bot.shop && spare() > u.cost + 6000) C.buyUpgrade(s, u.id);
-  if (s.day >= 12) for (const p of ['dairy', 'glasshouse']) if (spare() > 20000) C.invest(s, p);
-  if (s.day >= 9) for (const p of [...s.market]) if (spare() > C.pipPrice(p) + 9000 && C.buyPip(s, p.id)) {
+  if (s.day >= 6) for (const u of UPGRADES) if (C.nextStep(s, u.id) && rnd() < bot.shop && spare() > C.stepPrice(s, u.id) + 6000) C.buyUpgrade(s, u.id);
+  // Shares are for gold with nothing better to do: the growers first, the rest once the deed is signed.
+  for (const p of C.KEPT) if (C.sharesOpen(s, p) && C.sharePrice(s, p) && spare() > C.sharePrice(s, p) + (s.deed ? 12000 : ['dairy', 'glasshouse'].includes(p) ? 15000 : 60000)) C.invest(s, p);
+  if (s.day >= QUAY_DAY) s.cargo.list.forEach((o, i) => { if (!C.cargoSnag(s, o) && rnd() < bot.shop * 0.5 && spare() > o.cost + 8000) C.buyCargo(s, i); });
+  if (s.day >= 9) for (const p of [...s.market]) if (spare() > C.pipPrice(s, p) + 9000 && C.buyPip(s, p.id)) {
     const worst = [0, 1, 2].sort((a, b) => sum(s, s.team[a]) - sum(s, s.team[b]))[0];
     if (sum(s, p.id) > sum(s, s.team[worst])) C.employ(s, p.id, worst);
   }
@@ -91,8 +94,9 @@ export function play(botName, seed, days = 30) {
     C.openShop(state);
     const d = playDay(C.dayConfig(state), bot, rnd), rep = C.settle(state, d);
     while (state.gifts) C.openGift(state);
-    log.push({ day: rep.day, level: rep.from.level, target: rep.target, sales: rep.sales, percent: rep.percent, rank: rep.rank, sold: d.stats.sold, made: d.stats.fed, bad: d.stats.bad, golden: d.stats.soldGolden, bill: rep.bill, gold: state.gold, price: d.cfg.price, quest: !!rep.quest });
+    log.push({ day: rep.day, level: rep.from.level, target: rep.target, sales: rep.sales, percent: rep.percent, rank: rep.rank, sold: d.stats.sold, made: d.stats.fed, bad: d.stats.bad, golden: d.stats.soldGolden, bill: rep.bill, gold: state.gold, price: d.cfg.price, quest: !!rep.quest, shares: C.sharesHeld(state), fittings: Object.values(state.gear).reduce((a, b) => a + b, 0) });
     if (C.deedDue(state)) C.payDeed(state);
+    C.sellSurplus(state);
     state = C.sleep(state);
   }
   return { log, state };
@@ -103,8 +107,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const name of Object.keys(BOTS)) {
     const runs = Array.from({ length: seeds }, (_, i) => play(name, 1000 + i * 77, days));
     const avg = (i, k) => runs.reduce((n, r) => n + r.log[i][k], 0) / seeds;
-    console.log(`\n${name}: deed bought in ${runs.filter(r => r.state.deed).length} of ${seeds} games, gold at the end ${Math.round(runs.reduce((n, r) => n + r.state.gold, 0) / seeds)}`);
-    console.log('day level target sales   %  sold made  bad golden bill   gold price ranks');
-    for (let i = 0; i < days; i++) console.log([String(i + 1).padStart(3), avg(i, 'level').toFixed(1).padStart(5), avg(i, 'target').toFixed(0).padStart(6), avg(i, 'sales').toFixed(0).padStart(5), avg(i, 'percent').toFixed(0).padStart(4), avg(i, 'sold').toFixed(1).padStart(5), avg(i, 'made').toFixed(1).padStart(4), avg(i, 'bad').toFixed(1).padStart(4), avg(i, 'golden').toFixed(1).padStart(5), avg(i, 'bill').toFixed(0).padStart(5), avg(i, 'gold').toFixed(0).padStart(7), avg(i, 'price').toFixed(0).padStart(5), runs.map(r => r.log[i].rank).join('')].join(' '));
+    console.log(`\n${name}: deed bought in ${runs.filter(r => r.state.deed).length} of ${seeds} games, lane in bloom in ${runs.filter(r => r.state.bloom).length}${runs.some(r => r.state.bloom) ? ` (day ${Math.round(runs.filter(r => r.state.bloom).reduce((n, r) => n + r.state.bloom, 0) / runs.filter(r => r.state.bloom).length)} on average)` : ''}, gold at the end ${Math.round(runs.reduce((n, r) => n + r.state.gold, 0) / seeds)}`);
+    console.log('day level target sales   %  sold made  bad golden bill   gold price shares fittings ranks');
+    for (let i = 0; i < days; i++) console.log([String(i + 1).padStart(3), avg(i, 'level').toFixed(1).padStart(5), avg(i, 'target').toFixed(0).padStart(6), avg(i, 'sales').toFixed(0).padStart(5), avg(i, 'percent').toFixed(0).padStart(4), avg(i, 'sold').toFixed(1).padStart(5), avg(i, 'made').toFixed(1).padStart(4), avg(i, 'bad').toFixed(1).padStart(4), avg(i, 'golden').toFixed(1).padStart(5), avg(i, 'bill').toFixed(0).padStart(5), avg(i, 'gold').toFixed(0).padStart(7), avg(i, 'price').toFixed(0).padStart(5), avg(i, 'shares').toFixed(1).padStart(6), avg(i, 'fittings').toFixed(1).padStart(8), runs.map(r => r.log[i].rank).join('')].join(' '));
   }
 }

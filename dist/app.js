@@ -34,6 +34,8 @@ async function career() {
     }
     if (s.night === 'out' && (s.day >= 7 || s.gifts) && await town(s, save) === 'quit') return;
     if (C.deedDue(s)) await deed(s, save);
+    const { n, gold } = C.surplus(s);
+    if (C.sellSurplus(s)) setTimeout(() => toast(`Captain Brine took ${n} leftover${n > 1 ? 's' : ''} for ${gold.toLocaleString('en')} gold.`), 600);
     C.sleep(s);
     save();
   }

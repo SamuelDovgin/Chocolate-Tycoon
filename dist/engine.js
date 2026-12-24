@@ -69,14 +69,15 @@ const pick = (rnd, weights) => {
 /**
  * cfg: { level, seed, price, customers, guests:[{id,patience,taste,two,weight,tip}], pips:[{speed,care}],
  *        tankSize, tanks, shelfSize, hearts, stock:{cream,cocoa,sugar}, shelf:{white:[],milk:[],dark:[]},
- *        drain, patience, coinLife, stars, items, gifts, twos, filling:{left,add}, length }
+ *        drain, patience, coinLife, stars, items, gifts, twos, filling:{left,add}, length,
+ *        waveSizes, startItems:[names] }
  */
 export class ShopDay {
   constructor(cfg = {}) {
     const c = this.cfg = {
       level: 1, seed: 1, price: 500, customers: 10, guests: [{ id: 'guest', patience: 18, taste: null }],
       pips: [{}, {}, {}], tankSize: RULES.tank, tanks: 1, drain: false, shelfSize: RULES.shelf, hearts: RULES.hearts,
-      patience: 1, coinLife: 1, stars: 0, items: 0, gifts: 0, twos: 0, filling: null, ...cfg,
+      patience: 1, coinLife: 1, stars: 0, items: 0, gifts: 0, twos: 0, filling: null, waveSizes: RULES.waveSizes, startItems: [], ...cfg,
     };
     this.rnd = random(c.seed);
     this.length = c.length ?? dayLength(c.level);
@@ -93,7 +94,7 @@ export class ShopDay {
     this.hearts = c.hearts;
     this.stock = { cream: Infinity, cocoa: Infinity, sugar: Infinity, ...c.stock };
     this.delivered = { cream: 0, cocoa: 0, sugar: 0 };
-    this.items = [];
+    this.items = [...c.startItems];       // what was in your pocket this morning
     this.hat = 0;                         // seconds left in which nobody minds the type
     this.rush = false;
     this.nextWave = 0.6;
@@ -298,7 +299,7 @@ export class ShopDay {
 
   wave() {
     const empty = this.cells.flatMap((c, i) => c.block ? [] : [i]);
-    let n = Math.min(empty.length, 1 + pick(this.rnd, RULES.waveSizes));
+    let n = Math.min(empty.length, 1 + pick(this.rnd, this.cfg.waveSizes));
     const starred = empty.find(i => this.cells[i].star);
     if (starred !== undefined && this.rnd() < 0.55) { this.put(starred); empty.splice(empty.indexOf(starred), 1); n--; }
     while (n-- > 0 && empty.length) this.put(empty.splice(Math.floor(this.rnd() * empty.length), 1)[0]);

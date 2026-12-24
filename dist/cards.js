@@ -2,7 +2,7 @@
 
 import * as C from './career.js';
 import { TYPES } from './engine.js';
-import { GUESTS, PLACES, DESIGNS, UPGRADES, TYPE_NAME, DEED } from './data.js';
+import { GUESTS, PLACES, DESIGNS, UPGRADES, TYPE_NAME, DEED, BLOOM, QUAY_DAY } from './data.js';
 import { person, pip, choc, icon, block } from './art.js';
 import { shopFront, streetScene, house } from './scenes.js';
 import { h, show, sheet, num, esc, calm } from './stage.js';
@@ -83,6 +83,9 @@ function frontPicture(s) {
   if (s.day === 3) return choc('button', 'milk', { gold: true });
   if (s.day === 8) return icon('gift');
   if (s.day === 10) return choc('own', 'milk', { own: heartArt });
+  if (s.day === 16 || s.news.head === BLOOM.head) return ['pantry', 'atelier', 'sundries'].map(id => house(id)).join('');
+  if (s.day === 20) return person('praline');
+  if (s.day === 25) return house('quay');
   if (place) return PLACES.filter(p => p.from === s.day).map(p => house(p.id)).join('');
   if (s.day === 14) return ['#e8476f', '#c98a4b', '#8fb54a'].map(c => choc('button', 'dark', { filling: c })).join('');
   return `<span class="pip idle">${pip(s.pips[s.day % s.pips.length].hue)}</span>`;
@@ -93,8 +96,8 @@ export function gazette(s) {
   sound('paper');
   const critic = s.day >= 15 ? `<aside class="critic"><span class="bust">${person('sel')}</span><p>Monsieur Sel fancies <b>${TYPE_NAME[s.critic].toLowerCase()}</b> today.</p></aside>` : '';
   return page(`<section class="screen paperback"><article class="paper">
-<header><h1>The Lane Gazette</h1><p><span>Day ${s.day}</span><span>${s.deed ? 'The deed is yours' : `${Math.max(0, s.deedDay - s.day)} days to the deed`}</span></p></header>
-<h2>${esc(s.news.head)}</h2><figure class="n${s.day === 2 || s.day === 12 || s.day === 14 ? 3 : 1}">${frontPicture(s)}</figure><p class="story">${esc(s.news.text)}</p>${critic}
+<header><h1>The Lane Gazette</h1><p><span>Day ${s.day}</span><span>${s.bloom ? 'The lane is in bloom' : s.deed ? `${C.sharesHeld(s)} of ${C.sharesInAll} shares are yours` : `${Math.max(0, s.deedDay - s.day)} days to the deed`}</span></p></header>
+<h2>${esc(s.news.head)}</h2><figure class="n${[2, 12, 14, 16].includes(s.day) || s.news.head === BLOOM.head ? 3 : 1}">${frontPicture(s)}</figure><p class="story">${esc(s.news.text)}</p>${critic}
 <div class="errand"><h3>Today’s quest</h3><p>${esc(C.questText(s.quest))}</p><p class="prize">${rewards(s.quest)}</p></div>
 </article><button class="btn big" data-go="on" data-first>${s.day < 4 ? 'Open the shop' : 'Off to the lane'}</button></section>`);
 }
@@ -108,7 +111,7 @@ const REMARK = {
 
 export function results(s, r) {
   const st = r.stats, left = TYPES.reduce((n, t) => n + s.leftovers[t].length, 0) + st.wasted, done = s.questDone;
-  const within = r.levels.flatMap(l => [...(s.day >= 4 ? DESIGNS.filter(d => d.level === l && !(d.id in s.designs)).map(d => `${d.name} mould`) : []), ...(s.day >= 5 ? UPGRADES.filter(u => u.level === l).map(u => u.name) : [])]);
+  const within = r.levels.flatMap(l => [...(s.day >= 4 ? DESIGNS.filter(d => d.level === l && !(d.id in s.designs)).map(d => `${d.name} mould`) : []), ...(s.day >= 5 ? UPGRADES.flatMap(u => u.steps.filter((step, i) => step.level === l && i >= C.step(s, u.id)).map(step => step.name)) : [])]);
   const lines = [['Chocolates sold', st.sold], st.soldGolden && ['Golden ones among them', st.soldGolden], ['Left over', left], st.stars && ['Stars caught', st.stars], st.gifts && ['Gifts to open', st.gifts], st.lostCoins && ['Coins that vanished', num(st.lostCoins), 'minus'], r.bill && ['Emergency deliveries', `−${num(r.bill)}`, 'minus']].filter(Boolean);
   return page(`<section class="screen results rank${r.rank}"><article class="ledger">
 <header><div><h1>Day ${r.day}</h1><p>${r.closedBy === 'hearts' ? 'Closed early: no hearts left' : 'Closing time'}</p></div><span class="stamp" role="img" aria-label="Rank ${r.rank}">${r.rank}</span></header>
@@ -161,7 +164,7 @@ export function menu(s, { shop = false } = {}) {
   return sheet({
     cls: 'small', label: shop ? 'Paused' : 'Menu',
     draw: () => `<h2>${shop ? 'Paused' : 'Menu'}</h2><div class="stack"><button class="btn big" data-do="close">${shop ? 'Back to the counter' : 'Back to the lane'}</button>
-<button class="btn plain" data-do="book">${icon('book')}Guest book</button><button class="btn plain" data-do="help">${icon('help')}How to play</button>
+${shop ? '' : `<button class="btn plain" data-do="close:ledger">${icon('ledger')}Your ledger</button>`}<button class="btn plain" data-do="book">${icon('book')}Guest book</button><button class="btn plain" data-do="help">${icon('help')}How to play</button>
 ${toggle('sound', 'Sound')}${toggle('music', 'Music')}${toggle('tastes', 'Always show tastes', 'Otherwise only on a guest’s first two visits')}
 <button class="btn plain" data-do="close:quit">Leave for the title page</button>${shop ? '<p class="fine-print">Today starts over when you come back.</p>' : ''}</div>`,
     acts: {
@@ -179,7 +182,7 @@ export function guestBook(s) {
     draw: () => `${closer}<h2>Guest book</h2><div class="rows">${GUESTS.map(g => {
       if (!seen.includes(g)) return `<div class="row unseen"><span class="pic">${person(g.id)}</span><div class="txt"><b>Somebody new</b><p>Not seen on the lane yet.</p></div></div>`;
       const taste = C.tasteOf(s, g), wait = g.patience > 17 ? 'Waits patiently' : g.patience > 14.5 ? 'Waits a while' : 'Won’t wait long';
-      return `<div class="row"><span class="pic">${person(g.id, 'happy')}</span><div class="txt"><b>${g.name}</b>${hearts(C.friendship(s, g.id))}<p>${g.note}</p></div>
+      return `<div class="row"><span class="pic">${person(g.id, 'happy')}</span><div class="txt"><b>${g.name}</b>${hearts(C.friendship(s, g.id))}<p>${g.note}${g.place && C.shares(s, g.place) ? ` <b class="partner">${['', 'One share', 'Two shares', 'All three shares'][C.shares(s, g.place)]} of the business ${C.shares(s, g.place) > 1 ? 'are' : 'is'} yours.</b>` : ''}</p></div>
 <span class="taste">${taste ? choc(s.design, taste, { own: s.own?.cells }) : TYPES.map(t => choc(s.design, t, { own: s.own?.cells })).join('')}<small>${taste ? `${TYPE_NAME[taste]}${g.taste === 'daily' ? ' today' : ''}` : 'Anything'}</small><small>${wait}</small></span></div>`;
     }).join('')}</div>`,
   });
@@ -196,6 +199,10 @@ export function help(s) {
 <h3>The pips</h3><p>Each pip eats three blocks and turns them into one chocolate. It is busy for about eight seconds, so keep all three fed.</p>
 ${!s || s.day >= 3 ? `<h3>Golden mixes</h3><p>They come in sevens. Hit one of these exactly, then feed two pips before you tap again. A golden chocolate sells for double and suits everyone.</p><ul class="golds">${gold([['cream', 5], ['cocoa', 2]], 'white')}${gold([['cream', 3], ['cocoa', 4]], 'milk')}${gold([['cream', 2], ['cocoa', 5]], 'dark')}</ul>` : ''}
 <h3>The counter</h3><p>Tap a customer, then a chocolate. If only one is waiting, the chocolate is enough. Serve while the bar is teal for a Cool and a fifth more gold. Letting someone wait too long, or serving a type they don’t like, costs a heart. Coins disappear after seven seconds.</p>
+${s && s.day >= 4 ? `<h3>The lane</h3><p>Between shop days the lane is yours to walk. The Pantry sells what the kettle eats. The Atelier sells moulds: a dearer shape raises the price of every chocolate. Odds &amp; Ends sells fittings for the shop, many of them in two steps.</p>
+${s.day >= 12 ? '<p>Every shop sells three shares. Each one changes something for good, and with all three in every shop the lane is in bloom.</p>' : ''}
+${s.day >= QUAY_DAY ? '<p>The cargo at the Quay changes every other day. After closing, the captain buys whatever would not keep until morning.</p>' : ''}
+<p>Your storeroom and ledger are in your own shop, or under the menu button.</p>` : ''}
 ${keys ? `<h3>Keys</h3><ul class="keylist"><li><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd> blocks, as they lie on the keyboard</li><li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> feed a pip</li><li><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd> customers and coins</li><li><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> white, milk, dark. With <kbd>Shift</kbd>: a golden one</li><li><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd> items, <kbd>R</kbd> drain, <kbd>T</kbd> other kettle, <kbd>Esc</kbd> pause</li></ul>` : ''}</div>`,
   });
 }
@@ -230,4 +237,16 @@ function finale(s) {
 <header><h1>It’s yours!</h1><p>Number One, Praline Lane. Signed on day ${s.day}.</p></header>
 <ul class="record"><li><b>${num(sold)}</b>gold earned</li><li><b>${num(best.sales)}</b>on your best day</li><li><b>${top}</b>S-rank days</li></ul>
 <button class="btn big" data-go="on" data-first>Keep the shop open</button></section>`);
+}
+
+/** Three shares behind every door: the lane's own party. */
+export function bloom(s) {
+  sound('level');
+  music('day');
+  const keepers = PLACES.filter(p => p.keeper).map(p => p.keeper), flowers = ['#ff7d96', '#ffcf45', '#fff3e2', '#c9b4e2', '#7fcac6'];
+  return page(`<section class="screen finale bloom"><div class="confetti" aria-hidden="true">${Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 0.41) % 6}s;background:${flowers[i % 5]}"></i>`).join('')}</div>
+<div class="backdrop">${streetScene()}</div><div class="crowd wide">${['praline', ...keepers].map(id => `<span>${person(id, 'happy')}</span>`).join('')}</div>
+<header><h1>In bloom!</h1><p>A partner behind every door of Praline Lane, since day ${s.bloom}.</p></header>
+<ul class="record"><li><b>${C.sharesInAll}</b>shares held</li><li><b>${keepers.length}</b>partners</li><li><b>${s.bloom}</b>days it took</li></ul>
+<button class="btn big" data-go="on" data-first>Back to the lane</button></section>`);
 }
