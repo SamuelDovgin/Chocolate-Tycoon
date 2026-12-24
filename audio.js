@@ -42,10 +42,21 @@ function hiss(at, len, freq, vol) {
 }
 const bell = (f, at = 0, vol = 0.35, len = 0.7) => { note(f, { at, len, vol }); note(f * 2.76, { at, len: len * 0.4, vol: vol * 0.25 }); };
 
+// A tapped block: a wooden knock with a note in it. Cocoa is the lowest of the three and cream the
+// highest; quick taps climb the scale of whichever tune is playing.
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+function pluck(start, run = 0) {
+  const f = hz((TUNES[tune?.name]?.key ?? 60) + 12 + STEPS[start + Math.min(5, run)]);
+  note(f, { len: 0.17, vol: 0.3 });
+  note(f / 2, { len: 0.08, type: 'triangle', vol: 0.2 });
+  note(f * 3, { len: 0.04, vol: 0.07 });
+  hiss(0, 0.03, 4800, 0.22);
+}
+
 const FX = {
-  cream: () => note(620, { to: 930, len: 0.09, vol: 0.32 }),
-  caramel: () => note(470, { to: 700, len: 0.1, vol: 0.36 }),
-  cocoa: () => note(330, { to: 480, len: 0.11, vol: 0.42 }),
+  cream: run => pluck(3, run),
+  caramel: run => pluck(2, run),
+  cocoa: run => pluck(0, run),
   full: () => note(190, { to: 150, len: 0.1, type: 'triangle', vol: 0.3 }),
   feed: () => { note(240, { to: 420, len: 0.09, type: 'triangle', vol: 0.5 }); note(200, { at: 0.11, to: 360, len: 0.1, type: 'triangle', vol: 0.45 }); },
   drop: () => { note(780, { to: 520, len: 0.08, vol: 0.3 }); bell(1040, 0.07, 0.16, 0.3); },
@@ -72,7 +83,7 @@ const FX = {
   open: () => [659, 880, 1108].forEach((f, i) => bell(f, i * 0.1, 0.24, 0.8)),
   paper: () => hiss(0, 0.16, 2600, 0.35),
 };
-export function sound(name) { if (ac && prefs.sound && !document.hidden) FX[name]?.(); }
+export function sound(name, how) { if (ac && prefs.sound && !document.hidden) FX[name]?.(how); }
 
 // ---- music ---------------------------------------------------------------------------------
 // Chords as semitones from the key; three beats to a bar. The melody is picked from the chord with

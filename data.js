@@ -20,8 +20,8 @@ export const GUESTS = [
     note: 'Helps at the Nursery. Milk chocolate, often one for each paw.' },
   { id: 'blanche', name: 'Lady Blanche', patience: 13.5, taste: 'white', two: 1.6, from: 11, place: null,
     note: 'Has taken a suite for the season. White, to match.' },
-  { id: 'brine', name: 'Captain Brine', patience: 17, taste: 'dark', two: 2, from: 13, place: null,
-    note: 'Black coffee, cold wind, dark chocolate.' },
+  { id: 'brine', name: 'Captain Brine', patience: 17, taste: 'dark', two: 2, from: 13, place: 'quay',
+    note: 'Trades off his boat at the Quay. Black coffee, cold wind, dark chocolate.' },
   { id: 'sel', name: 'Monsieur Sel', patience: 15, taste: 'daily', two: 0, tip: 0.5, weight: 0.8, from: 15, place: null,
     note: 'The critic. Pays half as much again, but his taste changes daily. The Gazette knows.' },
 ];
@@ -55,22 +55,54 @@ export const FILLINGS = {
   pistachio: { name: 'Pistachio', pack: 1800, add: 0.19, color: '#8fb54a' },
 };
 
+/**
+ * What Otto sells for the shop. Most things come in steps: each step has its own name, its price,
+ * the level it needs and what it does. What the steps change is in career.js.
+ */
 export const UPGRADES = [
-  { id: 'drain', name: 'Kettle drain', cost: 2400, level: 2, text: 'Empties the kettle when a mix is past saving. What was in it is lost.' },
-  { id: 'till', name: 'Brass till', cost: 4000, level: 2, text: 'Coins stay on the counter twice as long.' },
-  { id: 'dome', name: 'Glass dome', cost: 4800, level: 3, text: 'Keeps three leftovers of each type overnight, not one.' },
-  { id: 'bench', name: 'Cushioned bench', cost: 6400, level: 4, text: 'Everyone waits 15% longer.' },
-  { id: 'counter', name: 'Longer counter', cost: 7200, level: 4, text: 'Each tray holds eight chocolates.' },
-  { id: 'icebox', name: 'Ice box', cost: 8000, level: 5, text: 'Up to 60 cream keeps overnight.' },
-  { id: 'kettle', name: 'Bigger kettle', cost: 9600, level: 6, text: 'Holds 26 blocks instead of 20.' },
-  { id: 'bell', name: 'Shop bell', cost: 12000, level: 7, text: 'One more customer every day.' },
-  { id: 'twin', name: 'Twin kettle', cost: 20000, level: 8, text: 'A second kettle. Tap one to pour into it, and keep two mixes going.' },
-  { id: 'sign', name: 'Painted sign', cost: 22000, level: 10, text: 'Two more customers every day.' },
+  { id: 'drain', steps: [{ name: 'Kettle drain', cost: 2400, level: 2, text: 'Empties the kettle when a mix is past saving. What was in it is lost.' }] },
+  { id: 'pocket', steps: [{ name: 'Apron with pockets', cost: 3000, level: 3, text: 'Three things you didn’t use keep until tomorrow, not one.' }] },
+  { id: 'till', steps: [{ name: 'Brass till', cost: 4000, level: 2, text: 'Coins stay on the counter twice as long.' }] },
+  { id: 'dome', steps: [
+    { name: 'Glass dome', cost: 4800, level: 3, text: 'Keeps three leftovers of each type overnight, not one.' },
+    { name: 'Cold cabinet', cost: 15000, level: 9, text: 'Keeps six leftovers of each type overnight.' }] },
+  { id: 'press', steps: [
+    { name: 'Livelier springs', cost: 6000, level: 5, text: 'More blocks pop up at a time, so there is more to choose from.' },
+    { name: 'Clockwork springs', cost: 18000, level: 11, text: 'More still. Professor Tock wound them himself.' }] },
+  { id: 'bench', steps: [
+    { name: 'Cushioned bench', cost: 6400, level: 4, text: 'Everyone waits 15% longer.' },
+    { name: 'Stove and armchair', cost: 21000, level: 12, text: 'Everyone waits 30% longer.' }] },
+  { id: 'counter', steps: [
+    { name: 'Longer counter', cost: 7200, level: 4, text: 'Each tray holds eight chocolates.' },
+    { name: 'Tiered stand', cost: 20000, level: 11, text: 'Each tray holds ten chocolates.' }] },
+  { id: 'icebox', steps: [
+    { name: 'Ice box', cost: 8000, level: 5, text: 'Up to 60 cream keeps overnight.' },
+    { name: 'Cold room', cost: 24000, level: 13, text: 'All your cream keeps overnight.' }] },
+  { id: 'kettle', steps: [
+    { name: 'Bigger kettle', cost: 9600, level: 6, text: 'Holds 26 blocks instead of 20.' },
+    { name: 'Copper cauldron', cost: 24000, level: 12, text: 'Holds 32 blocks.' }] },
+  { id: 'bell', steps: [{ name: 'Shop bell', cost: 12000, level: 7, text: 'One more customer every day.' }] },
+  { id: 'twin', steps: [{ name: 'Twin kettle', cost: 20000, level: 8, text: 'A second kettle. Tap one to pour into it, and keep two mixes going.' }] },
+  { id: 'sign', steps: [{ name: 'Painted sign', cost: 22000, level: 10, text: 'Two more customers every day.' }] },
 ];
 
-export const INVEST = {
-  dairy: { what: 'cream', costs: [5000, 13000], text: ['Cream costs a fifth less.', 'Cream costs two fifths less.'] },
-  glasshouse: { what: 'cocoa', costs: [5000, 13000], text: ['Cocoa costs a fifth less.', 'Cocoa costs two fifths less.'] },
+/**
+ * A share in a neighbour's business. Every shop on the lane sells three, each dearer than the
+ * last, and each changes something for good. With three in every shop the lane is in bloom.
+ */
+export const SHARES = {
+  cost: [5000, 13000, 30000],
+  from: { dairy: 12, glasshouse: 12 }, fromElse: 16,       // the day the first ones are offered
+  text: {
+    pantry: ['Sugar costs a fifth less.', 'Sugar costs two fifths less.', 'Anything you run out of is delivered at the shelf price.'],
+    dairy: ['Cream costs a fifth less.', 'Cream costs two fifths less.', 'A churn of 12 cream on your step every morning.'],
+    glasshouse: ['Cocoa costs a fifth less.', 'Cocoa costs two fifths less.', 'A sack of 12 cocoa on your step every morning.'],
+    atelier: ['Moulds cost a fifth less.', 'A lesson costs half as much.', 'Every chocolate sells for a twentieth more.'],
+    sundries: ['Everything here costs a tenth less.', 'Everything here costs a fifth less.', 'Everything here costs three tenths less.'],
+    clock: ['Turning back a day costs half as much.', 'The shop stays open five seconds longer.', 'The shop stays open ten seconds longer.'],
+    nursery: ['Hiring and planting cost a fifth less.', 'Seeds sprout a day sooner.', 'Every seedling starts a point better.'],
+    quay: ['A fourth crate lands with every tide.', 'Cargo costs a fifth less.', 'The captain pays double for your leftovers.'],
+  },
 };
 
 export const PLACES = [
@@ -82,7 +114,24 @@ export const PLACES = [
   { id: 'nursery', name: 'Pip nursery', from: 9, keeper: 'pepper', say: 'Mind your ankles. They nibble.' },
   { id: 'dairy', name: 'The Dairy', from: 12, keeper: 'nana', say: 'Sit down, dear. The cream isn’t going anywhere.' },
   { id: 'glasshouse', name: 'Glasshouse', from: 12, keeper: 'bram', say: 'Warm in here, isn’t it? The trees like it.' },
+  { id: 'quay', name: 'The Quay', from: 13, keeper: 'brine', say: 'New cargo with every other tide. Have a rummage.' },
 ];
+
+/** What each keeper says the first time you come in, and once you hold all three shares. */
+export const WELCOME = {
+  pantry: ['You’re the one who took on Number One? Then you’ll be needing me. Everything comes in twenty-fours, and the cream won’t see tomorrow.', 'Partner! Mind the flour, it gets everywhere.'],
+  atelier: ['Oh! A customer who makes chocolate. A new mould costs gold, and learning it costs a steady hand. Trace it once around and it’s yours.', 'Our shop, I suppose I should say now. I’ve hung your first Button by the door.'],
+  sundries: ['Welcome, welcome. Nothing in here is new, but all of it works. Mostly. The better things want a shop of some standing, so come back as you grow.', 'Half of this is yours anyway, partner. Don’t ask which half.'],
+  clock: ['Ah. You’ll have had a bad day, then. Nobody climbs ninety stairs after a good one. I can give you yesterday morning back, for a fee.', 'Partner, the clock has never been so nearly right.'],
+  nursery: ['Careful where you step! Fast pips cook quicker, careful pips make chocolates that sell for more. You can hire one, or plant two together and wait.', 'They’ve started asking after you by name. Well, by squeak.'],
+  dairy: ['Sit down, dear, you look worn out. I can’t sell cream any cheaper than Mrs. Crumb does. Unless we were partners, of course.', 'There’s my partner. The cows send their regards.'],
+  glasshouse: ['Mind the door, it lets the warm out. These trees came across the water as seeds. Put a little gold into them and the cocoa gets cheaper for us both.', 'Partner! The big tree by the stove has your name on it.'],
+  quay: ['Ahoy. The Salty Biscuit carries whatever fits in the hold, so the stall is never the same for long. And when your shutters come down, I buy what you couldn’t sell.', 'Welcome aboard, partner. Mind your head.'],
+};
+
+/** The day the Salty Biscuit ties up. Its cargo changes every other day after that. */
+export const QUAY_DAY = 13;
+
 
 export const ITEMS = {
   watch: { name: 'Pocket watch', text: 'Ten more seconds of business.' },
@@ -134,7 +183,7 @@ export const STORY = {
     text: 'Put some gold into either one and your ingredients get cheaper for good. The earlier, the better.',
     quest: { kind: 'nobad', n: 10, gold: 1600, exp: 15 } },
   13: { head: 'The Salty Biscuit drops anchor',
-    text: 'Captain Brine has been at sea for months, dreaming of dark chocolate. Two at a time, usually.',
+    text: 'Captain Brine has been at sea for months, dreaming of dark chocolate. Two at a time, usually. He sells cargo off his boat at the Quay, and in the evening he buys the chocolates you couldn’t sell.',
     quest: { kind: 'type', type: 'dark', n: 5, gold: 2000, exp: 10 } },
   14: { head: 'Syrup shipment reaches the Pantry',
     text: 'Strawberry, hazelnut and pistachio. A filling raises the price of every chocolate you make, whether or not you sell it, so waste less.',
@@ -142,6 +191,21 @@ export const STORY = {
   15: { head: 'The critic is in town',
     text: 'Monsieur Sel pays half as much again. His taste changes every day, and this paper prints it every morning.',
     quest: { kind: 'guest', who: 'sel', gold: 2400, exp: 15 } },
+  16: { head: 'Whole lane seeks partners',
+    text: 'After the Dairy and the Glasshouse, everyone wants one. Each shop sells three shares, and each share changes something for good: cheaper sugar, quicker seeds, a longer day. Ask inside.',
+    quest: { kind: 'share', stars: 6, exp: 20 } },
+  20: { head: 'Ten days to the deed',
+    text: `The bank’s man has been seen polishing his very small pen. ${price} gold by the evening of day ${DEED_DAY}. Madame Praline’s advice: a better mould pays for itself within the week. A share takes a season.`,
+    quest: { kind: 'percent', n: 140, gold: 3000, exp: 15 } },
+  25: { head: 'Tide tables in great demand',
+    text: 'The stall at the Quay changes with every other tide, and half the lane now goes down to look. Captain Brine denies hiding the best crate for a certain chocolatier.',
+    quest: { kind: 'cargo', gold: 2000, exp: 15 } },
+};
+
+/** The front page on the morning after the deed is signed. */
+export const BLOOM = {
+  head: 'One shop is not a lane',
+  text: 'The deed hangs above the till. Madame Praline already has another idea: a lane where every door has a partner. Hold all three shares in each of the eight shops, and Praline Lane will be in bloom.',
 };
 
 export const HEADLINES = [

@@ -142,6 +142,8 @@ const BLOCK = {
   caramel: ['#f58b2b', '#b5520d', '#ffb765', line('M30 30c0-4 6-4 6 1 0 7-13 7-13-2 0-11 20-12 20 2 0 5-2 8-5 11', 4.200, '#ffe0ad')],
   cocoa: ['#623027', '#2b0f0d', '#8a4d3f', el(30, 29, 14, 10, '#a8674a', 'transform="rotate(-32 30 29)"') + line('M20 37c6 0 7-6 10-8s6-2 9-8', 3, '#4a201a')],
 };
+/** Face, edge and light of each block: what it bursts into when tapped. */
+export const CRUMBS = Object.fromEntries(Object.entries(BLOCK).map(([kind, tones]) => [kind, tones.slice(0, 3)]));
 export function block(kind) {
   const [c, edge, light, mark] = BLOCK[kind];
   return svg(60, 60, `<rect x="4" y="7" width="52" height="50" rx="14" fill="${edge}"/><rect x="4" y="3" width="52" height="48" rx="14" fill="${c}"/><path d="M10 19c0-7 4-11 11-11h15" fill="none" stroke="${light}" stroke-width="3.400" stroke-linecap="round"/>${mark}`, 'block');
@@ -208,6 +210,7 @@ const I = {
   check: line('M5 13l5 5 9-11', 3.400, 'currentColor'),
   lock: `<rect x="5" y="11" width="14" height="10" rx="2.500" fill="currentColor"/>` + line('M8 11V8a4 4 0 0 1 8 0v3', 2.400, 'currentColor'),
   book: pa('M4 4c3-1 6-1 8 1 2-2 5-2 8-1v15c-3-1-6-1-8 1-2-2-5-2-8-1z', 'currentColor') + line('M12 6v13', 1.600, '#fff3e2'),
+  ledger: `<rect x="5" y="2.500" width="14.500" height="19" rx="2.500" fill="currentColor"/>` + line('M9 8h7M9 12h7M9 16h4', 1.800, '#fff3e2') + line('M7 2.500v19', 1.400, '#fff3e2'),
   sound: pa('M3 9h4l5-4v14l-5-4H3z', 'currentColor') + line('M15.500 9c1.500 2 1.500 4 0 6M18.500 6.500c3 3.500 3 7.500 0 11', 2, 'currentColor'),
   music: line('M9 17V5l10-2v12', 2.400, 'currentColor') + ci(6.500, 17.500, 3, 'currentColor') + ci(16.500, 15.500, 3, 'currentColor'),
   drain: line('M12 3v9M8 9l4 4 4-4', 2.800, 'currentColor') + line('M4 16c3 0 3 2.500 6 2.500s3-2.500 6-2.500 2 1 4 1.500', 2.400, 'currentColor'),
@@ -227,6 +230,9 @@ const GEAR = {
   kettle: () => pa('M9 15h22c3 3 4 6 4 10 0 7-3 11-7 11H12c-4 0-7-4-7-11 0-4 1-7 4-10z', '#0f4c56') + pa('M7 24c5-3 9 2 13 0s8-3 13-1c0 8-2 11-5 11H12c-3 0-5-3-5-10z', '#b56f3e') + box(8, 10, 24, 6, '#e2a93b') + ci(20, 7.500, 2.800, '#ffd77a') + line('M10 20c-1.500 2-2 5-1.500 8', 2, '#dff4f2'),
   bell: () => pa('M20 5c8 0 10 7 10 13 0 5 2 7 4 9H6c2-2 4-4 4-9 0-6 2-13 10-13z', '#ffcf45') + pa('M22 5.200c6 1 8 7 8 12.800 0 5 2 7 4 9h-9c2-8 1-16-3-21.800z', '#e39f1d') + ci(20, 30.500, 3.600, '#8f1c3d') + ci(20, 4.500, 2.200, '#8f1c3d'),
   twin: () => pa('M3 17h13c2 2 3 5 3 8 0 6-2 9-5 9H5c-3 0-5-3-5-9 0-3 1-6 3-8z', '#b56f3e', 'transform="translate(1 0)"') + pa('M24 17h13c2 2 3 5 3 8 0 6-2 9-5 9h-9c-3 0-5-3-5-9 0-3 1-6 3-8z', '#fff1d8', 'transform="translate(-1 0)"') + box(3, 12, 15, 5, '#e2a93b') + box(22, 12, 15, 5, '#e2a93b') + ci(10.500, 10, 2.200, '#ffd77a') + ci(29.500, 10, 2.200, '#ffd77a'),
+  pocket: () => line('M14 7c0-5 12-5 12 0', 2.400, '#8a4b2c') + pa('M12 7h16l3 9c2 6 3 12 3 20H6c0-8 1-14 3-20z', '#e2476b') + pa('M28 7l3 9c2 6 3 12 3 20h-7c2-10 2-20 1-29z', '#b92c51') + box(12, 20, 15, 11, '#fff3e2', 3) + line('M12 23.500h15', 1.800, '#e2a93b') + ci(17, 19, 3.200, '#f3b83a') + ci(17, 18.600, 1.900, '#fffaf0'),
+  press: () => box(4, 32, 32, 5, '#14737c') + line('M11 32l7-3.500-7-3.500 7-3.500-7-3.500', 2.400, '#c5ced6') + line('M22 32l7-3.500-7-3.500 7-3.500-7-3.500', 2.400, '#c5ced6') + box(6, 14, 28, 4.500, '#e2a93b') + box(13, 3, 14, 11, '#b5520d', 4) + box(13, 2, 14, 10, '#f58b2b', 4) + line('M16.500 6h5', 1.800, '#ffb765'),
   sign: () => line('M20 2v5M10 9V6M30 9V6', 2, '#5a3a2a') + line('M8 6h24', 2.600, '#5a3a2a') + box(4, 9, 32, 21, '#8f1c3d', 5) + box(6.500, 11.500, 27, 16, '#fff3e2', 3) + pa('M20 26c-6-4-8-6.500-8-9.300 0-4 5.500-5.200 8-1.200 2.500-4 8-2.800 8 1.200 0 2.800-2 5.300-8 9.300z', '#c22e57'),
 };
-export const gear = id => svg(40, 40, GEAR[id](), 'gear');
+/** Fitting `id`; a second step of the same line wears two gold bars. */
+export const gear = (id, step = 0) => svg(40, 40, GEAR[id]() + (step ? ci(33, 7, 6.500, '#8f1c3d') + line('M31 4.500v5M35 4.500v5', 1.900, '#ffd77a') : ''), 'gear');
