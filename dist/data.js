@@ -238,7 +238,7 @@ export const STORY = {
     text: 'Madame Praline finally tells: golden mixes come in sevens. Try 4 cocoa and 3 cream, then stop. Golden chocolate sells for double, and nobody turns it down.',
     quest: { kind: 'golden', n: 1, stars: 4, exp: 10 } },
   4: { head: 'Fern puts down the paintbrush',
-    text: 'The artist from the hill is coming to your counter, and eats only milk chocolate. Nobody will tell you their taste, so remember it. Also: from today, ingredients are yours to buy.',
+    text: 'The artist from the hill is coming to your counter, and eats only milk chocolate. Anything else gets a very long look. Also: from today, ingredients are yours to buy.',
     quest: { kind: 'stock', n: 24, exp: 20 } },
   5: { head: 'Atelier opens its doors',
     text: 'Fern has a spare Tile mould for you. Learn it and every chocolate sells for more. Mrs. Crumb plans to visit too, and she takes hers white.',

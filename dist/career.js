@@ -157,7 +157,9 @@ export const cut = (s, place) => 1 - 0.05 * stage(s, place);
 const doorstep = (s, place) => place === 'pantry' ? (stage(s, place) >= 5 ? 30 : 0) : [0, 0, 0, 12, 12, 30][stage(s, place)];
 export const guestsToday = s => GUESTS.filter(g => g.from <= s.day);
 const favourite = (s, g) => g.taste === 'daily' ? s.critic : g.taste;
-export const tasteOf = (s, g) => copper && s.day <= 12 ? null : favourite(s, g);
+/** Copper Kettle: until the thirteenth day everybody eats anything. */
+export const picky = s => !copper || s.day > 12;
+export const tasteOf = (s, g) => picky(s) ? favourite(s, g) : null;
 export const friendship = (s, id) => Math.min(5, Math.floor((s.love[id] ?? 0) / 2));
 const visitors = s => copper && s.day <= 12 ? (s.day === 1 ? 10 : s.day < 8 ? 12 : 13) : crowd(s.level);
 export const crowdToday = s => visitors(s) + (has(s, 'bell') ? 1 : 0) + (has(s, 'sign') ? 2 : 0);

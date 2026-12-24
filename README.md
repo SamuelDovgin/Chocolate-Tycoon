@@ -28,6 +28,7 @@ The endless game used to be called Copper Kettle. The code still calls it `coppe
 The first day lasts 80 seconds, and days grow to two minutes by level 21. The last fifth is rush hour. Each chocolate takes three blocks and about 8.75 seconds.
 
 - **Counter** — Customers take the free place furthest to the left. While anyone waits, one of them is highlighted, and each chocolate you tap goes to that customer. When the order is done, the highlight moves to whoever has waited longest. Tap someone else to serve them first. Coins vanish after 6.5 seconds.
+- **Tastes** — From 13 January some customers eat only one kind of chocolate, though a golden one suits everybody. Their bubble shows which. **Always show tastes** in Options is on from the start. Switch it off, and they tell you only on their first two visits.
 - **Three moulds** — Each pip has a mould of its own, and every chocolate sells at the price of its mould.
 - **Golden mixes** — White is 12 cream, 1 cocoa and 2 caramel. Milk is 3, 4 and 1. Dark is 2, 6 and 1. Any other mix with the same share of cocoa works too.
 - **Stars and items** — Six stars appear each day from 4 January, for 5.6 seconds each. Customers bring up to three items on the third day and about one a day after that. Unused items are lost at closing unless you own the apron.
@@ -103,7 +104,11 @@ Classic has a town map with nine places and a newspaper every morning. You have 
 
 Hold it sideways: customers and trays on the left, the machine and the pips on the right. Upright works too, with the queue above the machine.
 
+The scenery runs to every edge of the screen, behind the camera and into the round corners. Buttons and words keep clear of both.
+
 On an iPhone the game gets the whole screen from the Home Screen: open the site in Safari, tap Share, then Add to Home Screen. Do that before you start a shop, because the Home Screen game and Safari keep separate saves.
+
+A Home Screen game keeps the version it was opened with. To get an update, swipe the game away in the app switcher and open it again.
 
 ## Running it
 

@@ -51,8 +51,9 @@ export function talk(lines, name = '') {
     if (!calm()) node.querySelector('.speech').animate([{ transform: 'scale(.96)', opacity: 0.4 }, { transform: 'scale(1)', opacity: 1 }], { duration: 170 });
     return false;
   };
-  next();
-  return over(node, next);
+  const heard = over(node, next);
+  next();                                                  // only now is the bubble on the page and can fade in
+  return heard;
 }
 
 /** A sheet of parchment that writes itself. The first tap finishes the writing. */

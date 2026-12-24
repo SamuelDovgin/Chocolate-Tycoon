@@ -34,19 +34,19 @@
 .house.bazaar { background-position: 100% 0; }
 
 .town .map {
-  top: 48px;
+  inset: 48px calc(var(--br) * -1) calc(var(--bb) * -1) calc(var(--bl) * -1);
   background: #a4d581 url(daybreak.webp) no-repeat center / 100% 100%;
   filter: none;
 }
 .town.night .map { background-color: #27365f; background-image: url(moonlight.webp); }
-.town .topbar {
+.town .topbar { background: none; border-bottom: 3px solid transparent; color: #fff5d6; text-shadow: 0 2px #331526; }
+.town .topbar::before {
+  content: ''; position: absolute; z-index: -1; inset: calc(var(--bt) * -1) calc(var(--br) * -1) -3px calc(var(--bl) * -1);
   background: linear-gradient(#794130, #4b2421);
-  box-shadow: inset 0 2px #ffefb059, 0 2px #47201d, 0 5px 9px #36112050;
+  box-shadow: 0 2px #47201d, 0 5px 9px #36112050;
   border-bottom: 3px solid #f2b969;
-  color: #fff5d6;
-  text-shadow: 0 2px #331526;
 }
-.town.night .topbar { background: linear-gradient(#483050, #2e1e40); }
+.town.night .topbar::before { background: linear-gradient(#483050, #2e1e40); }
 .town .coinage { background: #190e204d; border-radius: 24px; padding: 2px 9px 2px 4px; box-shadow: 0 1px #ffd79945; }
 .town .topbar .round { background: linear-gradient(#fff9d9, #ffd485); color: #512636; box-shadow: inset 0 0 0 2px #fff0c6,0 3px #9b572a; }
 .town .spot .house { filter: drop-shadow(0 4px 2px #331d2770); }
@@ -84,7 +84,8 @@
 .face:hover > span, .face:focus-visible > span { transform: translateY(-3px) scale(1.1); }
 .town .face .person { position: absolute; width: 106%; height: 112%; bottom: 1%; left: -3%; margin: 0; filter: none; }
 .town .face.seen > span { filter: brightness(.77) saturate(.6); }
-.town .dock { padding: 0 10px 13px; gap: 8px; background: linear-gradient(transparent, #43202780); }
+.town .dock { padding: 0 10px 13px; gap: 8px; }
+.town .dock::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--br) * -1) calc(var(--bb) * -1) calc(var(--bl) * -1); background: linear-gradient(transparent, #43202780); }
 .town .strip { padding: 5px 13px 4px; background: linear-gradient(#fffcee, #ffebc8); border: 2px solid #a86139; box-shadow: inset 0 0 0 2px #fff9e6, 0 2px 0 #58272c; color: #512333; }
 .town .keyrow { align-items: center; }
 .town .keyrow .btn {
