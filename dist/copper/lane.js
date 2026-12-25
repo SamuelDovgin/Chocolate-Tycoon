@@ -78,7 +78,7 @@ export function lane(s, save, first) {
 <header class="news">${icon('paper')}<p aria-live="off"></p><button class="round" data-do="find" aria-label="Go to a shop">${icon('map')}</button></header>
 <button class="turn back" data-do="turn:-1" aria-label="The shop on the left">${icon('play')}</button><button class="turn on" data-do="turn:1" aria-label="The shop on the right">${icon('play')}</button><button class="btn plain small homeward" data-do="home" hidden>${icon('home')}Back to your shop</button><div class="foot"></div></section>`);
     const $ = q => root.querySelector(q), stops = [...root.querySelectorAll('.stop')], walker = $('.walker'), ticker = $('.news p');
-    let at = 0, gone = false, moving = false;
+    let at = 0, gone = false, moving = false, ahead = 0;      // ahead: how many doors are still to go, and which way
     const shut = () => PLACES[at].from > s.day;
 
     const place = () => {
@@ -130,25 +130,71 @@ export function lane(s, save, first) {
       }, s.day <= EARLY ? 4000 : 20000);
     };
 
-    /** Walks `steps` doors along. */
-    const walk = async steps => {
-      if (moving || !steps) return;
+    // Walking. A lone step is a stroll. More may be asked for on the way: they wait in `ahead`, one the other way takes
+    // one off again, and the steps that follow hurry. Each still waits for the one before it, because the shops that
+    // come and go at the ends must be out of sight when they do. Turning round needs no wait: then they already are.
+    let hop = null, nudge = null, way = 0, began = 0, till = 0;      // the last step: which way, when, and when it is over
+    const rests = [];
+    const pause = ms => new Promise(f => { const t = setTimeout(f, ms); nudge = () => { clearTimeout(t); f(); }; });
+    const frame = () => new Promise(f => { const t = setTimeout(f, 300); requestAnimationFrame(() => { clearTimeout(t); f(); }); });
+    /**
+     * A step that way sends one shop to wait beyond the edge and fetches another back from there. Both must be out of
+     * sight by now, or standing still, and the two that are next in line must have done with fading. A clock alone
+     * can't tell: a phone that stutters is late with the slide, but not with the clock. It is asked as a picture of
+     * the lane is about to be drawn, because that picture is where the next slide starts from: between two pictures
+     * Safari already tells of places the shops have not been seen at yet. Only when all four stand still is there
+     * nothing to wait for.
+     */
+    const still = el => !el.getAnimations?.().some(a => a.playState === 'running');
+    const ends = to => [-3, 4, 3, -4].map(d => stops[(at + d * to + 2 * N) % N]);      // the one that goes, the one that comes back, and the two that did so a step ago
+    const ready = to => {
+      const edge = root.getBoundingClientRect(), [going, coming, came, went] = ends(to);
+      const hidden = el => [el, el.querySelector('.plaque')].every(part => { const r = part.getBoundingClientRect(); return r.right < edge.left - 8 || r.left > edge.right + 8 || r.bottom < edge.top - 8 || r.top > edge.bottom + 8; });      // well out, not just out: a name still finds its size as it goes
+      const shows = el => +getComputedStyle(el).opacity;
+      return [going, coming].every(el => hidden(el) || still(el)) && shows(came) > 0.99 && shows(went) < 0.01;
+    };
+    const run = async () => {
       moving = true;
-      wait();
-      const way = Math.sign(steps), pace = calm() ? 0 : Math.abs(steps) > 1 ? 190 : 330;
-      root.style.setProperty('--pace', `${pace + 60}ms`);
-      walker.classList.toggle('right', way > 0);
-      for (let i = 0; i < Math.abs(steps); i++) {
+      for (let taken = 0, drawing = false; !gone;) {
+        const next = Math.sign(ahead), now = performance.now();
+        const left = !next ? till - now : next === -way ? 0 : began + (calm() ? 0 : 190) - now;
+        if (left > 0) { await pause(left); drawing = false; continue; }
+        if (!next) break;
+        // The same way again while the lane may still be turning: not before the ends are clear, and not for ever either.
+        if (next === way && now < began + 1200 && !calm() && !(drawing ? ready(next) : ends(next).every(still))) { await frame(); drawing = true; continue; }
+        drawing = false;
+        const pace = calm() ? 0 : taken++ || Math.abs(ahead) > 1 ? 190 : 330;
+        ahead -= next;
+        way = next;
+        began = performance.now();
+        till = began + pace;
         at = (at + way + N) % N;
+        root.style.setProperty('--pace', `${pace + 60}ms`);
+        walker.classList.toggle('right', way > 0);
         sound('select');
         place();
-        if (pace) walker.animate([{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-3deg)', offset: 0.45 }, { transform: 'none' }], { duration: pace, easing: 'ease-out' });
-        await new Promise(f => setTimeout(f, pace));
+        if (pace) {
+          const air = getComputedStyle(walker).transform;                // she may still be in the air from the hop before
+          hop?.cancel();
+          hop = walker.animate([{ transform: air }, { transform: 'translateY(-34px) rotate(-3deg)', offset: 0.45 }, { transform: 'none' }], { duration: pace, easing: 'ease-out' });
+        }
       }
       walker.classList.remove('right');
       moving = false;
-      say(PLACES[at].name + (shut() ? `, locked, ${opens(s, PLACES[at])}` : ''));
+      ahead = 0;
+      if (!gone) { say(PLACES[at].name + (shut() ? `, locked, ${opens(s, PLACES[at])}` : '')); wait(); }
+      for (const f of rests.splice(0)) f();
     };
+    const stir = () => { wait(); if (moving) nudge?.(); else run(); };
+    /** One door along, for an arrow, a swipe or a key: on top of what is still to come. */
+    const step = to => { if (gone) return; ahead = Math.max(1 - N, Math.min(N - 1, ahead + to)); stir(); };
+    /** Walks `steps` doors along from where she is, in place of what was still to come. Resolves when the lane stands still. */
+    const walk = steps => new Promise(f => {
+      if (gone || !steps && !moving) return f();
+      ahead = steps;
+      rests.push(f);
+      stir();
+    });
     const between = i => { const d = (i - at + N) % N; return d > N / 2 ? d - N : d; };
 
     /** Goals that have been met since the last time. More than two at once share a card. */
@@ -174,7 +220,6 @@ export function lane(s, save, first) {
     const leave = value => { if (gone) return; gone = true; stop(); clearTimeout(clock); clearTimeout(idle); removeEventListener('keydown', key); resolve(value); };
     const acts = {
       go: async i => { const d = between(+i); if (d) await walk(d); else await enter(); },
-      turn: d => walk(+d),
       home: () => walk(between(0)),
       menu: async () => { if (await ring(s, save) === 'quit') leave('quit'); },
       find: async () => {
@@ -182,11 +227,26 @@ export function lane(s, save, first) {
         if (id) await walk(between(PLACES.findIndex(p => p.id === id)));
       },
     };
-    let from = null, swiped = false;
-    root.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; swiped = false; wait(); });
+    let from = null, swiped = false, pressed = 0;
+    root.addEventListener('pointerdown', e => {
+      const arrow = e.target.closest('.turn');
+      swiped = false;
+      wait();
+      if (!arrow || e.button) { from = { x: e.clientX, y: e.clientY }; return; }
+      // An arrow answers as the finger comes down, and it answers every tap. A click would come later, and for the
+      // second of two quick taps a phone may send none.
+      from = null;
+      pressed = performance.now();
+      sound('tap');
+      if (!calm()) arrow.animate([{ transform: 'scale(.84)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+      step(+arrow.dataset.do.split(':')[1]);
+    });
+    // To a phone two quick taps are a double tap, and it may zoom the page in for one. What an arrow has just answered
+    // ends there: the phone gets nothing more of it.
+    for (const arrow of root.querySelectorAll('.turn')) arrow.addEventListener('touchend', e => { if (e.cancelable && performance.now() - pressed < 1000) e.preventDefault(); }, { passive: false });
     root.addEventListener('pointerup', e => {
       const dx = from ? e.clientX - from.x : 0;
-      if (from && Math.abs(dx) > 36 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - from.y)) { swiped = true; walk(dx < 0 ? 1 : -1); }
+      if (from && Math.abs(dx) > 36 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - from.y)) { swiped = true; step(dx < 0 ? 1 : -1); }
       from = null;
     });
     root.addEventListener('click', async e => {
@@ -194,15 +254,20 @@ export function lane(s, save, first) {
       const under = e.target.closest('.stop') ? document.elementsFromPoint(e.clientX, e.clientY) : [];
       const meant = under.find(n => n.matches('.plaque')) ?? under.find(n => n.matches('.house') && painted(n, e.clientX, e.clientY));
       const b = (meant ?? e.target).closest('[data-do]');
-      if (!b || swiped || moving) { swiped = false; return; }
+      if (!b || swiped) { swiped = false; return; }
       const [name, arg] = b.dataset.do.split(':');
+      // An arrow has answered already. Only a click that came without a finger, from a keyboard or a screen reader, counts here.
+      if (name === 'turn') { if (!e.detail && performance.now() - pressed > 500) { sound('tap'); step(+arg); } return; }
+      // On the way, only the button that leads home is heard. A shop is not entered in passing.
+      if (moving && name !== 'home') return;
       sound('tap');
       await acts[name](arg);
       if (!gone) { draw(); wait(); }
     });
     const key = e => {
       if (stage.querySelector('.veil:not(.out)') || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); walk(e.key === 'ArrowLeft' ? -1 : 1); }
+      // A key that is held down walks on and on, but it doesn't run ahead: the walk ends where the key is let go.
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat || !ahead) step(e.key === 'ArrowLeft' ? -1 : 1); }
     };
     addEventListener('keydown', key);
     show(root);

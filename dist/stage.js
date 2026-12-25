@@ -53,16 +53,31 @@ new ResizeObserver(fit).observe(game);
 // sliding away, may only show up as one of these.
 let settling = 0;
 const settle = () => { clearTimeout(settling); settling = setTimeout(shown, 900); };
+// A phone may take two quick taps for its own double tap and zoom the page in. The page asks never to be zoomed (the
+// viewport line in index.html), and an app on the Home Screen keeps to that. A tab in a browser need not. Inside the
+// game the fingers are the game's, so nothing there would lead back out: while the page is zoomed they are the
+// browser's again (html.zoomed in style.css), and a pinch or a double tap undoes it. How far it is zoomed is read
+// from the widths, because the scale an iPhone reports is often an old one.
+const zoom = () => root.clientWidth / (window.visualViewport?.width || root.clientWidth);
+function zoomed() {
+  const is = zoom() > 1.02;
+  if (is === root.classList.contains('zoomed')) return is;
+  root.classList.toggle('zoomed', is);
+  if (!is) settle();
+  return is;
+}
 // Should the window still show less than the tall page, the foot of the game would be out of sight and out of
-// reach: then the page goes back to the size the window reports.
+// reach: then the page goes back to the size the window reports. A zoomed window shows less of everything, and says
+// nothing about that.
 function shown() {
-  if (!root.classList.contains('app') || document.activeElement instanceof HTMLInputElement) return;
+  if (zoomed() || !root.classList.contains('app') || document.activeElement instanceof HTMLInputElement) return;
   if (window.innerHeight < game.clientHeight - 1) { root.classList.remove('app'); fit(); }
 }
 addEventListener('resize', () => { fit(); settle(); });
 addEventListener('orientationchange', () => { setTimeout(fit, 300); settle(); });
-window.visualViewport?.addEventListener('resize', fit);
+window.visualViewport?.addEventListener('resize', () => { fit(); zoomed(); });
 fit();
+zoomed();
 settle();
 
 /** Calls f now and whenever the stage changes size, for as long as `node` is on the page. */

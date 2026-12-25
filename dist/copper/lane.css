@@ -9,7 +9,7 @@
 .night .meadow { background-image: url(../village/moonlight.webp); }
 .stop {
   position: absolute; left: 50%; bottom: var(--floor); width: var(--house); margin-left: calc(var(--house) / -2);
-  transform-origin: 50% 100%; transition: transform var(--pace, .38s) ease-in-out, opacity .25s, filter .3s;
+  transform-origin: 50% 100%; transition: transform var(--pace, .38s) ease-in-out, opacity .15s, filter .3s;      /* the fading is over before the next step can follow (see lane.js) */
 }
 .stop.far { opacity: 0; pointer-events: none; }
 .stop .house { filter: drop-shadow(0 5px 3px #331d2770); }
@@ -190,7 +190,7 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 .about dd .to { margin: 0 6px; font-style: normal; color: #ffcf7d; }
 #stage .about .btn { min-height: 44px; font-size: 18px; } .about > .btn, .about > .pair, .about > .steps { margin-top: auto; } .about > .steps ~ .btn { margin-top: 0; }
 /* The button stays in sight and a long text scrolls. A sticky button would do, but Safari puts one in the wrong place on a stage that is scaled. */
-.about > * { flex: none; } .about > p:not(.cost) { flex: 0 1 auto; min-height: 0; margin-bottom: -4px; padding-bottom: 4px; overflow-y: auto; scrollbar-width: none; }
+.about > * { flex: none; } .about > p:not(.cost) { flex: 0 1 auto; min-height: 0; margin-bottom: -4px; padding-bottom: 4px; overflow-y: auto; scrollbar-width: none; touch-action: pan-y; }
 #stage .about .pair { gap: 8px; margin-bottom: 0; } #stage .about .pair .btn { flex: 1; min-height: 44px; padding-inline: 10px; font-size: 17px; }
 .steps { display: flex; align-items: center; justify-content: center; gap: 12px; } .steps .round { width: 38px; height: 38px; font: 800 24px/1 var(--ui); padding-bottom: 2px; } .steps b { min-width: 26px; text-align: center; font: 800 22px/1 var(--ui); } .steps span { display: flex; align-items: center; gap: 4px; min-width: 92px; font: 800 18px/1 var(--ui); } .steps .icon { width: 22px; height: 22px; }
 #stage .steps .round:disabled { opacity: .4; }
