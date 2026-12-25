@@ -43,7 +43,8 @@ export async function teach(view) {
     await new Promise(next => {
       if (step.button) { press = next; return; }
       press = () => { clearInterval(poll); next(); };
-      const poll = setInterval(() => { if (view.over || step.done(view)) press(); }, 120);
+      // The frame is put back every time: a place at the counter is drawn afresh with everything that happens there.
+      const poll = setInterval(() => { if (view.over || step.done(view)) press(); else target[step.on].classList.add('look'); }, 120);
     });
     target[step.on].classList.remove('look');
   }

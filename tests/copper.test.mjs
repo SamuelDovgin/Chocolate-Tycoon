@@ -13,6 +13,8 @@ const { DESIGNS, FILLINGS, TOPPINGS, ITEMS, HEADLINES, STORY, MIXERS, PERKS, PLA
 const { SHAPES, choc } = await import('../dist/art.js');
 const { play } = await import('../tools/simulate.mjs');
 const W = await import('../dist/copper/works.js');
+const S = await import('../dist/copper/story.js');
+const G = await import('../dist/copper/gossip.js');
 const { MASKS } = await import('../dist/copper/masks.js');
 const { N, Roll, lean } = await import('../dist/copper/roll.js');
 
@@ -722,6 +724,31 @@ test('nobody leaves one of the six dearest moulds on the doorstep', () => {
   assert.deepEqual(found, ['swan']);
 });
 
+test('the Tile is Fern’s present on 12 January: before that it is in no gift box, and on no stall', () => {
+  const s = morning(8, { level: 5, gifts: 200 }), found = [];
+  while (s.gifts) { const got = C.openGift(s); if (got.kind === 'design') found.push(got.id); }
+  assert.deepEqual(found, ['leaf', 'shell']);
+  for (let seed = 1; seed < 200; seed++) for (const c of C.newGame(seed).cargo?.list ?? morning(6, { level: 1, seed, cargo: null }).cargo?.list ?? []) assert.notEqual(c.id, 'tile');
+  while (s.day < 12) C.sleep(s);
+  assert.equal(s.designs.tile, false);
+});
+
+test('the critic comes in on the day you are asked to please him, and no other day changes', () => {
+  const visits = cfg => { const d = new ShopDay({ ...cfg, hearts: 99 }), who = []; while (d.open) { d.step(0.1); for (const e of d.drain()) if (e.type === 'arrive') who.push(e.who); } return who; };
+  let forced = 0;
+  for (let seed = 1; seed <= 150; seed++) {
+    const s = morning(15, { level: 9 });
+    s.seed = seed * 7919;
+    assert.equal(s.quest.who, 'sel');
+    const cfg = C.dayConfig(s), who = visits(cfg), before = visits({ ...cfg, must: undefined });
+    assert.ok(who.indexOf('sel') >= 0 && who.indexOf('sel') < 5, `seed ${seed}: ${who}`);
+    if (!before.includes('sel')) forced++;
+    if (before.slice(0, 5).includes('sel')) assert.deepEqual(who, before);
+  }
+  assert.ok(forced > 5, `${forced} shops would have waited for him all day`);
+  assert.equal(C.dayConfig(morning(16)).must, undefined);
+});
+
 test('from day 17 Odds & Ends has one of each thing for the apron every morning', () => {
   const s = morning(APRON_DAY - 1);
   assert.equal(C.buyItem(s, 'ribbon'), false);
@@ -804,7 +831,21 @@ test('a design takes a portion of its own syrup and topping for every chocolate,
   assert.deepEqual(helping(0), [0, null, true]);
   C.settle(s, d);
   assert.deepEqual([s.syrup.strawberry, s.syrup.almond, s.syrup.hazelnut], [0, 0, 0]);
-  assert.deepEqual(C.outOf(s), ['strawberry', 'almond']);
+  assert.deepEqual(C.outOf(s), ['strawberry', 'almond', 'hazelnut']);    // the filling of the day has run out as well
+  s.filling = null;
+  assert.deepEqual(C.outOf(s), ['strawberry', 'almond']);                // nobody misses what they left out
+  Object.assign(s, { filling: 'hazelnut', trio: ['own1', 'own1', 'own1'] });
+  assert.deepEqual(C.outOf(s), ['strawberry', 'almond']);                // or what none of the three moulds takes
+});
+
+test('a mould you have just learned only takes the places where the chocolate sells for less', () => {
+  const s = morning(60, { stars: 1000, level: 20, phase: 'evening' });
+  const mine = W.evaluate(s, fancy(), 'Mine');
+  Object.assign(s, { phase: 'morning', trio: [mine.id, 'button', 'button'], designs: { button: true, tile: false } });
+  assert.ok(mine.price > C.design('tile').price);
+  mine.price = C.design('tile').price - 10;                               // on its own it sells for less than a Tile, with its syrup and topping for more
+  assert.ok(C.learn(s, 'tile', true));
+  assert.deepEqual(s.trio, [mine.id, 'tile', 'tile']);
 });
 
 test('the one drawing of an older save becomes the first of your designs', () => {
@@ -960,7 +1001,7 @@ test('the numbers on the cards are the ones the game uses', () => {
 });
 
 test('pips lay eggs: nothing the endless game tells you still speaks of seeds', async () => {
-  const story = Object.values(await import('../dist/copper/story.js')).map(x => typeof x === 'string' ? x : Object.values(x));
+  const story = [...Object.values(S), ...Object.values(G)].map(x => typeof x === 'string' ? x : Object.values(x));
   const told = JSON.stringify([Object.values(P.GRADES), PERKS, D.goals(morning(60)), story]);
   assert.match(told, /\beggs?\b/);
   assert.doesNotMatch(told, /\bseeds?\b|sprout|\bplant/i);
@@ -995,6 +1036,52 @@ test('goals pay once, in stars, and the jar holds a thousand', () => {
   C.gainStars(s, 5);
   assert.equal(s.stars, 1000);
   for (const day of [1, 12, 40, 400]) assert.ok(D.goals(morning(day)).length >= 1);
+});
+
+test('there are goals left after years, and the ones of an older shop still count', () => {
+  // A goal is remembered by the place of its row, so the first nine have to stay where they are.
+  assert.deepEqual(D.goals(morning(32)).map(g => g.key), ['0-5', '1-1', '2-3', '3-1', '4-3', '5-1', '6-1', '7-10', '8-1', '9-1', '10-500']);
+  const s = morning(900, { level: 90, drawn: 12, paired: 40, stars: 0 });
+  for (const d of DESIGNS) s.designs[d.id] = true;
+  for (const id of C.KEPT) s.fund[id] = STAGES[4];
+  for (const { id } of C.guestsToday(s)) s.love[id] = 20;
+  s.pips[0].level = 47;
+  s.history = Array.from({ length: 899 }, (_, i) => ({ day: i + 1, rank: 'A', sales: 90000, percent: 100, sold: 20 }));
+  D.claim(s);
+  assert.deepEqual(D.goals(s).map(g => [g.text, g.have, g.n]), [
+    ['Reach level 95.', 90, 95], ['Draw 15 chocolates of your own, all in all. Every one counts, even if you’ve sold it.', 12, 15],
+    ['Pair your pips 60 times, all in all.', 40, 60], ['Have a pip of level 50 or more. The Nursery doesn’t sell any that good. You have to hatch it from an egg.', 47, 50],
+    ['Sell 20,000 chocolates, all in all.', 17980, 20000],
+  ]);
+});
+
+test('three days in a row without a heart left are counted, and one good day starts the count again', () => {
+  const s = morning(20), day = hearts => { const d = new ShopDay({ ...C.dayConfig(s), customers: 0 }); while (d.open) d.step(1); d.hearts = hearts; C.settle(s, d); C.sleep(s); return s.shut; };
+  assert.deepEqual([0, 0, 0, 2, 0].map(day), [1, 2, 3, 0, 1]);
+});
+
+test('the neighbours go on talking: every few days, about something else, and on the last day of every month', () => {
+  const met = new Set([...C.guestsToday(morning(40)).map(g => g.id), 'praline', 'me']), all = [...G.CHATS, ...G.NIGHTS, ...Object.values(G.DATES), ...Object.values(G.DATED_NIGHTS), ...Object.values(S.FIRSTS)];
+  for (const lines of all) {
+    assert.ok(lines.length >= 3 && lines[0][0] !== 'me', JSON.stringify(lines));
+    for (const [who, text] of lines) { assert.ok(met.has(who), who); assert.ok(text.length > 1 && text.length <= 200 && !/["']/.test(text), text); }
+  }
+  assert.equal(new Set(all.map(lines => JSON.stringify(lines))).size, all.length);
+  // Every date is a real one, and every rent day but the first, which has a story of its own, is among them.
+  const year = Array.from({ length: 365 }, (_, i) => K.stamp(i + 1));
+  for (const date of [...Object.keys(G.DATES), ...Object.keys(G.DATED_NIGHTS)]) assert.ok(year.includes(date), date);
+  for (let m = 1; m <= 24; m++) assert.match(JSON.stringify(S.morningWords(K.endOf(m))), /bank’s man|[Rr]ent/, K.stamp(K.endOf(m)));
+  // Three years: never silent for a week, and nothing twice within two months.
+  const last = new Map();
+  let quiet = 0;
+  for (let d = 2; d <= 3 * 365; d++) {
+    const now = [S.morningWords(d), S.eveningWords(d)].filter(Boolean);
+    quiet = now.length ? 0 : quiet + 1;
+    assert.ok(quiet < 4, `${K.stamp(d)}: nobody has said a word for four days`);
+    for (const lines of now) { assert.ok(d - (last.get(lines) ?? -99) > 60, `day ${d}: ${lines[0]}`); last.set(lines, d); }
+  }
+  for (const lines of all.slice(0, -Object.keys(S.FIRSTS).length)) assert.ok(last.has(lines), `nobody ever hears ${lines[0]}`);
+  assert.deepEqual(S.morningWords(32), S.MORNINGS[32]);
 });
 
 test('the records come out of the sales book', () => {

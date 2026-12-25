@@ -1,4 +1,8 @@
 // What people say in the endless game. A line is [who, what]. 'me' is the player, and {name} is the name on the sign.
+// This is the story of the first weeks. What they talk about after that is in gossip.js.
+
+import { stamp } from './calendar.js';
+import { CHATS, DATES, DATED_NIGHTS, NIGHTS } from './gossip.js';
 
 export const OPENING = [
   ['praline', 'Fifty-one years I’ve stood behind this counter. My shell needs a rest, dear.'],
@@ -51,7 +55,7 @@ export const MORNINGS = {
     ['me', 'What if I run out in the middle of the day?'],
     ['crumb', 'Then a boy brings you more, for 60 gold each. That’s more than double. And cream spoils overnight, so don’t hoard it.'],
     ['me', 'Whose stall is that, by my door?'],
-    ['crumb', 'The Captain’s. Count your fingers after you shake hands.'],
+    ['crumb', 'The Captain’s. Count your fingers after you shake hands. And Otto has unpacked the rest of his things. Aprons, bigger trays, a bigger kettle.'],
   ],
   7: [
     ['tock', 'Professor Tock. Clock tower, ninety stairs, no lift. I sell yesterday.'],
@@ -175,7 +179,35 @@ export const FIRSTS = {
     ['me', 'How will I buy cream?'],
     ['praline', 'You won’t, for a day or two. If you run out of something, it’s still delivered. Sell well and it’ll be over by the weekend.'],
   ],
+  tired: [
+    ['praline', 'Three days in a row, and not a heart left. Sit down a minute, dear.'],
+    ['me', 'They all want something at once.'],
+    ['praline', 'So have it ready. Fill all three trays while it’s quiet, and when there’s a queue, serve whoever has the shortest bar.'],
+    ['praline', 'Otto can help. With his Slow and Steady mixer the blocks stay up longer, and on a cushioned bench people wait longer. And a ribbon gives you back a heart.'],
+  ],
+  jar: [
+    ['bram', 'Your star jar’s full to the lid. It won’t take another one.'],
+    ['me', 'What do I do with a thousand stars?'],
+    ['bram', 'Take them up to Fern. She’ll make a mould from your own drawing for some of them, or teach you one of hers without the test.'],
+  ],
+  rack: [
+    ['fern', 'That was the last one. You know every mould I’ve got.'],
+    ['me', 'So what do I do now?'],
+    ['fern', 'You draw. From here on, what a new drawing sells for goes up with your level. Every few levels, you can beat your old one.'],
+  ],
+  bloom: [
+    ['praline', 'The whole lane in bloom. In fifty-one years I never managed that.'],
+    ['me', 'So is that it? Am I finished?'],
+    ['praline', 'Finished? The kettle’s still warm, dear, and there’s a queue outside.'],
+  ],
 };
+
+/**
+ * Who has something to say on this morning, and on this evening: first the story, then what belongs to the date, and else
+ * the neighbours in turn. Nothing when it is quiet.
+ */
+export const morningWords = day => MORNINGS[day] ?? (day < 19 ? null : DATES[stamp(day)] ?? (day < 24 || day % 3 ? null : CHATS[(day - 24) / 3 % CHATS.length]));
+export const eveningWords = day => EVENINGS[day] ?? (day < 14 ? null : DATED_NIGHTS[stamp(day)] ?? ((day - 14) % 4 ? null : NIGHTS[(day - 14) / 4 % NIGHTS.length]));
 
 /** The first time you walk into a shop. */
 export const WELCOMES = {

@@ -99,8 +99,14 @@ export function lane(s, save, first) {
     };
     const between = i => { const d = (i - at + N) % N; return d > N / 2 ? d - N : d; };
 
-    /** Goals that have been met since the last time. */
-    const cheer = async () => { for (const g of D.claim(s)) { save(); sound('level'); await tell(`${g.name}: done! ${g.got ? `You got ${g.got} stars.` : 'Your star jar is full already.'}`, { pic: icon('trophy') }); } };
+    /** Goals that have been met since the last time. More than two at once share a card. */
+    const cheer = async () => {
+      const met = D.claim(s), won = n => n ? `You got ${n} star${n === 1 ? '' : 's'}.` : 'Your star jar is full already.';
+      if (!met.length) return;
+      save();
+      const cards = met.length > 2 ? [`${met.length} goals done at once! ${won(met.reduce((n, g) => n + g.got, 0))}`] : met.map(g => `${g.name}: done! ${won(g.got)}`);
+      for (const text of cards) { sound('level'); await tell(text, { pic: icon('trophy') }); }
+    };
     const enter = async () => {
       const p = PLACES[at];
       if (p.from > s.day) { sound('no'); toast(`${p.name} opens on ${stamp(p.from)}.`, { ms: 1800 }); return; }

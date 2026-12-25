@@ -39,6 +39,8 @@ export const design = id => DESIGNS.find(d => d.id === id);
 export const guest = id => GUESTS.find(g => g.id === id);
 export const upgrade = id => UPGRADES.find(u => u.id === id);
 export const mixer = id => MIXERS.find(m => m.id === id);
+/** The first mould you don't have that passes the test. The Tile is a present from Fern, so in the endless game nobody gets ahead of her. */
+const firstNew = (s, fits) => DESIGNS.find(x => !(x.id in s.designs) && fits(x) && !(copper && x.id === 'tile' && s.day < atelierFrom));
 
 const empty = () => ({ white: [], milk: [], dark: [] });
 const HUES = ['terracotta', 'honey', 'plum', 'rose', 'sky', 'moss'];
@@ -176,8 +178,8 @@ export function recipe(s, id) {
 }
 /** What goes on a chocolate of this design: its own syrup, or else the filling of the day, and its topping. */
 export const extrasOf = art => [art.syrup ?? 'filling', art.topping].filter(Boolean);
-/** The syrups and toppings that the moulds at the machine ask for, and that have run out. */
-export const outOf = s => [...new Set(s.trio.flatMap(id => extrasOf(mould(s, id).art ?? {})))].filter(id => id !== 'filling' && !s.syrup[id]);
+/** The syrups and toppings that should go on today's chocolates, the filling of the day included, and that have run out. */
+export const outOf = s => [...new Set(s.trio.flatMap(id => extrasOf(mould(s, id).art ?? {})).map(id => id === 'filling' ? s.filling : id))].filter(id => id && !s.syrup[id]);
 /** What one plain chocolate sells for today. Three shares, or five stars, in the Atelier add a twentieth. */
 export const sellsFor = (s, base) => shares(s, 'atelier') >= 3 || stage(s, 'atelier') >= 5 ? Math.round(base * 1.05 / 10) * 10 : base;
 export const trayRoom = s => RULES.shelf + 2 * step(s, 'counter');
@@ -200,6 +202,7 @@ export function dayConfig(s) {
       weight: (g.weight ?? 1) * (g.from === s.day ? 2 : 1) * (1 + 0.08 * friendship(s, g.id)),
       tip: (g.tip ?? 0) + 0.04 * friendship(s, g.id),
     })),
+    ...(copper && s.quest?.kind === 'guest' && { must: s.quest.who }),
     pips: team.map((p, i) => copper
       ? { ...atWork(p), speed: Math.min(8, atWork(p).speed + faster), recipe: recipe(s, s.trio[i]) }
       : { speed: Math.min(8, p.speed), care: p.care }),
@@ -272,6 +275,7 @@ export function settle(s, d) {
   s.history.push({ day: s.day, level: from.level, target: goal, sales: d.sales, percent, rank: rank.name, ...(copper && { bill, sold: d.stats.sold, golden: d.stats.golden, stars: d.stats.stars, quest: s.questDone }) });
   s.phase = 'evening';
   s.night = d.hearts <= 0 ? 'in' : 'out';                  // no walk after losing every heart
+  if (copper) s.shut = d.hearts <= 0 ? (s.shut ?? 0) + 1 : 0;        // how many days in a row
   return report;
 }
 
@@ -298,7 +302,7 @@ export function openGift(s) {
   s.gifts--;
   s.opened = (s.opened ?? 0) + 1;
   const rnd = random((s.seed + s.opened * 65537) >>> 0), r = rnd();
-  const found = DESIGNS.find(x => !(x.id in s.designs) && x.level <= Math.min(22, s.level + 2));     // nobody gives away the dearest ones
+  const found = firstNew(s, x => x.level <= Math.min(22, s.level + 2));     // nobody gives away the dearest ones
   const starry = () => { const n = 3 + Math.floor(rnd() * 4); gainStars(s, n); return { kind: 'stars', n }; };
   if (r < 0.24) {
     const size = rnd(), share = size < 0.1 ? 1 : size < 0.4 ? 0.5 + 0.2 * rnd() : 0.25 + 0.15 * rnd();
@@ -462,11 +466,13 @@ export function learn(s, id, withStars = false) {
   if (copper || priceNow(s) < sellsFor(s, design(id).price)) chooseDesign(s, id);
   return { quest: s.quest?.kind === 'learn' ? finishQuest(s) : null };
 }
-/** Copper Kettle: puts a mould at one place, or, without a place, wherever the chocolate would sell for less. */
+/** What a chocolate of this mould brings in with everything that goes on it: its own syrup, or else the filling of the day, and its topping. */
+const dressed = (s, id) => { const d = mould(s, id); return d.price * (1 + extrasOf(d.art ?? {}).reduce((n, x) => n + (EXTRAS[x === 'filling' ? s.filling : x]?.add ?? 0), 0)); };
+/** Copper Kettle: puts a mould at one place, or, without a place, wherever the chocolate sells for less now. */
 export function chooseDesign(s, id, place) {
   if (!learned(s, id)) return false;
   if (copper) {
-    s.trio = s.trio.map((now, i) => (place === undefined ? mould(s, id).price > mould(s, now).price : place === i) ? id : now);
+    s.trio = s.trio.map((now, i) => (place === undefined ? dressed(s, id) > dressed(s, now) : place === i) ? id : now);
     s.design = s.trio[0];
   } else s.design = id;
   return true;
@@ -576,7 +582,7 @@ function newCargo(s, rnd) {
   // In Copper Kettle the growers sell cream and cocoa by the hundred from day 12.
   const crates = copper && s.day >= 12 ? [crate('sugar')] : [crate('cocoa'), crate('sugar'), ...(has(s, 'icebox') ? [crate('cream')] : [])];
   const things = Object.keys(ITEMS).map(id => ({ kind: 'item', id, cost: tag(copper ? itemPrice(s, id) * 0.8 : { watch: 1500, mints: 1000, ribbon: 1300, hat: 1800 }[id]) }));
-  const mould = DESIGNS.find(x => !(x.id in s.designs) && x.level > s.level && x.level <= s.level + 3);
+  const mould = firstNew(s, x => x.level > s.level && x.level <= s.level + 3);
   const rare = [
     { kind: 'stars', n: 5, cost: tag(3000) }, { kind: 'seed', cost: tag(5000) },
     ...(mould ? [{ kind: 'mould', id: mould.id, cost: tag(mould.cost * 0.7, 100) }] : []),

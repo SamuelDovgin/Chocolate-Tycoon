@@ -87,7 +87,7 @@ const pick = (rnd, weights) => {
 };
 
 /**
- * cfg: { level, seed, price, customers, guests:[{id,patience,taste,two,weight,tip}], pips:[{speed,care}],
+ * cfg: { level, seed, price, customers, guests:[{id,patience,taste,two,weight,tip}], must:id, pips:[{speed,care}],
  *        tankSize, tanks, shelfSize, hearts, stock:{cream,cocoa,sugar}, shelf:{white:[],milk:[],dark:[]},
  *        drain, patience, coinLife, stars, items, itemChance, gifts, twos, filling:{left,add}, larder:{name:{left,add}}, length,
  *        waveSizes, gap, life, starLife (what the mixer does, in seconds), startItems:[names] }
@@ -127,6 +127,7 @@ export class ShopDay {
       stars: 0, gifts: 0, items: 0, lostCoins: 0, used: { cream: 0, cocoa: 0, sugar: 0 }, best: 0,
     };
     this.cools = [];                      // who was pleased
+    this.awaited = c.must ?? null;        // who has to come today, for as long as they haven't
     this.arrivals = this.planArrivals(c.customers);
     this.starTimes = this.spread(c.stars, RULES.starFrom, RULES.starUntil);
   }
@@ -326,7 +327,10 @@ export class ShopDay {
   arrive(slot) {
     const here = new Set(this.slots.filter(Boolean).map(g => g.id));
     const free = this.cfg.guests.filter(g => !here.has(g.id)), list = free.length ? free : this.cfg.guests;
-    const who = list[pick(this.rnd, list.map(g => g.weight ?? 1))];
+    const drawn = list[pick(this.rnd, list.map(g => g.weight ?? 1))];
+    // Whoever the quest of the day is about comes in fifth at the latest.
+    const who = this.stats.arrived >= 4 && free.find(g => g.id === this.awaited) || drawn;
+    if (who.id === this.awaited) this.awaited = null;
     const want = this.rnd() < this.cfg.twos * (who.two ?? 1) ? 2 : 1;
     const max = who.patience * this.cfg.patience * (want > 1 ? 1.15 : 1);
     const item = this.stats.items + this.slots.filter(g => g?.item).length < this.cfg.items && this.rnd() < this.cfg.itemChance

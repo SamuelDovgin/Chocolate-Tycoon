@@ -55,7 +55,7 @@ The neighbours like presents from 10 January. The Dairy, the Glasshouse and Odds
 
 The **Menu** button opens a ring of eight pages: My info, Ingredients, Sundries, Moulds, Pips, Quests, Customers and System. System has Continue, Save, Help, Options and Main menu. The same ring pauses the shop.
 
-The game saves by itself. **Save** and **Next day, and save** also keep a day to come back to. There is one such day, and the title screen brings it back.
+The game saves by itself. **Save** and **Next day, and save** also keep a day to come back to. There is one such day, and the title screen brings it back. The game asks before it replaces one that is older than yesterday. If the browser doesn't let it save at all, it says so.
 
 ### The long game
 
@@ -67,7 +67,9 @@ The game saves by itself. **Save** and **Next day, and save** also keep a day to
 - **Pips** — Each has a level and scores for speed, care and pairing. Pair two of them, and they lay an egg that hatches after fifteen days.
 - **Tickets** — One takes you back to this morning. Longer ones need stars at the Clock tower.
 - **Targets** — They rise with every level, but no faster than better moulds can follow. From 8 January, 13 customers come each day, or 16 with the bell and the sign.
-- **Hearts** — One mends each night. Lose all three and the shop closes early, and you stay in that evening, but by morning all three are back.
+- **Hearts** — One mends each night. Lose all three and the shop closes early, and you stay in that evening, but by morning all three are back. After three such days in a row Madame Praline has some advice.
+- **Quests** — There is a new one every day. The quest book also holds long goals, paid in stars: levels, moulds, drawings, pips, friends, stars for the shops and chocolates sold. They go on for years.
+- **Conversations** — They tell the story of the first weeks and explain what is new. After that a neighbour has something to say every few days, on certain dates and on every rent day. **Skip** ends any of them.
 
 ### Where the rules come from
 
@@ -84,6 +86,8 @@ The early targets, customer counts, timing and shop rules come from watching 13 
 | A drawing for 100 stars | How a drawing is judged, and the toppings |
 | Two ways to learn a mould, one of them rolling around its outline | Three tries, and how much time there is |
 | Ingredients by the hundred and sold back for about half price, a quarter for a mould, 250 gold for a gift box | What the stall at the flea market sells |
+| A quest every morning, and the lessons of the first twelve days | The quests after that, and all the long goals |
+| A conversation before and after every day | What is said, and only every few days after the first weeks |
 
 Four more things are less certain:
 
@@ -165,7 +169,8 @@ The endless game, in `dist/copper/`:
 | `app.js` | Which screen comes next. |
 | `lane.js`, `shops.js`, `board.js` | The ring of shops, everything inside them, and the pieces their pages are made of. |
 | `pages.js` | The menu ring and its eight pages. |
-| `front.js`, `dayend.js`, `talk.js`, `story.js` | Title, records and rent, the closing card, conversations, and what everybody says. |
+| `front.js`, `dayend.js`, `talk.js` | Title, records and rent, the closing card, conversations. |
+| `story.js`, `gossip.js` | What everybody says: the first weeks, and all the years after them. |
 | `deals.js`, `pips.js`, `works.js`, `calendar.js` | The rules: trading, investing, tickets and goals, breeding, your own designs, the date. No drawing. |
 | `desk.js`, `sketch.js`, `masks.js` | The drawing desk. |
 | `lesson.js`, `roll.js` | Learning a mould by rolling a pip around it. |
