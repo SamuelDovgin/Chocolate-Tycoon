@@ -181,4 +181,6 @@ Classic alone uses `dist/app.js`, `dist/town.js`, `dist/workshop.js` and most of
 
 Progress is saved in the player's browser and nowhere else. The two typefaces, Baloo 2 and Oleo Script, load from Google Fonts.
 
+If a file doesn't arrive, the endless game loads itself again, twice at most, and then shows a "Try again" button. The script for that is in `dist/index.html` itself, because a file of its own might be the one that is missing. `tests/start.test.mjs` tries it out.
+
 Every push to `main` runs the tests, then `.github/workflows/pages.yml` puts `dist/` on the `gh-pages` branch, which is the site.

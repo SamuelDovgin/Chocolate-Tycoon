@@ -17,6 +17,87 @@
 <link rel="icon" href="village/emblem-48.png" type="image/png">
 <link rel="apple-touch-icon" href="village/emblem-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<style>
+/* What is there before the game, or instead of it. It has to look right without the style sheets: one of them may be what is missing. */
+html { background: #502310; font-family: system-ui, sans-serif; }
+html .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 24px; color: #fff3e2; font-size: 30px; line-height: 1.3; text-align: center; text-wrap: balance; }
+body > .boot { z-index: 99; background: #502310; }
+/* Never seen. But Safari leaves a page white until all its scripts are there, unless there is more on it than a few words. */
+.boot svg { position: absolute; }
+.boot button { min-width: 170px; min-height: 52px; font-size: 21px; }
+</style>
+<noscript><style>#stage .boot { display: none; }</style></noscript>
+<script>
+// The game needs every one of its files. If something is missing, the page loads itself again, twice at most, and then
+// offers a button. It only does so while the server answers: without a connection, a phone would show its own empty page.
+// This stays in here, because a file of its own might be the one that is missing.
+(() => {
+  const tries = history.state?.tries ?? 0, boot = () => document.querySelector('.boot'), ours = url => url.startsWith(location.origin);
+  const get = url => fetch(url, { cache: 'reload', signal: AbortSignal.timeout?.(8000) }).then(r => r.ok, () => false);
+  let bare = false, mixed = false, busy = false, leaving = false, arrived = 0, quiet = 0, timer = 0;
+  // No game yet, or a title page without its looks. A game that is running is never loaded again.
+  const stuck = () => boot() || bare && document.querySelector('.screen.title');
+
+  function ask(text) {
+    if (leaving) return;
+    history.replaceState(null, '');
+    const old = boot(), box = old?.querySelector('button') ? old : document.createElement('p');
+    if (box !== old) {
+      box.className = 'boot';
+      box.innerHTML = '<span role="alert"></span><button class="btn"></button>';
+      box.lastChild.onclick = () => { box.lastChild.textContent = 'Trying…'; again(0, 500); };
+      if (old) old.replaceWith(box); else document.body.append(box);
+    }
+    if (box.firstChild.textContent !== text) box.firstChild.textContent = text;
+    box.lastChild.textContent = 'Try again';
+  }
+  function again(n, ms) {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (busy) return;
+      busy = true;
+      const there = await get(location.href);
+      // Right after an update, old files the browser kept may lie between the new ones and not fit. Then it needs all of them anew.
+      if (there && mixed) await Promise.all(performance.getEntriesByType('resource').map(r => r.name).filter(url => ours(url) && /\.(js|css)$/.test(url)).map(get));
+      busy = false;
+      if (!stuck()) return;
+      if (there) { leaving = true; history.replaceState({ tries: n }, ''); location.reload(); }
+      else { ask('No connection right now. The game keeps trying.'); again(n, 4000); }
+    }, ms);
+  }
+  function failed() {
+    clearInterval(watch);
+    if (tries < 2) again(tries + 1, tries ? 2500 : 700); else ask('The game didn’t load completely.');
+  }
+
+  addEventListener('error', e => {
+    if (e.target === window) mixed = true;
+    else if (e.target.rel === 'stylesheet' && ours(e.target.href)) bare = true;
+  }, true);
+  addEventListener('load', () => setTimeout(() => {
+    if (stuck()) failed(); else history.replaceState(null, '');
+  }, 300));
+  // Or nothing happens at all: no file has come in for a while. A slow one may still make it, so the button comes first.
+  const watch = setInterval(() => {
+    const n = performance.getEntriesByType('resource').length;
+    quiet = n > arrived ? 0 : quiet + 1;
+    arrived = n;
+    if (boot() && quiet === 8) ask('This is taking longer than usual.');
+    if (boot() && quiet < 20) return;
+    clearInterval(watch);
+    if (boot() && tries < 2) again(tries + 1, 0);
+  }, 1000);
+  // The typefaces come from another server. If that one doesn't answer, the game starts without them, and they may still follow.
+  setTimeout(() => {
+    const fonts = document.querySelector('link[rel=stylesheet][href*="fonts.googleapis"]');
+    if (!fonts || fonts.sheet) return;
+    fonts.remove();
+    fonts.media = 'print';
+    fonts.onload = () => { fonts.media = 'all'; };
+    document.head.append(fonts);
+  }, 3000);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Oleo+Script:wght@400;700&display=swap">
@@ -30,7 +111,7 @@
 <link rel="stylesheet" href="village/short.css">
 </head>
 <body>
-<main id="game"><div id="stage"><p class="boot">Warming the kettle…</p></div></main>
+<main id="game"><div id="stage"><p class="boot">Warming the kettle…<svg width="40" height="40" aria-hidden="true"><path fill="none" d="M0 0h40v40H0z"/></svg></p></div></main>
 <div id="live" class="hidden" aria-live="polite"></div>
 <noscript><p class="boot">Praline Lane needs JavaScript to run.</p></noscript>
 <script type="module" src="copper/app.js"></script>
