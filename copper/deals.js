@@ -2,7 +2,8 @@
 // goals and records. No drawing in here. What both editions share is in career.js.
 
 import * as C from '../career.js';
-import { DESIGNS, FILLINGS, INGREDIENTS, ITEMS, MIXERS, PACK, PERKS, STAGES } from '../data.js';
+import { DESIGNS, FILLINGS, GUESTS, INGREDIENTS, ITEMS, MIXERS, PACK, PERKS, PLACES, STAGES } from '../data.js';
+import { visitsFrom } from '../edition.js';
 import { TYPES, RULES } from '../engine.js';
 import { dateOf } from './calendar.js';
 import { GRADES, SPROUT, cross, gradeOf, matePrice, odds, worth } from './pips.js';
@@ -137,6 +138,12 @@ export function sellItem(s, i) {
 export const leftoverBack = (s, c) => round((c.recipe?.price ?? C.priceNow(s)) * (c.gold ? RULES.goldBonus : 1) / 4, 5);
 /** The chocolates that won't keep until morning. */
 export const spare = s => Object.fromEntries(TYPES.map(t => [t, [...s.leftovers[t]].sort((a, b) => !!b.gold - !!a.gold).slice(C.keeps(s))]));
+/** What can still be done with those tonight: 'sell' them to the Captain, 'give' them to a neighbour who'd be glad of one, or nothing yet. */
+export function outlets(s) {
+  const open = id => PLACES.some(p => p.id === id && p.from <= s.day);
+  const glad = g => !s.visited.includes(g.id) && C.friendship(s, g.id) < 5 && (g.place ? open(g.place) : g.from <= s.day);
+  return [open('bazaar') && 'sell', s.day >= visitsFrom && GUESTS.some(glad) && 'give'].filter(Boolean);
+}
 /**
  * What is left over, in piles that hold only one thing: the same type from the same mould, and never a golden one with
  * a plain one. `lost` are those of a pile that won't keep until morning.

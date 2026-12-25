@@ -12,20 +12,32 @@
   transform-origin: 50% 100%; transition: transform var(--pace, .38s) ease-in-out, opacity .25s, filter .3s;
 }
 .stop.far { opacity: 0; pointer-events: none; }
-.stop.behind .plaque { visibility: hidden; }
 .stop .house { filter: drop-shadow(0 5px 3px #331d2770); }
-.stop.shut .house { filter: grayscale(.75) brightness(.8) drop-shadow(0 4px 2px #331d2770); }
-.night .stop:not(.here) { filter: brightness(.52) saturate(.75); }
+.night .stop:not(.here) { filter: brightness(.8) saturate(.95); }
 .night .stop.here .house { filter: drop-shadow(0 0 16px #ffd98199) drop-shadow(0 4px 3px #130e3a); }
-.plaque {
-  position: absolute; left: 50%; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 5px; white-space: nowrap;
-  transform: translate(-50%, 60%) scale(calc(1 / var(--k, 1))); transform-origin: 50% 0;
-  padding: 3px 13px 1px; border: 2px solid #803f24; border-radius: 13px; background: linear-gradient(#fff8de,#ffdfa3); color: #52271e;
-  box-shadow: inset 0 0 0 1px #fff6cb, 0 2px #643024, 0 4px 5px #26162e55; font: 800 14px/1.35 var(--ui);
+/* A shop that isn't open yet stays grey and dark wherever it stands, with a padlock on its door. */
+.stop.shut .house { filter: grayscale(.9) brightness(.74) drop-shadow(0 4px 2px #331d2770); }
+.night .stop.shut .house { filter: grayscale(.9) brightness(.5) drop-shadow(0 4px 2px #130e3a90); }
+.night .stop.shut:not(.here) { filter: brightness(.8); }
+.bolt { position: absolute; left: 50%; bottom: 25%; width: 30%; translate: -50% 30%; transition: translate var(--pace, .38s) ease-in-out; filter: drop-shadow(0 3px 3px #1d0d14b0); }
+.here .bolt { translate: -50% 0; }
+.bolt .icon { display: block; width: 100%; height: auto; }
+.soon {
+  position: absolute; left: 50%; bottom: 11%; translate: -50% 0; padding: 3px 13px 1px; border-radius: 13px; background: #2b1319e0; color: #ffe9b8;
+  font: 800 16px/1.4 var(--ui); white-space: nowrap; opacity: 0; transition: opacity .2s;
 }
-.here .plaque { background: linear-gradient(#de4d55,#a32037); border-color: #ffdf94; color: #fff; font-size: 19px; box-shadow: 0 2px #612134, 0 4px 5px #44152944; }
-.shut .plaque { background: linear-gradient(#efe3d2,#cfbca6); border-color: #7f6656; }
-.plaque .icon { width: 16px; height: 16px; }
+.here .soon { opacity: 1; }
+/* The name keeps its size while the shop grows and shrinks: --k is the shop's size, --less the name's. */
+.plaque {
+  --less: .74; --ink: var(--pace, .38s) ease-in-out;
+  position: absolute; left: 50%; bottom: 0; z-index: 2; white-space: nowrap;
+  transform: translate(-50%, 60%) scale(calc(var(--less) / var(--k, 1))); transform-origin: 50% 0;
+  transition: transform var(--ink), background-color var(--ink), border-color var(--ink), box-shadow var(--ink), color 0s calc(var(--pace, .38s) * .35);   /* the letters change at one go, or they would be lost in the colour behind them */
+  padding: 3px 15px 1px; border: 2.5px solid #803f24; border-radius: 15px; background: linear-gradient(#ffffff73,#fff0 45%,#5c1c1c24) #ffe6b2; color: #52271e;
+  box-shadow: inset 0 0 0 1px #fff6cb, 0 2px #643024, 0 4px 5px #26162e55; font: 800 19px/1.35 var(--ui);
+}
+.here .plaque { --less: 1; background-color: #c4344a; border-color: #ffdf94; color: #fff; box-shadow: inset 0 0 0 1px #fff6cb00, 0 2px #612134, 0 4px 5px #44152944; transition-delay: 0s, 0s, 0s, 0s, calc(var(--pace, .38s) * .6); }
+.shut .plaque { background-color: #cdbba7; border-color: #6f594b; color: #4c382c; box-shadow: inset 0 0 0 1px #fff6cb00, 0 2px #4d3a33, 0 4px 5px #26162e55; }
 .clerk { position: absolute; right: 3%; bottom: -1%; width: 30%; opacity: 0; transition: opacity .2s; }
 .here .clerk { opacity: 1; }
 .clerk .person { width: 100%; height: auto; }
@@ -33,7 +45,7 @@
   content: ''; position: absolute; left: 4%; right: 4%; bottom: -3px; height: 24%; border-radius: 5px; border: 2px solid #5c2b1a;
   background: repeating-linear-gradient(90deg,#c98048 0 9px,#a65f31 9px 11px); box-shadow: inset 0 3px #f0b777, 0 3px 3px #2a121866;
 }
-.stop > .new { right: 2%; top: 6%; }
+.stop > .new { right: 2%; top: 6%; transition: scale var(--pace, .38s) ease-in-out; }
 .stop:not(.here) > .new { scale: calc(1 / var(--k, 1)); }
 .walker { position: absolute; left: calc(50% - var(--house) * .61); bottom: calc(var(--floor) - 14px); z-index: 9; width: calc(var(--house) * .37); pointer-events: none; }
 .chef { display: block; aspect-ratio: 562 / 794; background: url(../village/chef.webp) center / contain no-repeat; }
@@ -52,6 +64,17 @@
 .turn .icon { width: 26px; height: 26px; }
 [data-shape=tall] .turn { top: auto; bottom: calc(var(--floor) + var(--turn) - 23px); }
 .turn.back { left: 10px; } .turn.on { right: 10px; } .turn.back .icon { transform: scaleX(-1); }
+/* the way back to your own shop, and what the keeper says when you stand still for a while */
+.homeward { position: absolute; z-index: 11; right: 10px; top: 64px; animation: pop .25s; }
+.homeward[hidden] { display: none; }
+.tip {
+  position: absolute; z-index: 10; left: calc(50% + var(--house) * .22); bottom: calc(var(--floor) + var(--house) * .37); width: max-content; max-width: 190px; margin: 0; padding: 9px 14px 7px;
+  border: 2px solid #803f24; border-radius: 17px; background: #fffaf0; color: #512333; box-shadow: 0 3px 5px #26162e66; font: 800 16px/1.25 var(--ui); text-align: center; text-wrap: balance;
+  transform: translateX(-50%); transform-origin: 40% 120%; opacity: 0; scale: .7; transition: opacity .2s, scale .25s cubic-bezier(.3,1.6,.6,1); pointer-events: none;
+}
+.tip::after { content: ''; position: absolute; left: 62%; bottom: -9px; width: 14px; height: 14px; border: solid #803f24; border-width: 0 2px 2px 0; background: inherit; transform: rotate(45deg); }
+.hint .tip:not(:empty) { opacity: 1; scale: 1; }
+.hint .stop.here:not(.shut) .plaque, .hint .homeward, .homeward.now { animation: look 1.2s infinite ease-in-out; }
 
 /* ---- the bar at the bottom ---- */
 .arc { position: absolute; z-index: 10; left: 0; right: 0; bottom: 0; height: var(--hill); color: #fff6da; pointer-events: none; }
@@ -212,7 +235,7 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 .picker .word { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; } .picker .word > span { width: 62px; } .picker .word > span > svg { width: 100%; height: auto; }
 .faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; } .faces button { width: 104px; display: grid; justify-items: center; gap: 2px; color: #fff6da; }
 .faces .person { width: 84px; height: 84px; padding: 3px 4px 0; border-radius: 50%; border: 3px solid #7a3a20; background: radial-gradient(circle at 50% 30%,#fffbe6,#ffd58c); box-shadow: inset 0 0 0 3px #fff3c9, 0 3px 4px #25090f88; } .faces .on .person { background: radial-gradient(circle at 50% 30%,#f0fff4,#8fdcc8); }
-.faces :is(.shut,.seen) .person { filter: grayscale(1) brightness(.62); } .faces small { font: 800 14px/1.1 var(--ui); text-shadow: 0 1px 2px #000; }
+.faces :is(.shut,.seen) .person { filter: grayscale(1) brightness(.62); } .faces .shut > :is(.person,.icon) { grid-area: 1 / 1; } .faces .shut .icon { z-index: 1; place-self: end center; translate: 28px 2px; width: 30px; height: 30px; filter: drop-shadow(0 2px 2px #1d0d14b0); } .faces small { font: 800 14px/1.1 var(--ui); text-shadow: 0 1px 2px #000; }
 [data-shape=tall] .faces button { width: 100px; } [data-shape=tall] .faces { gap: 12px 8px; }
 
 /* investing */
@@ -229,7 +252,7 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 #stage .veil:has(> .note) { place-items: center; padding: 14px; background: #1f0d1580; }
 #stage .note > * { margin: 0; } .note p, .note label { font: 700 19px/1.3 var(--ui); text-wrap: balance; }
 .stamped { width: 96px; height: 96px; margin: -72px 0 -6px !important; border-radius: 50%; overflow: hidden; border: 3px solid #7a3a20; background: radial-gradient(circle at 50% 30%,#fffbe6,#ffd58c); box-shadow: inset 0 0 0 3px #fff3c9, 0 3px 4px #25090f88; } .stamped > * { width: 90px; height: 90px; } .stamped .person { padding: 3px 5px 0; }
-.note .prizepic > * { width: 84px; height: 84px; } .note .pair { flex-wrap: nowrap; } #stage .note .pair .btn { min-width: 98px; min-height: 48px; } .note .pair:has(:nth-child(3)) { flex-wrap: wrap; }
+.note .prizepic > * { width: 84px; height: 84px; } .note .pair { flex-wrap: nowrap; } #stage .note .pair .btn { min-width: 98px; min-height: 48px; white-space: nowrap; } .note .pair:has(:nth-child(3)) { flex-wrap: wrap; }
 .note input { width: 240px; max-width: 100%; height: 50px; padding: 3px 14px 0; border: 2px solid #c88e51; border-radius: 14px; background: #fff; color: #512016; text-align: center; font: 700 24px var(--sign); -webkit-user-select: text; user-select: text; }
 .flash { position: absolute; inset: var(--bleed); z-index: 40; background: radial-gradient(circle,#fff 40%,#fff6d0); animation: flash .5s ease-in; } @keyframes flash { from { opacity: 0; } }
 
@@ -262,7 +285,9 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 #stage[data-short] .front .second .btn:has(small) { flex-direction: column; justify-content: center; gap: 3px; line-height: 1; padding-block: 1px 5px; } #stage[data-short] .front .second small { font-size: 14px; }
 .best { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } .best div { padding: 8px 12px 6px; border-radius: 13px; background: #fffdf1; box-shadow: inset 0 0 0 1px #e8c28f; } .best dt { display: flex; align-items: center; gap: 6px; font: 700 14px/1.2 var(--ui); color: #8a5a3e; } .best dt > svg { flex: none; width: 24px; height: 24px; margin: -3px 0 -1px -3px; } .best dd { margin: 0; font: 800 19px/1.25 var(--ui); color: #6b2a1a; } .best dd small { display: block; font: 600 13px/1.1 var(--ui); min-height: 14px; }
 .month { border-radius: 15px; background: #fffaf0; box-shadow: inset 0 0 0 1px #e8c28f; } .month summary { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 9px 38px 7px 14px; cursor: pointer; list-style: none; } .month summary::-webkit-details-marker { display: none; } .month summary::after { content: ''; position: absolute; right: 16px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border: solid #763519; border-width: 0 3px 3px 0; transform: rotate(45deg); } .month[open] summary::after { margin-top: -3px; transform: rotate(-135deg); } .month summary > span { display: flex; align-items: center; gap: 4px; font-weight: 800; } .month summary .icon { width: 19px; height: 19px; } .month summary small { grid-column: 1 / 3; } .month .days { padding: 0 8px 9px; } .month .days li { grid-template-columns: 74px 1fr 60px 34px; }
-@media (prefers-reduced-motion: reduce) { .stop { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .stop, .plaque, .bolt, .stop > .new { transition: none; } }
+/* On an iPhone, shops have gone missing as soon as a slide was over, when they lost the layer they slid on. There they keep it. */
+@supports (-webkit-touch-callout: none) { .stop, .plaque, .stop > .new { will-change: transform; } .clerk, .soon { will-change: opacity; } }
 
 /* ---- five stars behind every door ---- */
 #stage .bloom .crowd.wide { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; bottom: 88px; } #stage .bloom .crowd.wide span { flex: 0 1 106px; max-width: 12%; margin: 0; }

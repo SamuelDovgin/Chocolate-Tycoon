@@ -55,11 +55,12 @@ export async function visit(s, save, p, news) {
   }
 }
 
-/** What the night does to the shop, in a line. */
+/** What the night does to the shop, in a line. Chocolates that won't keep are only mentioned while something can be done with them. */
 function night(s) {
-  const next = C.overnight(s), kept = TYPES.reduce((n, t) => n + next.shelf[t].length, 0), all = TYPES.reduce((n, t) => n + s.leftovers[t].length, 0), lost = Math.floor(s.stock.cream - next.cream);
+  const next = C.overnight(s), gone = Object.values(D.spare(s)).flat().length, lost = Math.floor(s.stock.cream - next.cream);
+  const ways = gone ? D.outlets(s).map(way => ({ sell: `sell ${gone === 1 ? 'it' : 'them'} at the Flea market`, give: gone === 1 ? 'give it to a neighbour' : 'give them to the neighbours' })[way]) : [];
   return [
-    all ? `${kept} of your ${all} leftover chocolate${all === 1 ? '' : 's'} will keep until tomorrow.${all > kept ? ' The rest are thrown away.' : ''}` : '',
+    ways.length ? `${gone} chocolate${gone === 1 ? '' : 's'} won’t keep until tomorrow. You can still ${ways.join(' or ')}.` : '',
     lost > 0 && !C.freeStock(s) ? `${lost} cream will spoil.` : '', s.hearts < 3 ? `You’ll start with ${next.hearts} of 3 hearts.` : '', C.rentDue(s) ? 'The rent for this month is due tonight.' : '',
   ].filter(Boolean).join(' ') || 'Everything is put away.';
 }
