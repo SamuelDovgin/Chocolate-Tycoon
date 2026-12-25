@@ -1,6 +1,6 @@
 # Praline Lane asset map
 
-Use this guide to find a picture on screen, identify its source and reuse it in the **endless game** or in the **30-day Classic**. It covers the shipped artwork in [dist](dist/): **122 named frames on eleven sheets**, four backgrounds, the chef, the filling bottle and the app icons. The last sections cover what is drawn in code, fonts and sound. [ART.md](ART.md) records the original illustration prompts.
+Use this guide to find a picture on screen, identify its source and reuse it in the **endless game** or in the **30-day Classic**. It covers the shipped artwork in [dist](dist/), including **144 named frames on eleven sheets**, four backgrounds, the chef, the filling bottle and the app icons. The last sections cover what is drawn in code, fonts and sound. [ART.md](ART.md) records the original illustration prompts.
 
 [Screen index](#screen-index) · [Bottle](#filling-bottle) · [Scenery](#scenery) · [Buildings](#buildings) · [People](#people) · [The chef](#the-chef) · [Pips](#pips) · [Ingredients](#ingredients) · [Chocolates](#chocolates) · [Equipment](#equipment) · [Rewards](#rewards-and-supplies) · [Controls](#controls) · [Actions](#actions) · [Drawn in code](#drawn-in-code) · [App icons](#app-icons) · [Fonts and audio](#fonts-and-audio) · [Editing](#editing-and-checking)
 
@@ -64,7 +64,7 @@ Classic:
 
 | Preview | File and native size | Composition and use |
 | --- | --- | --- |
-| <img src="dist/village/boutique.webp" width="175" alt="Patisserie with chef and pip"> | [boutique.webp](dist/village/boutique.webp) · 1672 × 941 | Chocolate roof, cherry, chef and pip. Title background, and shaded backdrop for the Gazette, results, records and rent. Portrait mode favours the shop on the right. |
+| <img src="dist/village/boutique.webp" width="175" alt="Patisserie with chef and two pips"> | [boutique.webp](dist/village/boutique.webp) · 1672 × 941 | Chocolate roof, cherry, chef and two pips, one with a chocolate star on its head. Title background, and shaded backdrop for the Gazette, results, records and rent. Portrait mode favours the shop on the right. |
 | <img src="dist/village/lane.webp" width="175" alt="Cobblestone shopping street"> | [lane.webp](dist/village/lane.webp) · 1536 × 1024 | Street seen over the counter. Leave the foreground clear for customers. Also appears behind newspaper illustrations and the bloom finale. |
 | <img src="dist/village/daybreak.webp" width="130" alt="Sunny town landscape"> | [daybreak.webp](dist/village/daybreak.webp) · 1254 × 1254 | The meadow by day, behind Classic’s town map and the endless game’s lane, and Classic’s deed celebration. Buildings, neighbours and labels are positioned separately. |
 | <img src="dist/village/moonlight.webp" width="130" alt="Moonlit town landscape"> | [moonlight.webp](dist/village/moonlight.webp) · 1254 × 1254 | The same meadow at night. Keep the open areas aligned with the daytime picture when repainting. |
@@ -112,7 +112,7 @@ Change the order of the eight `shops` in [scenes.js](dist/scenes.js) only if the
 | 3,1 | `brine` | 13 / 13 | Captain Brine, walrus in a naval cap. Keeps the Quay or the Flea market, and prefers dark. |
 | 3,2 | `sel` | 15 / 15 | Monsieur Sel, black cat in a top hat. Critic whose daily preference is in the Gazette or on the day card. |
 | 3,3 | `praline` | Guide | Madame Praline, bespectacled turtle in a red shawl. Tutorial, advice, deed and rent. She keeps your shop in the endless game. |
-| 3,4 | Unmapped | — | Smiling yellow pip with a sprout. Available as a static illustration if given a crop. Live pips use the next sheet. |
+| 3,4 | `sprout` | — | An early pip portrait that nothing shows any more, available through `person('sprout')`. Use `pip('honey')` for the current character. |
 
 The day column records guest eligibility in `GUESTS`. A keeper may appear in dialogue on a different day. `WALKS` in [town.js](dist/town.js) positions Blanche and Sel independently of the buildings on Classic’s map.
 
@@ -124,20 +124,48 @@ The day column records guest eligibility in `GUESTS`. A keeper may appear in dia
 
 ## Pips
 
-<img src="dist/village/pips.webp" width="375" alt="Six sprouted pip bodies without facial features">
+<img src="dist/village/pips.webp" width="700" alt="A yellow pip in 27 poses: waiting, opening its mouth, chewing, wobbling, hopping, begging and cheering">
 
-[**pips.webp**](dist/village/pips.webp) · 1536 × 1024 · 3 × 2. Use `pip(hue)` for a live helper on the bench or an idle portrait in the nursery, team picker, newspaper or menu pages. [art.js](dist/art.js) crops 480 × 498 frames starting at (45, 14). It draws the faces, blush and glow separately.
+[**pips.webp**](dist/village/pips.webp) · 2940 × 1356 · 7 × 4 · **420 × 339 pixels per pose**, transparent. The last cell is empty. [tools/pips.py](tools/pips.py) cuts it from the two pose sheets [pips-plain.webp](docs/pips-plain.webp) and [pips-chocolate.webp](docs/pips-chocolate.webp), three pixels to one. `POSES` in [pips.js](dist/village/pips.js) names the poses in the order of the sheet. Every pose stands on the same spot of its cell.
 
-| Cell | Hue | Description and use |
-| --- | --- | --- |
-| 1,1 | `terracotta` | Coral body. Bean’s starting colour. |
-| 1,2 | `honey` | Golden yellow. Nutmeg’s starting colour, the tracing guide and the fallback hue. |
-| 1,3 | `plum` | Lilac body. Clove’s starting colour. |
-| 2,1 | `rose` | Pink body for additional pips. |
-| 2,2 | `sky` | Blue body for additional pips. |
-| 2,3 | `moss` | Green body for additional pips. |
+| Row | Poses |
+| --- | --- |
+| 1 | `idle`, `smile`, `ooh`, `open`, `wide`, `stuffed`, `chew` |
+| 2 | `drip`, `squash`, `settle`, `stretch`, `hop`, `flat`, `dizzy` |
+| 3 | `weary`, `beg`, `shout`, `lick`, `pop`, `catch`, `cheer` |
+| 4 | `hooray`, `yum`, `proud`, `content`, `drowsy`, `offer` |
 
-Colour is independent of speed and care. [career.js](dist/career.js) assigns hues to the team and new pips. Set a wrapper class of `idle`, `hungry`, `chew`, `cook`, `rest` or `full` so the matching expression appears. `full` signals a blocked tray. [shop.js](dist/shop.js) maps the simulation’s swallow state to `chew`. Keep faces off the background sheet when repainting bodies.
+From `pop` on the head has no tuft, because a chocolate sits there.
+
+| Saved hue key | Colour and use |
+| --- | --- |
+| `honey` | The yellow of the pose sheets, untouched. Nutmeg, pips from golden seeds, tracing guide, help, bedtime and fallback colour. |
+| `terracotta` | Apricot. Bean’s starting colour. |
+| `plum` | Cream. Clove’s starting colour. |
+| `rose` / `sky` / `moss` | Pink, lemon and caramel. Additional pips. |
+
+The other five are gentle tints of the same painting, which leave the eyes, the ink and the red of the mouth alone. `pipDefs` holds them as SVG filters, and [begin.js](dist/begin.js) inserts them once. [career.js](dist/career.js) saves and inherits the hue keys, so keep these stable. Neither appearance nor animation changes a pip’s scores.
+
+Use `pip(hue)` for a pip on its own, which blinks now and then, or `pip(hue, 'a class', 'smile')` for another pose. The endless game’s [board.js](dist/copper/board.js) wraps it for the team and the nursery.
+
+### A pip at work
+
+In the shop a `LivePip` sits in each seat. Every frame [shop.js](dist/shop.js) asks `look()` what a pip looks like at that moment, from its state and `progress` in [engine.js](dist/engine.js). It follows the clock of the day, so it waits when the game pauses. `look()` draws nothing itself: change the timing there.
+
+| State | What it shows |
+| --- | --- |
+| `idle`, `hungry`, `full` | Waits and blinks. Begs, licks its lips and jumps once there are three blocks. Looks worn out while its tray is full. |
+| `swallow` | The mouth opens wide and a striped pipe comes down to it: 400 ms in Classic, 450 ms in the endless game. |
+| `cook` | Three gulps of the mix, one for each block, until it runs over the lip. Then a drip, and a chewing mouth full of it. |
+| `rest` | It squashes, stretches and hops. Halfway through, the chocolate pops out of its head, and the pip carries it about, proud as anything, until it flies to the tray. |
+
+Everything that depends on the batch is drawn over the painting, on layers of its own:
+
+- **The mix** has exactly the colour of the kettle at the moment of feeding, golden mixes included. `shades()` makes its shadow and gleam from that one colour, and `pour()` draws the stream, the pool and the drips.
+- **The chocolate** is the one that will lie in the tray: the mould of that pip, white, milk, dark or golden, with its filling, syrup, topping or drawing. It takes off from the head, as large as it was there. If one helping makes two, the second starts beside the first.
+- **Marks** for chewing and popping, and the sparkles around a golden batch, are in `MARKS`.
+
+With reduced motion each part of the work is one still picture (`STILL`). The layers have `will-change` in [style.css](dist/style.css), or Safari repaints the whole pip for every hop. A change to the artwork should leave the seat button, its accessible label and its progress bar intact.
 
 ## Ingredients
 
@@ -288,7 +316,7 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 | 2,2 | `key` | Something new can be opened or bought. |
 | 2,3 | `basket` | Stocking up, and Ingredients in the menu ring. |
 | 2,4 | `flower` | The lane in bloom. |
-| 3,1 | `sleep` | Sleeping pip: bedtime, and Pips in the menu ring. |
+| 3,1 | `sleep` | An early sleeping pip. `icon('sleep')` shows the yellow pip with its eyes shut instead, for bedtime and the team menu. |
 | 3,2 | `trophy` | Level, records and the deed. |
 | 3,3 / 3,4 | `medal` / `rosette` | Frames for a rank letter. |
 | 4,1 / 4,2 / 4,4 | `mirror` / `trash` / `palette` | Drawing tools. The last two are Classic’s. |
@@ -298,7 +326,8 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 
 | What | Where |
 | --- | --- |
-| Pip faces, reactions, crumbs and sparkles | [art.js](dist/art.js) · `pip()`, `person()`, `CRUMBS` |
+| The mix a pip drinks, the pipe, its mouthful and the marks around it | [pips.js](dist/village/pips.js) · `LivePip`, `MARKS` |
+| Moods of the customers, crumbs and sparkles | [art.js](dist/art.js) · `person()`, `CRUMBS`, `choc()` |
 | The five mixers: nine wells, each kind in its own metal, with the painted blocks in them | `.mixer` in [lane.css](dist/copper/lane.css), `mixerPic()` in [pages.js](dist/copper/pages.js) |
 | Tickets, tiles, meters, the red and teal arcs, plaques | [lane.css](dist/copper/lane.css) |
 | Drawing paper, dots, poured syrup and toppings | [sketch.js](dist/copper/sketch.js), [desk.css](dist/copper/desk.css) |
@@ -307,9 +336,9 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 
 ## App icons
 
-<img src="dist/village/emblem-180.png" width="90" alt="Golden pip hugging a chocolate heart">
+<img src="dist/village/emblem-180.png" width="90" alt="Yellow pip with a chocolate star on its head">
 
-[emblem-48.png](dist/village/emblem-48.png) is the browser tab icon, [emblem-180.png](dist/village/emblem-180.png) the Home Screen icon on Apple devices, and [emblem-512.png](dist/village/emblem-512.png) the one an installed app uses. Both web manifests list the two larger ones.
+[tools/icon.py](tools/icon.py) cuts all four from [icon.webp](docs/icon.webp). [emblem-48.png](dist/village/emblem-48.png) is the browser tab icon, [emblem-180.png](dist/village/emblem-180.png) the Home Screen icon on Apple devices, and [emblem-512.png](dist/village/emblem-512.png) the one an installed app uses. [emblem-mask.png](dist/village/emblem-mask.png) has a wider edge for Android, which trims icons to a circle. Both web manifests list the three larger ones.
 
 ## Fonts and audio
 
@@ -317,8 +346,8 @@ Baloo 2 is the lettering of the interface, Oleo Script that of titles and names.
 
 ## Editing and checking
 
-1. Keep the size and layout of a sheet, or change its bounds in [sprites.js](dist/village/sprites.js) as well.
+1. Check [sprites.js](dist/village/sprites.js) for item and mould crops, [pips.js](dist/village/pips.js) for pips, [art.js](dist/art.js) for portraits, and [scenes.js](dist/scenes.js) for buildings. A new sheet also needs a preload entry in the relevant game’s `begin()` call.
 2. Leave a gap around every drawing, so that its neighbours don’t show at the edge.
-3. After changing a mould, run `python3 tools/masks.py`.
-4. Run `node --test tests/sprites.test.mjs`. It checks that every frame, file and icon the game names exists.
+3. After changing a mould, run `python3 tools/masks.py`. After changing the pose sheets or the icon in [docs](docs/), run `python3 tools/pips.py` or `python3 tools/icon.py`.
+4. Run `node --test tests/sprites*.test.mjs` for pictures and `node --test tests/*.test.mjs` for both games.
 5. Look at both games, with the phone upright and sideways.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ShopDay, Tank, RULES, typeOf, isGolden, dayLength, random } from '../dist/engine.js';
+import { ShopDay, Tank, RULES, typeOf, isGolden, dayLength, random, stepTime } from '../dist/engine.js';
 
 const fill = (tank, recipe) => { for (const [kind, n] of Object.entries(recipe)) for (let i = 0; i < n; i++) tank.add(kind); return tank; };
 const day = (cfg = {}) => new ShopDay({ seed: 7, customers: 12, ...cfg });
@@ -26,7 +26,7 @@ test('golden mixes come in sevens', () => {
 
 test('scooping keeps the mix, and the kettle holds 20', () => {
   const t = fill(new Tank(), { cocoa: 4, cream: 3 });
-  assert.deepEqual(t.scoop(), { type: 'milk', gold: true });
+  assert.deepEqual(t.scoop(), { type: 'milk', gold: true, share: 4 / 7 });                     // the exact mix, for its colour
   assert.ok(t.golden); assert.equal(t.n, 4);
   assert.ok(t.scoop().gold); assert.equal(t.scoop(), null);
   const full = fill(new Tank(), { cream: 25 });
@@ -60,6 +60,21 @@ test('one chocolate takes three blocks and 8.4 seconds', () => {
   assert.ok(d.feed(0)); assert.equal(d.tank.n, 0); assert.equal(d.refusal(0), 'busy');
   d.step(8.3); assert.equal(d.shelf.white.length, 0);
   d.step(0.2); assert.equal(d.shelf.white.length, 1); assert.equal(d.pips[0].state, 'idle');
+});
+
+test('a pip keeps the mix it was fed, and each chocolate knows its place in the tray', () => {
+  const d = day({ customers: 0, length: 60, shelfSize: 3, pips: [{ speed: 2, twin: 1 }] });    // twin: 1 always makes two
+  fill(d.tank, { cream: 4, cocoa: 2 });
+  d.feed(0);
+  assert.equal(d.pips[0].share, 2 / 6);
+  fill(d.tank, { cocoa: 9 });                                                       // what goes into the kettle later is not in the pip
+  assert.equal(d.pips[0].share, 2 / 6);
+  const busy = ['swallow', 'cook', 'rest'].reduce((sum, step) => sum + stepTime(step, 2), 0), drops = () => { d.drain(); d.step(busy + 0.01); return d.drain().filter(e => e.type === 'drop'); };
+  assert.deepEqual(drops().map(e => [e.kind, e.n, e.place, e.lost]), [['white', 1, 0, false], ['white', 2, 1, false]]);
+  d.tank.n = 6; d.tank.share = 0;
+  d.feed(0);
+  assert.deepEqual(drops().map(e => [e.n, e.place, e.lost]), [[1, 2, false], [2, 2, true]], 'no room for the second');
+  assert.ok(stepTime('cook', 8) < stepTime('cook', 2) && stepTime('swallow', 8) === stepTime('swallow', 2));
 });
 
 test('a pip refuses an empty kettle and a full tray, and late chocolates are lost', () => {

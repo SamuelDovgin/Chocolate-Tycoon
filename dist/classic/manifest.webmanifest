@@ -10,6 +10,7 @@
   "theme_color": "#5a1230",
   "icons": [
     { "src": "../village/emblem-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "../village/emblem-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "../village/emblem-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "../village/emblem-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

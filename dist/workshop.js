@@ -18,7 +18,7 @@ export function lesson(id) {
 <div class="meter thin sand"><i></i></div>
 <svg class="mould" viewBox="-2 -2 44 44" aria-hidden="true"><rect x="-1" y="-1" width="42" height="42" rx="6" fill="#c5ced6"/><rect x="0" y="0" width="40" height="40" rx="5" fill="#dfe6ea"/>
 <path d="${shape}" fill="#b9c4cd"/><path d="${lines}" fill="none" stroke="#9eabb6" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/><path class="groove" d="${shape}" fill="none" stroke="#8b99a5" stroke-width="4.200" stroke-linejoin="round"/><path class="piped" d="${shape}" fill="none" stroke="${TONES.milk[1]}" stroke-width="3.400" stroke-linejoin="round" stroke-linecap="round"/><path class="piped top" d="${shape}" fill="none" stroke="${TONES.milk[0]}" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"/>
-<path class="way" fill="none" stroke="#fffaf0" stroke-width="1.100" stroke-linecap="round" stroke-linejoin="round"/><g class="carrier"><circle r="6.500" fill="#fffaf0" opacity=".55"/><g class="pip idle" transform="translate(-5 -5.600) scale(.1)">${inner(pip('honey'))}</g></g></svg>
+<path class="way" fill="none" stroke="#fffaf0" stroke-width="1.100" stroke-linecap="round" stroke-linejoin="round"/><g class="carrier"><circle r="6.500" fill="#fffaf0" opacity=".55"/><g class="pip idle" transform="translate(0 4.2) scale(.09)">${inner(pip('honey'))}</g></g></svg>
 <div class="spills" aria-hidden="true"><i></i><i></i><i></i></div><button class="btn plain small">${icon('back')}Stop here</button></section></div>`);
     const $ = q => node.querySelector(q), svg = $('.mould'), path = $('.groove'), piped = [...node.querySelectorAll('.piped')], carrier = $('.carrier');
     stage.append(node);

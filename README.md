@@ -8,7 +8,7 @@ Tap cream, caramel and cocoa blocks to fill the kettle. The mix decides whether 
 
 ## An original game
 
-Praline Lane has its own characters, artwork, story and music. Its rhythm of mixing, feeding and serving, and the way its menus are laid out, follow the phone shop games of around 2011, above all Com2uS's *Chocolate Tycoon*. This independent project has no affiliation with Com2uS, and no picture, text, sound or code was taken from that game.
+Praline Lane has its own people, places, story and music. Its rhythm of mixing, feeding and serving, and the way its menus are laid out, follow the phone shop games of around 2011, above all Com2uS's *Chocolate Tycoon*. This independent project has no affiliation with Com2uS, and no picture, text, sound or code was taken from that game.
 
 ## Two ways to play
 
@@ -108,7 +108,7 @@ The scenery runs to every edge of the screen, behind the camera and into the rou
 
 On an iPhone the game gets the whole screen from the Home Screen: open the site in Safari, tap Share, then Add to Home Screen. Do that before you start a shop, because the Home Screen game and Safari keep separate saves.
 
-A Home Screen game keeps the version it was opened with. To get an update, swipe the game away in the app switcher and open it again.
+A Home Screen game keeps the version it was opened with. To get an update, swipe the game away in the app switcher and open it again. Its icon stays the one it was added with.
 
 ## Running it
 
@@ -152,7 +152,8 @@ Both games:
 | `dist/data.js` | Guests, places, prices, fittings, quests and headlines. |
 | `dist/shop.js`, `dist/tutorial.js` | The shop while it is open, and the first lesson. |
 | `dist/stage.js`, `dist/store.js` | The box that fits the game to any screen, and the saves. |
-| `dist/art.js`, `dist/scenes.js`, `dist/village/` | Illustrated sprites, animated expressions, sweets and scenes. |
+| `dist/art.js`, `dist/scenes.js`, `dist/village/` | Illustrated sprites, sweets and scenes. |
+| `dist/village/pips.js` | The pips: how they move, the mix they drink and the chocolate on their heads. |
 | `dist/village/short.css` | A phone on its side, for every screen. Both pages load it last. |
 | `dist/begin.js` | What both pages do before the first screen. |
 | `dist/audio.js` | Every sound and tune, made in code with Web Audio. |

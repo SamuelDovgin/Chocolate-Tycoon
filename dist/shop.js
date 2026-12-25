@@ -2,11 +2,11 @@ import { copper } from './edition.js';
 
 // The shop screen: shows a ShopDay, turns taps and keys into its actions, and plays what happens.
 
-import { ShopDay, TYPES, KINDS, RULES } from './engine.js';
+import { ShopDay, TYPES, KINDS, RULES, stepTime } from './engine.js';
 import { ITEMS, TYPE_NAME, FILLINGS, INGREDIENTS } from './data.js';
 import * as C from './career.js';
 import { dateOf, stamp } from './copper/calendar.js';
-import { person, pip, block, choc, icon, TONES, CRUMBS } from './art.js';
+import { person, look, LivePip, block, choc, icon, CRUMBS } from './art.js';
 import { h, show, view, stage, box, whenFit, toast, num, calm } from './stage.js';
 import { sound, music } from './audio.js';
 import { teach } from './tutorial.js';
@@ -23,6 +23,8 @@ function liquid(share) {
   const i = Math.max(1, stops.findIndex(s => s[0] >= share)), [a, b] = [stops[i - 1], stops[i]], k = (share - a[0]) / (b[0] - a[0]);
   return `rgb(${[1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k)).join(' ')})`;
 }
+/** What is in a kettle, or in a pip that was fed from it. */
+const mixture = ({ golden, gold = golden, share }) => gold ? '#ffc62e' : liquid(share);
 
 // Everything inside the glass uses the painted bottle's 887 × 1774 coordinates.
 // The cap and base stay dry. Keep a separate clip for each kettle in twin mode.
@@ -66,7 +68,7 @@ const layout = (goal, keys, day) => `<section class="screen shop${keys ? ' keys'
 <div class="case">${TYPES.map((t, i) => `<button class="tray ${t}" data-type="${t}" aria-label="${TYPE_NAME[t]} chocolates"><span class="plate"></span><b class="name">${TYPE_NAME[t]}</b>${cap('JKL'[i])}</button>`).join('')}</div>
 <div class="machine">${copper ? '<div class="beacon" aria-hidden="true"><i></i></div><div class="pipe"></div>' : ''}<div class="grid">${Array.from({ length: 9 }, (_, i) => `<button class="cell" data-i="${i}" aria-label="Mould ${i + 1}"><span class="star">${icon('star')}</span>${KINDS.map(k => `<span class="b ${k}">${block(k)}</span>`).join('')}${cap('QWEASDZXC'[i])}</button>`).join('')}</div>
 <div class="side"><div class="tanks"></div><div class="dial" role="img" aria-label="Mix"><i class="white"></i><i class="milk"></i><i class="dark"></i>${Object.values(RULES.golden).map(share => `<em style="left:${share * 100}%"></em>`).join('')}<b></b></div><div class="items"></div></div></div>
-<div class="bench">${[0, 1, 2].map(i => `<button class="seat" data-i="${i}"><span class="say"></span><span class="body"></span><i class="prog"><b></b></i>${cap(i + 1)}</button>`).join('')}</div>
+<div class="bench">${[0, 1, 2].map(i => `<button class="seat" data-i="${i}"><span class="say"></span><span class="body"></span><span class="spout"></span><i class="prog"><b></b></i>${cap(i + 1)}</button>`).join('')}</div>
 <div class="fx" aria-hidden="true"></div></section>`;
 
 /** Plays one day. Resolves with the finished ShopDay, or null if the player leaves. */
@@ -113,11 +115,14 @@ class ShopView {
     this.practice = day.cfg.length > 1e6;
     this.e.fx.innerHTML = '';
     this.shown = { sales: day.sales, slots: [], seats: [], tank: '' };
+    // The lesson hands its pips on to the first day just as they are, often with their mouths full.
+    this.batch = day.pips.map(p => p.state === 'idle' ? {} : this.fed(p));
+    this.still = calm();
     this.e.tanks.innerHTML = day.tanks.map((_, i) => `<div class="tank" data-i="${i}" ${day.tanks.length > 1 ? 'role="button" tabindex="0"' : 'role="img"'}>${jar(i)}<span class="label"></span><span class="count"></span></div>`).join('')
       + (day.cfg.drain ? `<button class="round drain" aria-label="Empty the kettle">${icon('drain')}${cap('R')}</button>` : '');
     this.e.tanks.classList.toggle('two', day.tanks.length > 1);
     this.e.cells.forEach(c => { c.className = 'cell'; });
-    this.e.seats.forEach((seat, i) => { seat.querySelector('.body').innerHTML = pip(this.team[i]?.hue ?? 'honey'); });
+    this.pips = this.e.seats.map((seat, i) => new LivePip(seat, this.team[i]?.hue ?? 'honey'));
     for (const [i, seat] of this.e.seats.entries()) {
       seat.querySelector('.mould-badge')?.remove();
       if (copper && new Set(this.s.trio).size > 1) seat.append(h(`<span class="mould-badge">${this.choc('milk', day.pips[i])}</span>`));
@@ -295,15 +300,25 @@ class ShopView {
       if (this.shown.seats[i] !== mood || all) {
         this.shown.seats[i] = mood;
         seat.className = `seat ${mood}`;
-        seat.style.setProperty('--fill', TONES[p.gold ? 'gold' : p.type]?.[0] ?? '#b56f3e');
         const text = { hungry: 'Feed me!', idle: 'Needs 3', full: 'Tray full', chew: '', cook: '', rest: '' }[mood];
         seat.querySelector('.say').textContent = text;
         seat.setAttribute('aria-label', `${this.team[i]?.name ?? 'Pip'}: ${text || { chew: 'eating', cook: 'cooking', rest: 'nearly done' }[mood]}`);
       }
+      this.act(i);
       if (p.state !== 'idle') seat.querySelector('.prog b').style.transform = `scaleX(${(p.state === 'swallow' ? 0 : p.state === 'cook' ? 0.05 + 0.35 * p.progress : 0.4 + 0.6 * p.progress)})`;
     }
     if (d.hat > 0 !== !!this.shown.hat) { this.shown.hat = d.hat > 0; this.root.classList.toggle('party', d.hat > 0); }
   }
+
+  /** Moves pip i along in what it is doing. */
+  act(i) {
+    const p = this.d.pips[i], t = this.d.t + i * 1.3, still = this.still;
+    this.pips[i].show(p.state === 'idle' ? look(this.shown.seats[i], { t, still }) : look(p.state, { k: p.progress, seconds: stepTime(p.state, p.speed), t, still }), this.batch[i]);
+  }
+  /** What pip p was fed: a mix in the colour of the kettle, which becomes the chocolate on its head. */
+  fed(p) { return { colour: mixture(p), gold: p.gold, treat: this.choc(p.type, this.made(p)) }; }
+  /** The chocolate that pip p is making, as it will lie in the tray. */
+  made(p) { return { gold: p.gold, add: p.add, bare: p.bare, ...(p.recipe && { recipe: p.recipe, filling: p.color }) }; }
 
   // ---- drawing the parts -------------------------------------------------------------------
 
@@ -328,7 +343,7 @@ class ShopView {
     for (const [i, t] of d.tanks.entries()) {
       const el = this.e.tanks.children[i], liq = el.querySelector('.liquid');
       liq.style.transform = `translateY(${t.n ? 1680 - 1340 * t.n / t.size : 1730}px)`;
-      liq.style.color = t.golden ? '#ffc62e' : liquid(t.share);
+      liq.style.color = mixture(t);
       el.className = `tank ${i === d.active ? 'active' : ''} ${t.golden ? 'golden' : ''} ${t.type ?? 'none'} ${t.full ? 'full' : ''}`;
       const label = t.golden ? 'Golden' : t.type ? TYPE_NAME[t.type] : 'Empty';
       el.querySelector('.label').textContent = label;
@@ -350,10 +365,11 @@ class ShopView {
     this.shown.type = type;
   }
 
-  drawTray(type, hidden = -1) {
+  /** Chocolates from `coming` on are still on their way there. */
+  drawTray(type, coming = Infinity) {
     this.e.trays[type].querySelector('.plate').innerHTML = this.d.shelf[type].map((c, i) => {
       const [x, y] = this.spot(i);
-      return `<i class="c${i === hidden ? ' coming' : ''}${c.gold ? ' gold' : ''}" style="left:${x * 100}%;top:${y * 100}%">${this.choc(type, c)}</i>`;
+      return `<i class="c${i >= coming ? ' coming' : ''}${c.gold ? ' gold' : ''}" style="left:${x * 100}%;top:${y * 100}%">${this.choc(type, c)}</i>`;
     }).join('');
     this.e.trays[type].classList.toggle('packed', this.d.shelf[type].length >= this.d.cfg.shelfSize);
     this.e.trays[type].classList.toggle('many', this.d.cfg.shelfSize > 6);
@@ -451,10 +467,8 @@ class ShopView {
       }
     },
     tankfull: () => { this.shake(this.e.tanks); sound('full'); this.hint('tankfull', 'The kettle is full. Feed a pip to make room.'); },
-    feed: ({ pip: i, kind, gold }) => {
-      const a = box(this.e.tanks.children[this.d.active]), b = box(this.e.seats[i]);
-      const drop = `<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="${TONES[gold ? 'gold' : kind][0]}"/></svg>`;
-      for (let k = 0; k < 3; k++) setTimeout(() => this.fly(drop, { x: a.cx, y: a.y + a.h * 0.8 }, { x: b.cx, y: b.y + b.h * 0.6 }, { ms: 240, size: 18, arc: 26 }), k * 70);
+    feed: ({ pip: i }) => {
+      this.batch[i] = this.fed(this.d.pips[i]);
       sound('feed');
       this.drawTank();
     },
@@ -465,18 +479,20 @@ class ShopView {
       if (why === 'full') this.hint('full', `The ${TYPE_NAME[this.d.tank.type]} tray is full. Sell some, or mix another type.`);
       if (why === 'empty') this.hint('empty', 'A pip needs three blocks in the kettle.');
     },
-    drop: ({ pip: i, kind, gold, lost }) => {
-      const a = box(this.e.seats[i]), k = this.d.shelf[kind].length - 1, from = { x: a.cx, y: a.y + a.h * 0.55 };
+    drop: ({ pip: i, kind, gold, lost, n, place }) => {
+      // It leaves from the pip's head, as large as it was there. If one helping made two, the second starts beside the first.
+      const tray = this.e.trays[kind], { size, ...from } = this.pips[i].held(box(this.pips[i].body));
+      from.x += (n - 1) * size * 0.6;
       if (lost) {
-        const b = box(this.e.trays[kind]);
-        this.fly(this.choc(kind, { gold, recipe: this.d.pips[i].recipe }), from, { x: b.cx, y: b.y - 10 }, { ms: 380, size: 34, arc: 40, to: 0.2 });
+        const b = box(tray);
+        this.fly(this.choc(kind, this.made(this.d.pips[i])), from, { x: b.cx, y: b.y - 10 }, { ms: 380, size: size * 1.05, arc: 40, to: 0.2 });
         this.float('No room', b.cx, b.y - 4, 'bad');
         sound('lost');
         return;
       }
-      this.drawTray(kind, k);
-      const land = () => { this.e.trays[kind].querySelectorAll('.coming').forEach(c => c.classList.remove('coming')); };
-      this.fly(this.choc(kind, this.d.shelf[kind][k]), from, this.trayPoint(kind, k), { ms: 380, size: 38, arc: 50, from: 0.5, then: land });
+      if (n === 1) this.drawTray(kind, place);
+      const spot = () => tray.querySelector('.plate').children[place];
+      this.fly(this.choc(kind, this.d.shelf[kind][place]), from, this.trayPoint(kind, place), { ms: 380, size: size * 1.05, arc: 50 * n, to: spot() ? box(spot()).w / size : 0.8, then: () => spot()?.classList.remove('coming') });
       sound(gold ? 'golddrop' : 'drop');
     },
     arrive: ({ slot, who, want }) => {

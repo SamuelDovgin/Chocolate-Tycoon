@@ -1,10 +1,12 @@
 # Praline Lane artwork
 
-Both editions use the illustrations below. The built-in imagegen tool produced the original PNG files from these prompts, except for `moulds.webp`, which is made in code, and `chef.webp`, which is cut out of another picture. The game serves WebP copies and PNG app icons. SVG and CSS animate the pip expressions, bottle fill and chocolate effects. The button surfaces use CSS so they can resize with their labels.
+Both editions use the illustrations below. The built-in imagegen tool produced the original PNG files from these prompts, except for `pips.webp` and the app icons, which come from finished pictures in [docs](docs/), `moulds.webp`, which is made in code, and `chef.webp`, which is cut out of another picture. The game serves WebP copies and PNG app icons. SVG and CSS draw the mix a pip drinks, the bottle fill and the chocolate effects. The button surfaces use CSS so they can resize with their labels.
 
 ## dist/village/boutique.webp
 
 Use case: illustration-story. Make a polished full bleed 16:9 landscape title-screen background for an original cute 2D chocolate shop management game. Hand-inked, beautifully painted early 2010s storybook game illustration, crisp dark umber outlines, cel shading, subtle watercolor and warm paper flecks, luminous pastel sky. Composition crucial: fill RIGHT HALF with a magnificent whimsical two-storey French chocolate boutique with a giant dollop of chocolate frosting and a red cherry as roof, colorful wafer chimneys, cream walls, strawberry red and cream striped awning, honey glowing chocolate display, inviting teal open door. In the LOWER RIGHT foreground outside the door is a charming chibi young adult confectioner with brown hair in a bun, white pouffy chef hat, teal apron and red neckerchief carrying a tray of bonbons, smiling at two tiny honey-gold round fluffy woodland creatures with small leaf shoots sprouting from their heads. Decorate bottom corners with spring flowers, foliage, a few oversized chocolates. A path from the bottom edge leads to the shop. LEFT 50% must be very quiet, luminous pale buttercream sky with just a few pale clouds, distant tiny rolling mint hills and tiny village at the bottom, enough empty space to easily overlay a title and menu later. Sunny morning. No words, letters, logos, numbers, symbols, UI, menus, borders or ribbons. High end commercial illustration, expressive impish faces, readable shapes.
+
+Retouched since, without a prompt: the two pips beside the confectioner come from the pose sheets in [docs](docs/) now, the larger one with a chocolate star on its head as on the app icon. The shelf, sill and wall behind the old ones were filled in from the parts next to them.
 
 ## dist/village/lane.webp
 
@@ -32,7 +34,13 @@ Use case: illustration-story. A transparent 2:1 wide horizontal SPRITE SHEET of 
 
 ## dist/village/pips.webp
 
-Use case: illustration-story. Make a transparent landscape 3:2 SPRITE SHEET of exactly SIX little fluffy round puffball creature bodies for a sweet cozy illustrated chocolate shop game. These are blank body layers only for animation, absolutely NO FACES, NO eyes, NO mouth, NO cheeks, NO noses or facial features of any kind. Each is a very round, chubby plush ball of fluffy fur with two tiny cocoa brown oval feet peeking out underneath, and a green seedling sprout with two fresh small leaves at the very top. Large round flat empty central area on the ball, smooth plain single color so I can overlay the animated eyes and mouth later. Fluffy tufts only on outer edges. Straight front view, all six identical shape and proportions with different fur colors. Clean cocoa brown outlines, thin vanilla sticker edge, a little soft cel shading and fine watercolor brush texture near the edges, bright warm pastel confectionery colors. Strictly aligned regular grid THREE columns TWO rows, centered in equal square cells, leave transparent space on all sides and gaps between every sprite. Top row left to right colors: coral orange, golden honey yellow, lilac purple. Bottom row left to right colors: strawberry pink, sky blue, spring green. Very simple cute silhouettes, outlines and details readable at small sizes. Transparent background, no shadows, no grid lines, no text or labels, no accessories.
+Made from two finished pose sheets, not from a prompt: [pips-plain.webp](docs/pips-plain.webp) and [pips-chocolate.webp](docs/pips-chocolate.webp). Both show the same 25 poses of one yellow pip, the second with a pipe, liquid chocolate and a chocolate star. [tools/pips.py](tools/pips.py) enlarges the plain sheet three times, cuts out every pose along its ink line and packs 27 of them, nine without the tuft, so that a chocolate can sit there. Pose 9 has the pipe in front of its forehead, so that forehead is drawn anew.
+
+```bash
+python3 tools/pips.py
+```
+
+The sheet with chocolate was the pattern for everything that depends on the batch. The game draws that itself, in the colour of the mix: see [Pips](ASSETS.md#pips) in the asset map.
 
 ## Shop sprites
 
@@ -62,9 +70,13 @@ Use case: illustration-story. A square transparent SPRITE SHEET with exactly SIX
 
 Use case: illustration-story. A square transparent SPRITE SHEET with exactly SIXTEEN separate UI icons for an original cozy storybook chocolate shop game. Strictly FOUR columns by FOUR rows on a regular invisible grid. Each icon centered in its own equal square with TRANSPARENT space all around, clean generous gaps between icons. No background shapes, no ground shadows, no boxes, no circles behind them, no grid lines. Bold rounded shapes, thick dark cocoa brown ink outlines WITH A THIN CREAM STICKER EDGE, bright rich candy colors, smooth gouache and watercolor cel shading, appealing gleaming highlights like plump glazed candy. Very simple, designed to read at 24 pixels. Every sprite faces directly front. 16 tiny storybook game inventory symbols in this exact order. First row left to right: a cute little cottage with cherry red roof and teal door, a folded village street map with red location pin, a red bookmark ribbon with a little gold star, a half-open oak door with small gold knob. Second row: a rolled ivory parchment certificate with red wax seal, a shiny brass skeleton key, a woven shopping basket of groceries, a single pink tulip with green leaves. Third row: a small fluffy golden sprout creature asleep on a pillow, a vintage golden trophy cup, an elegant blank gold medal with large empty center and two red ribbon tails at bottom for overlaying a rank letter, a gold fluted rosette with empty cream center. Fourth row: two matching mirrored halves of a butterfly with vertical dashed line between them, a small blue wastebasket, a wide open winking eye with lashes, a little wooden artist's palette and brush. No text, letters, numbers or words anywhere.
 
-## dist/village/emblem-{48,180,512}.png
+## dist/village/emblem-{48,180,512,mask}.png
 
-Use case: app icon. Square full-bleed app icon for a whimsical chocolate boutique game. Charming happy round golden fluffy puffball with two glossy brown eyes, little open smiling mouth, rosy cheeks and a green two-leaf sprout atop its head, hugging a big glossy heart shaped milk chocolate bonbon drizzled with white cream. Centered on a rich bright teal background lightly textured with a soft radial glow and a few tiny gold sparkles. Storybook hand painted gouache cel shading, dark cocoa ink contours, bold highlights, very simple iconic adorable silhouette, readable at small sizes. Keep the whole character and heart inside the central 78% of the icon, leave margin of teal on all sides. No borders, square corners, no words or text or lettering.
+Made from a finished picture, [icon.webp](docs/icon.webp): the pip with a chocolate star on its head, on teal. [tools/icon.py](tools/icon.py) cuts it to size. Android trims icons to a circle, so `emblem-mask.png` shows the same picture a little smaller, with the teal carried on to the edges.
+
+```bash
+python3 tools/icon.py
+```
 
 ## dist/village/bottle.webp
 

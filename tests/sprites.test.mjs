@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { copper } from '../dist/edition.js';
-import { block, choc, gear, icon, person, pip, CRUMBS, SHAPES } from '../dist/art.js';
+import { block, choc, gear, icon, look, person, pip, CRUMBS, SHAPES } from '../dist/art.js';
 import { house, HOUSE_IDS, SPOTS } from '../dist/scenes.js';
 import { DESIGNS, FILLINGS, GUESTS, INGREDIENTS, ITEMS, PLACES, TOPPINGS, UPGRADES } from '../dist/data.js';
 import { KINDS } from '../dist/engine.js';
+import { HUES, POSES, pipDefs, shades } from '../dist/village/pips.js';
 import { coatings, ingredient } from '../dist/village/sprites.js';
 
 const dist = new URL('../dist/', import.meta.url), read = f => readFileSync(new URL(f, dist), 'utf8');
@@ -28,12 +29,50 @@ test('every guest, Madame Praline and the pips have a painted portrait of their 
   assert.match(person('nana', 'happy'), /class="person happy"/);
 });
 
-test('each of the six pip colours has a painted body and six faces', () => {
-  const hues = ['terracotta', 'honey', 'plum', 'rose', 'sky', 'moss'], bodies = hues.map(h => pip(h));
-  bodies.forEach((m, i) => painted(m, hues[i]));
-  assert.equal(new Set(bodies.map(cut)).size, 6);
-  for (const mood of ['idle', 'hungry', 'chew', 'cook', 'rest', 'full']) assert.ok(bodies[0].includes(`class="m-${mood}"`), mood);
+test('the pips are one painting in 27 poses: yellow as it was painted, and five tints of it', () => {
+  assert.deepEqual(HUES, ['terracotta', 'honey', 'plum', 'rose', 'sky', 'moss']);  // these names are in saved games
+  for (const hue of HUES) {
+    painted(pip(hue), hue);
+    assert.equal(pip(hue).includes(`url(#pip-${hue})`), hue !== 'honey', hue);
+    assert.equal(pipDefs.includes(`id="pip-${hue}"`), hue !== 'honey', hue);
+  }
+  assert.equal(new Set(HUES.map(hue => pip(hue))).size, 6);
   assert.equal(pip('no such colour'), pip('honey'));
+  assert.equal(new Set(POSES.map(pose => cut(pip('honey', '', pose)))).size, 27);
+  assert.equal(cut(icon('sleep')), cut(pip('honey', '', 'smile')));
+});
+
+test('a pip at work drinks from the pipe, chews, and has the chocolate on its head until it flies off', () => {
+  const bare = POSES.slice(POSES.indexOf('pop')), moments = Array.from({ length: 401 }, (_, i) => i / 400);
+  for (const still of [false, true]) {
+    for (const act of ['idle', 'full', 'hungry', 'swallow', 'cook', 'rest']) {
+      const film = moments.map(k => look(act, { k, seconds: 3, t: k * 9, still }));
+      for (const now of film) {
+        assert.ok(POSES.includes(now.pose), `${act} shows ${now.pose}`);
+        for (const n of ['x', 'y', 'sx', 'sy', 'pipe']) assert.ok(Number.isFinite(now[n]), `${act} ${n}`);
+        assert.equal(bare.includes(now.pose), !!now.treat, `${now.pose}: a head has either a tuft or a chocolate`);
+        assert.ok(!now.mix || now.pose === 'wide' && now.pipe === 1, 'the mix pours from the pipe into an open mouth');
+      }
+      // The mix comes first and never again, then the mouthful. The chocolate, once it is out, stays.
+      const when = part => film.flatMap((now, i) => now[part] ? [i] : []), mix = when('mix'), sip = when('sip'), treat = when('treat');
+      assert.equal(mix.length > 0 && sip.length > 0, act === 'cook', act);
+      if (act === 'cook') { assert.equal(mix[0], 0); assert.equal(mix.length + sip.length, film.length); assert.ok(mix.at(-1) < sip[0]); }
+      assert.equal(treat.length > 0, act === 'rest', act);
+      if (act === 'rest') { assert.equal(treat.at(-1), 400); assert.equal(treat.length, 401 - treat[0]); assert.equal(film[400].treat.size, 1); assert.ok(treat[0] > 100); }
+    }
+  }
+  const gulps = [0, .1, .2, .3, .4].map(k => look('cook', { k }).mix.level);
+  assert.deepEqual(gulps, [...gulps].sort((a, b) => a - b), 'the mouth fills up');
+  assert.deepEqual(look('cook', { k: .3, t: 2, still: true }), look('cook', { k: .1, t: 7, still: true }), 'a still picture');
+});
+
+test('the mix a pip drinks has the colour of the kettle, with a shade darker and a gleam lighter than itself', () => {
+  const light = colour => (colour[0] === '#' ? [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16)) : colour.match(/\d+/g).map(Number)).reduce((a, b) => a + b);
+  for (const colour of ['rgb(255 241 214)', 'rgb(184 112 62)', 'rgb(62 26 22)', '#ffc62e']) {
+    const s = shades(colour);
+    assert.equal(s['--mix'], colour);
+    assert.ok(light(s['--deep']) < light(colour) && light(s['--gleam']) > light(colour) && light(s['--lit']) > light(colour), colour);
+  }
 });
 
 test('blocks are painted, square in Classic and round in Copper Kettle, and a round one flies to the kettle', () => {
