@@ -5,27 +5,35 @@ import * as D from './deals.js';
 import { PLACES, TYPE_NAME } from '../data.js';
 import { person, icon } from '../art.js';
 import { house } from '../scenes.js';
-import { h, show, say, view, whenFit, sheet, toast, esc, calm, stage } from '../stage.js';
+import { h, show, say, view, whenFit, sheet, esc, calm, stage } from '../stage.js';
 import { sound, music } from '../audio.js';
 import { closer } from '../cards.js';
-import { stamp } from './calendar.js';
+import { stamp, until } from './calendar.js';
 import { arc } from './board.js';
 import { ring, errands } from './pages.js';
 import { visit } from './shops.js';
-import { chef, talk, tell } from './talk.js';
+import { chef, note, talk, tell } from './talk.js';
 import { WELCOMES } from './story.js';
 
 const N = PLACES.length;
 // Where a shop stands when it is 0 to 4 doors from the middle: across and up, as shares of the room, and its size.
+// Sideways there is room for five, upright for three. The rest wait beyond the edges of the screen, so that none of them
+// ever appears or disappears in sight.
 const SPOTS = {
   wide: [[0, 0, 1], [0.255, 0.17, 0.6], [0.455, -0.03, 0.78], [0.8, 0.1, 0.6], [1.1, 0.2, 0.5]],
-  tall: [[0, 0, 1], [0.37, 0.35, 0.5], [0.21, 0.525, 0.34], [0.62, 0.54, 0.3], [0.9, 0.54, 0.3]],
+  tall: [[0, 0, 1], [0.37, 0.35, 0.5], [0.74, 0.46, 0.4], [0.95, 0.5, 0.35], [1.1, 0.5, 0.35]],
 };
 // Upright, the neighbours' names hang above the shoulders of the shop in front. These two are broader up there than the rest.
 const SHOULDERS = { sundries: 2.5, bazaar: 2.7 };
 
-/** What scrolls by at the top: what is asked of you, and who fancies what. */
+// The first days, when hardly any other shop is open yet and all of this is new.
+const EARLY = 5;
+const opens = (s, p) => `opens ${until(p.from - s.day)}`;
+const called = p => p.id === 'sundries' ? p.name : `The ${p.name.replace(/^The /, '')}`;
+
+/** What scrolls by at the top: what to do next, what is asked of you, and who fancies what. */
 const news = s => [
+  ...(s.day <= EARLY ? [s.phase === 'morning' ? 'Tap your shop to open it.' : 'Tap your shop for the next day.'] : []),
   ...(s.day >= 15 && s.phase === 'morning' ? [`Monsieur Sel fancies ${TYPE_NAME[s.critic].toLowerCase()} chocolate today.`] : []),
   ...errands(s).filter(q => !q.done && !q.over).slice(0, 6).map(q => q.line ?? q.text),
 ];
@@ -40,12 +48,13 @@ export function lane(s, save, first) {
   return new Promise(resolve => {
     const root = h(`<section class="screen lane${night ? ' night' : ''}"><div class="meadow"></div><div class="ring-of-shops">${PLACES.map((p, i) => {
       const shut = p.from > s.day;
-      return `<button class="stop at-${p.id}${shut ? ' shut' : ''}" data-do="go:${i}" aria-label="${p.name}${shut ? `, opens on ${stamp(p.from)}` : ''}">${house(night && p.id === 'bazaar' ? 'quay' : p.id)}${shut ? '' : `<span class="clerk">${person(p.keeper)}</span>`}<span class="plaque">${shut ? `${icon('lock')}${stamp(p.from)}` : p.name}</span>${p.from === s.day && s.day > 1 && !night ? '<b class="new">New</b>' : ''}</button>`;
-    }).join('')}</div><div class="walker">${chef()}</div>
+      return `<button class="stop at-${p.id}${shut ? ' shut' : ''}" data-do="go:${i}" aria-label="${p.name}${shut ? `, locked, ${opens(s, p)}` : ''}">${house(night && p.id === 'bazaar' ? 'quay' : p.id)}${shut ? `<span class="bolt">${icon('lock')}</span><span class="soon">Opens ${until(p.from - s.day)}</span>` : `<span class="clerk">${person(p.keeper)}</span>`}<span class="plaque">${p.name}</span>${p.from === s.day && s.day > 1 && !night ? '<b class="new">New</b>' : ''}</button>`;
+    }).join('')}</div><div class="walker">${chef()}</div><p class="tip"></p>
 <header class="news">${icon('paper')}<p aria-live="off"></p><button class="round" data-do="find" aria-label="Go to a shop">${icon('map')}</button></header>
-<button class="turn back" data-do="turn:-1" aria-label="The shop on the left">${icon('play')}</button><button class="turn on" data-do="turn:1" aria-label="The shop on the right">${icon('play')}</button><div class="foot"></div></section>`);
+<button class="turn back" data-do="turn:-1" aria-label="The shop on the left">${icon('play')}</button><button class="turn on" data-do="turn:1" aria-label="The shop on the right">${icon('play')}</button><button class="btn plain small homeward" data-do="home" hidden>${icon('home')}Back to your shop</button><div class="foot"></div></section>`);
     const $ = q => root.querySelector(q), stops = [...root.querySelectorAll('.stop')], walker = $('.walker'), ticker = $('.news p');
     let at = 0, gone = false, moving = false;
+    const shut = () => PLACES[at].from > s.day;
 
     const place = () => {
       const { w, h: high, tall, short } = view, floor = high - (tall ? 138 : short ? 88 : 114), room = floor - (tall ? 60 : 44);
@@ -55,15 +64,16 @@ export function lane(s, save, first) {
       root.style.setProperty('--floor', `${high - floor}px`);
       root.style.setProperty('--turn', `${SPOTS.tall[1][1] * Math.max(room, size * SHOULDERS.sundries) + size / 4}px`);     // the arrows' height upright: on the neighbours, above their names, and the same for every shop
       stops.forEach((el, i) => {
-        const d = ((i - at + N + 4) % N) - 4, [x, y, k] = SPOTS[tall ? 'tall' : 'wide'][Math.abs(d)], far = Math.abs(d) > 2;
+        const d = ((i - at + N + 4) % N) - 4, [x, y, k] = SPOTS[tall ? 'tall' : 'wide'][Math.abs(d)];
         el.style.transform = `translate(${(Math.sign(d) * x * w).toFixed(1)}px, ${(-y * lift).toFixed(1)}px) scale(${k})`;
         el.style.setProperty('--k', k);
         el.style.zIndex = d ? 6 - Math.abs(tall || Math.abs(d) < 2 ? d : 0) : 8;
         el.classList.toggle('here', !d);
-        el.classList.toggle('far', far);
-        el.classList.toggle('behind', tall && Math.abs(d) === 2);        // half hidden, so without a name
-        el.inert = far;
+        el.classList.toggle('far', Math.abs(d) === 4);                   // from here a shop goes round to the other end
+        el.inert = Math.abs(d) > (tall ? 1 : 2);
       });
+      $('.homeward').hidden = !at;
+      $('.homeward').classList.toggle('now', shut() && s.day <= EARLY);
     };
     const draw = () => { $('.foot').innerHTML = arc(s, null, true); place(); };
 
@@ -79,10 +89,26 @@ export function lane(s, save, first) {
       clock = setTimeout(speak, ms);
     };
 
+    // Whoever does nothing for a while is shown where to tap: soon in the first days, later only after a long wait.
+    let idle = 0;
+    const wait = () => {
+      clearTimeout(idle);
+      root.classList.remove('hint');
+      idle = setTimeout(() => {
+        if (!root.isConnected || gone) return;
+        if (moving || stage.querySelector('.veil:not(.out)')) { wait(); return; }
+        const text = shut() ? '' : at ? 'Tap the shop to come in.' : night ? 'Tap your shop for the next day.' : 'Tap your shop to open it.';
+        $('.tip').textContent = text;
+        if (text) say(text);
+        root.classList.add('hint');
+      }, s.day <= EARLY ? 4000 : 20000);
+    };
+
     /** Walks `steps` doors along. */
     const walk = async steps => {
       if (moving || !steps) return;
       moving = true;
+      wait();
       const way = Math.sign(steps), pace = calm() ? 0 : Math.abs(steps) > 1 ? 190 : 330;
       root.style.setProperty('--pace', `${pace + 60}ms`);
       walker.classList.toggle('right', way > 0);
@@ -95,7 +121,7 @@ export function lane(s, save, first) {
       }
       walker.classList.remove('right');
       moving = false;
-      say(PLACES[at].name);
+      say(PLACES[at].name + (shut() ? `, locked, ${opens(s, PLACES[at])}` : ''));
     };
     const between = i => { const d = (i - at + N) % N; return d > N / 2 ? d - N : d; };
 
@@ -109,15 +135,21 @@ export function lane(s, save, first) {
     };
     const enter = async () => {
       const p = PLACES[at];
-      if (p.from > s.day) { sound('no'); toast(`${p.name} opens on ${stamp(p.from)}.`, { ms: 1800 }); return; }
+      if (shut()) {
+        sound('no');
+        const back = await note({ pic: icon('lock'), text: `${called(p)} ${opens(s, p)}, on ${stamp(p.from)}.`, answers: [['home', 'Back to your shop'], ['yes', 'OK', true]] });
+        if (back === 'home') await walk(between(0));
+        return;
+      }
       if (WELCOMES[p.id] && !s.seen[p.id]) { s.seen[p.id] = s.day; save(); await talk(WELCOMES[p.id], s.name); }
       const out = await visit(s, save, p, async () => { draw(); await cheer(); });
       if (out) leave(out);
     };
-    const leave = value => { if (gone) return; gone = true; stop(); clearTimeout(clock); removeEventListener('keydown', key); resolve(value); };
+    const leave = value => { if (gone) return; gone = true; stop(); clearTimeout(clock); clearTimeout(idle); removeEventListener('keydown', key); resolve(value); };
     const acts = {
       go: async i => { const d = between(+i); if (d) await walk(d); else await enter(); },
       turn: d => walk(+d),
+      home: () => walk(between(0)),
       menu: async () => { if (await ring(s, save) === 'quit') leave('quit'); },
       find: async () => {
         const id = await finder(s, PLACES[at]);
@@ -125,7 +157,7 @@ export function lane(s, save, first) {
       },
     };
     let from = null, swiped = false;
-    root.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; swiped = false; });
+    root.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; swiped = false; wait(); });
     root.addEventListener('pointerup', e => {
       const dx = from ? e.clientX - from.x : 0;
       if (from && Math.abs(dx) > 36 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - from.y)) { swiped = true; walk(dx < 0 ? 1 : -1); }
@@ -139,7 +171,7 @@ export function lane(s, save, first) {
       const [name, arg] = b.dataset.do.split(':');
       sound('tap');
       await acts[name](arg);
-      if (!gone) draw();
+      if (!gone) { draw(); wait(); }
     });
     const key = e => {
       if (stage.querySelector('.veil:not(.out)') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -154,6 +186,7 @@ export function lane(s, save, first) {
       if (out) return leave(out);
       await cheer();
       draw();
+      wait();
     })();
   });
 }
@@ -162,5 +195,5 @@ export function lane(s, save, first) {
 const finder = (s, here) => sheet({
   cls: 'board picker', label: 'Go to a shop',
   draw: () => `${closer}<div><p class="word"><span>${here.from > s.day ? icon('lock') : person(here.keeper)}</span>You are at ${here.id === 'shop' ? 'your shop' : here.id === 'sundries' ? 'Odds & Ends' : `the ${here.name.replace(/^The /, '')}`}.</p>
-<div class="faces">${PLACES.map(p => p.from > s.day ? `<button class="shut" aria-disabled="true">${person(p.keeper)}<small>${stamp(p.from)}</small></button>` : `<button data-do="close:${p.id}"${p === here ? ' class="on"' : ''}>${person(p.keeper)}<small>${p.name}</small></button>`).join('')}</div></div>${arc(s)}`,
+<div class="faces">${PLACES.map(p => p.from > s.day ? `<button class="shut" aria-disabled="true" aria-label="${p.name}, locked, ${opens(s, p)}">${person(p.keeper)}${icon('lock')}<small>${p.name}</small></button>` : `<button data-do="close:${p.id}"${p === here ? ' class="on"' : ''}>${person(p.keeper)}<small>${p.name}</small></button>`).join('')}</div></div>${arc(s)}`,
 });

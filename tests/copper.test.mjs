@@ -9,7 +9,7 @@ const { Tank, KINDS, ShopDay, RULES } = await import('../dist/engine.js');
 const D = await import('../dist/copper/deals.js');
 const P = await import('../dist/copper/pips.js');
 const K = await import('../dist/copper/calendar.js');
-const { DESIGNS, FILLINGS, TOPPINGS, ITEMS, HEADLINES, STORY, MIXERS, PERKS, PLACES, STAGES, UPGRADES, RENT, RENT_STEP, APRON_DAY } = await import('../dist/data.js');
+const { DESIGNS, FILLINGS, GUESTS, TOPPINGS, ITEMS, HEADLINES, STORY, MIXERS, PERKS, PLACES, STAGES, UPGRADES, RENT, RENT_STEP, APRON_DAY } = await import('../dist/data.js');
 const { SHAPES, choc } = await import('../dist/art.js');
 const { play } = await import('../tools/simulate.mjs');
 const W = await import('../dist/copper/works.js');
@@ -930,6 +930,18 @@ test('any sum can go into a shop after closing: 10,000 is the first star, as rec
   assert.deepEqual(s.stock, { cream: 30, cocoa: 30, sugar: 30 });
   assert.equal(s.phase, 'morning');
   assert.ok(C.dayConfig(s).customers > 0);
+});
+
+test('leftovers are only worth a word once the Captain buys them, or a neighbour may have one', () => {
+  const s = C.newGame(3), on = day => { s.day = day; return D.outlets(s).join(); };
+  assert.deepEqual([1, 2, 5].map(on), ['', '', '']);                   // nobody to sell to or to give to
+  assert.deepEqual([6, 9].map(on), ['sell', 'sell']);                  // the Flea market opens, presents come later
+  assert.deepEqual([10, 40].map(on), ['sell,give', 'sell,give']);
+  s.visited = GUESTS.map(g => g.id);
+  assert.equal(on(40), 'sell');                                        // everybody has had a present tonight
+  s.visited = [];
+  for (const g of GUESTS) s.love[g.id] = 10;
+  assert.equal(on(40), 'sell');                                        // everybody is a friend for life
 });
 
 test('pips keep to the recorded scores, and a pair lays an egg that takes fifteen days', () => {

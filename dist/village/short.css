@@ -205,8 +205,10 @@ html:not([data-edition=copper]) #stage[data-short] .seat .say { top: -9px; font-
 #stage[data-short] .news .round { width: 42px; height: 42px; }
 #stage[data-short] .news > .icon { width: 34px; height: 34px; }
 #stage[data-short] .turn { top: 45%; }
-#stage[data-short] .plaque { font-size: 13.5px; }
-#stage[data-short] .here .plaque { font-size: 17px; }
+#stage[data-short] .plaque { font-size: 17px; }
+#stage[data-short] .stop:not(.here) .plaque { --less: .79; }
+#stage[data-short] .soon { left: 59%; font-size: 14px; }                         /* clear of the cook */
+#stage[data-short] .homeward { top: 55px; }
 #stage[data-short] .date { left: 14%; bottom: 7px; }
 #stage[data-short] .date small { margin-left: 29px; font-size: 14px; }
 #stage[data-short] .date b { font-size: 19px; }
