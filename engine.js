@@ -38,6 +38,9 @@ export const RULES = {
 /** Day length in seconds. */
 export const dayLength = level => Math.min(120, 78 + 2 * level);
 
+/** How long a pip of this speed takes over one step of its work, in seconds. */
+export const stepTime = (step, speed) => RULES[step] * (step === 'swallow' ? 1 : 1 - 0.07 * (speed - 2));
+
 const EPS = 1e-9;
 export const typeOf = share => share < RULES.whiteBelow - EPS ? 'white' : share < RULES.darkFrom - EPS ? 'milk' : 'dark';
 export const isGolden = share => {
@@ -70,7 +73,7 @@ export class Tank {
   /** Takes one chocolate's worth. The mix that stays behind does not change. */
   scoop() {
     if (this.n < RULES.scoop) return null;
-    const out = { type: this.type, gold: this.golden };
+    const out = { type: this.type, gold: this.golden, share: this.share };
     this.n -= RULES.scoop;
     if (!this.n) this.share = 0;
     return out;
@@ -404,9 +407,7 @@ export class ShopDay {
   digest(i, p, dt) {
     if (p.state === 'idle') return;
     p.t += dt;
-    const quick = 1 - 0.07 * (p.speed - 2);
-    const next = { swallow: ['cook', RULES.swallow], cook: ['rest', RULES.cook * quick], rest: ['idle', RULES.rest * quick] };
-    const [state, length] = next[p.state];
+    const state = { swallow: 'cook', cook: 'rest', rest: 'idle' }[p.state], length = stepTime(p.state, p.speed);
     p.progress = Math.min(1, p.t / length);
     if (p.t < length) return;
     p.t -= length;
@@ -415,7 +416,8 @@ export class ShopDay {
     if (state === 'rest') this.emit('cooked', { pip: i, kind: p.type });
     if (state !== 'idle') return;
     // A pip out of a golden seed now and then makes two from one helping.
-    for (let n = p.twin && this.rnd() < p.twin ? 2 : 1; n > 0; n--) {
+    const pieces = p.twin && this.rnd() < p.twin ? 2 : 1;
+    for (let n = 1; n <= pieces; n++) {
       this.stats.made[p.type]++;
       if (p.gold) this.stats.golden++;
       const room = this.shelf[p.type].length < this.cfg.shelfSize;
@@ -424,7 +426,7 @@ export class ShopDay {
         ...(p.recipe && { recipe: p.recipe, filling: p.color, ...(p.bare && { bare: true }) }),
       });
       else this.stats.wasted++;
-      this.emit('drop', { pip: i, kind: p.type, gold: p.gold, lost: !room });
+      this.emit('drop', { pip: i, kind: p.type, gold: p.gold, lost: !room, n, place: this.shelf[p.type].length - 1 });
     }
   }
 

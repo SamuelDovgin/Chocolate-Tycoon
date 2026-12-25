@@ -4,6 +4,7 @@
 
 import { copper } from './edition.js';
 import { fitting, ingredient, sweet, item } from './village/sprites.js';
+import { pip } from './village/pips.js';
 import { sketch, TOPPING_ICONS } from './copper/sketch.js';
 
 const INK = '#2a1016';
@@ -45,24 +46,7 @@ export function person(id, cls = '') {
 
 // ---- pips ----------------------------------------------------------------------------------
 
-const HUES = ['terracotta', 'honey', 'plum', 'rose', 'sky', 'moss'];
-
-/** A pip: a painted body with a face drawn over it. CSS picks the face: idle, hungry, chew, cook, rest or full. */
-export function pip(hue, cls = '') {
-  const i = Math.max(0, HUES.indexOf(hue) < 0 ? 1 : HUES.indexOf(hue));
-  const eyes = (y = 51) => `<g class="blink">${[33, 67].map(x => el(x, y, 6.800, 8.300, '#47201b') + el(x, y + 3, 4.700, 4, '#884320') + ci(x + 2, y - 3, 2.600, '#fff') + ci(x - 2, y + 3, 1.300, '#ffeacc')).join('')}</g>`;
-  const shut = line('M31 50q6 5 12 0M57 50q6 5 12 0', 3);
-  return svg(100, 104, `<g class="pipbody">
-<svg width="100" height="104" viewBox="${45 + i % 3 * 480} ${14 + Math.floor(i / 3) * 498} 480 498" overflow="hidden"><image href="${sheetUrl('pips')}" width="1536" height="1024"/></svg>
-<g class="glow">${el(50, 76, 20, 13, 'currentColor', 'stroke="#69331d" stroke-width="2"')}${pa('M36 74c4-6 12-8 18-7-6 1-12 4-14 9z', '#fff', 'opacity=".5"')}</g>
-<g class="cheeks" fill="#f46255" opacity=".55">${el(24, 62, 8, 5, 'inherit')}${el(76, 62, 8, 5, 'inherit')}</g>
-<g class="m-idle">${eyes()}${pa('M43 60q7 4 14 0-1 10-7 10t-7-10', '#9c3839')}${el(50, 67, 4, 2.300, '#ff9389')}${line('M41 59q4 6 9 1 5 5 9-1', 2.500)}</g>
-<g class="m-hungry">${eyes(47)}${pa('M37 58h26c0 12-6 18-13 18s-13-6-13-18z', '#6d1530')}${pa('M42 70c3-4 13-4 16 0-2 4-5 6-8 6s-6-2-8-6z', '#f0808c')}${pa('M41 58h18v3.500H41z', '#fff')}</g>
-<g class="m-chew">${line('M30 47l10 4-10 4M70 47l-10 4 10 4', 3)}${el(28, 63, 11, 9, '#fff1cf', 'opacity=".55"')}${el(72, 63, 11, 9, '#fff1cf', 'opacity=".55"')}${line('M43 63q3.500-4 7 0t7 0', 3)}</g>
-<g class="m-cook">${shut}${ci(50, 61, 3.600, '#6d1530')}</g>
-<g class="m-rest">${line('M31 49q6 6 12 0M57 49q6 6 12 0', 3)}${line('M43 60q7 6 14 0', 2.800)}</g>
-<g class="m-full">${eyes()}${line('M44 63h12', 3)}${line('M29 41l12 3M71 41l-12 3', 2.600)}</g></g>`, `pip ${cls}`);
-}
+export { pip, look, LivePip } from './village/pips.js';
 
 // ---- blocks, chocolates and small things ---------------------------------------------------
 
@@ -162,7 +146,9 @@ const I = {
   crowd: ci(7, 9, 3.200, 'currentColor') + ci(17, 9, 3.200, 'currentColor') + ci(12, 7, 3.800, 'currentColor') + pa('M1.500 20c0-5 3-7 5.500-7 1 0 2 .3 3 1-2 1.500-2.500 3.500-2.500 6zM22.500 20c0-5-3-7-5.500-7-1 0-2 .3-3 1 2 1.500 2.500 3.500 2.500 6zM8 20c0-6 1.500-8 4-8s4 2 4 8z', 'currentColor'),
 };
 /** A small picture by name: a painted sprite where there is one. Toppings are drawn like the sweets they go on. */
-export const icon = (name, cls = '') => svg(24, 24, TOPPING_ICONS[name] ?? (item(name) || (I[name] ?? '')), `icon ${cls}`);
+// The pip with its eyes shut stands for bedtime and for the team menu.
+export const icon = (name, cls = '') => name === 'sleep' ? pip('honey', `icon ${cls}`, 'smile')
+  : svg(24, 24, TOPPING_ICONS[name] ?? (item(name) || (I[name] ?? '')), `icon ${cls}`);
 
 /** Fitting `id`, as Otto sells it; the second step of a line has its own picture and wears two gold bars. */
 export const gear = (id, step = 0) => svg(40, 40, fitting(id, step) + (step ? ci(33, 7, 6.500, '#8f1c3d') + line('M31 4.500v5M35 4.500v5', 1.900, '#ffd77a') : ''), 'gear');
