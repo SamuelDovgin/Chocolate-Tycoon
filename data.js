@@ -169,7 +169,7 @@ export const PERKS = {
   atelier: { 1: 'The mould test costs half the gold.', 3: 'Your own design costs 75 stars, not 100.', 5: 'All your chocolates sell for 5% more.' },
   sundries: { 1: 'New: brass motor and Stargazer mixer.', 2: 'New: Full House mixer.', 3: 'Buy 2 of each item a day, not 1.', 5: 'Coins stay 25% longer, stars 50%.' },
   clock: { 1: 'New ticket: replay 3 days.', 3: 'New ticket: replay a week.', 5: 'New ticket: replay the month. And your shop is open 10 seconds longer every day.' },
-  nursery: { 1: 'New: good seeds, and a 4th pip on sale.', 3: 'Seeds sprout in 12 days, not 15.', 5: 'New: golden seeds. And your own pips leave better seeds.' },
+  nursery: { 1: 'New: good eggs, and a 4th pip on sale.', 3: 'Eggs hatch in 12 days, not 15.', 5: 'New: golden eggs. And your own pips lay better eggs.' },
 };
 
 export const PLACES = [

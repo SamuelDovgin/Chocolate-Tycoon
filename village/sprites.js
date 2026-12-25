@@ -66,6 +66,12 @@ const dearest = {
 };
 const moulds = sheet('moulds.webp', 1050, 700, dearest);
 
+// The four grades of egg, for the endless game only. Classic has the sprouting seed above.
+const eggs = sheet('eggs.webp', 1039, 311, {
+  tired: [8, 8, 249, 303], plain: [263, 8, 504, 303], fine: [518, 8, 759, 303], golden: [773, 8, 1031, 303],
+});
+export const shell = grade => eggs(grade, 24);
+
 export const fitting = (id, step) => fittings(step ? id + '2' : id, 40);
 export const ingredient = (kind, round) => mixes(round ? kind : kind + 'Tile', 60, 1);
 // Reuse the same raised details for every recipe. Each ramp maps the mould's

@@ -14,7 +14,7 @@ import { title, rent, bloom } from './front.js';
 import { talk, letter, dayCard, signName, sure, tell } from './talk.js';
 import { OPENING, SIGNED, LETTER, MORNINGS, EVENINGS, FIRSTS } from './story.js';
 
-begin(['daybreak', 'chef', 'portraits', 'houses', 'port', 'lane', 'pips', 'bottle', 'mixes', 'bonbons', 'controls', 'treasures', 'actions', 'fittings', 'moulds', 'moonlight']);
+begin(['daybreak', 'chef', 'portraits', 'houses', 'port', 'lane', 'pips', 'bottle', 'mixes', 'bonbons', 'controls', 'treasures', 'actions', 'fittings', 'moulds', 'eggs', 'moonlight']);
 
 let s = savedGame();
 const save = () => saveGame(s);

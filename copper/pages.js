@@ -5,7 +5,7 @@ import * as D from './deals.js';
 import { GRADES, atWork } from './pips.js';
 import { RULES } from '../engine.js';
 import { GUESTS, PLACES, DESIGNS, UPGRADES, INGREDIENTS, FILLINGS, EXTRAS, ITEMS, PACK, TYPE_NAME, extraName } from '../data.js';
-import { person, choc, icon, gear, square } from '../art.js';
+import { person, choc, icon, egg, gear, square } from '../art.js';
 import { sheet, num, toast, esc, calm } from '../stage.js';
 import { sound } from '../audio.js';
 import { closer, hearts, toggle, fullScreen, switches } from '../cards.js';
@@ -138,7 +138,7 @@ function things(s, save, { shift }) {
   return shelf(s, {
     title: 'Sundries', list: all,
     panel: x => {
-      if (x.key === 'gift') return head(x.pic, 'Gift box', x.count > 1 ? `You have ${x.count}` : 'From a customer') + '<p>There can be gold, stars, a mould, a seed or syrup in it. About 1 in 3 is empty.</p>' + facts([['Otto pays, unopened', `${D.BOX} gold`]]) + (shift ? later : act(`${icon('gift')}Open`, 'open'));
+      if (x.key === 'gift') return head(x.pic, 'Gift box', x.count > 1 ? `You have ${x.count}` : 'From a customer') + '<p>There can be gold, stars, a mould, an egg or syrup in it. About 1 in 3 is empty.</p>' + facts([['Otto pays, unopened', `${D.BOX} gold`]]) + (shift ? later : act(`${icon('gift')}Open`, 'open'));
       if (x.key.startsWith('mixer')) { const m = C.mixer(x.key.slice(6)); return head(x.pic, m.name, 'Mixer') + pros(m) + (shift ? later : x.mark ? why('In use.') : act('Use this one', `use:${m.id}`)); }
       if (x.key.startsWith('gear')) return head(x.pic, x.name, 'In your shop') + `<p>${x.text}</p>`;
       return head(x.pic, x.name, 'In your apron') + `<p>${ITEMS[x.id].text}</p>${why(`Tap it while the shop is open to use it.${C.pocketKeeps(s) ? '' : ' If you don’t use it today, it’s gone at closing time.'}`)}`;
@@ -150,7 +150,7 @@ function things(s, save, { shift }) {
 const FOUND = {
   gold: r => [icon('coin'), r.purse ? `A whole purse! You got ${num(r.n)} gold.` : `You got ${num(r.n)} gold.`], stars: r => [icon('star'), `You got ${r.n} stars.`],
   design: r => [choc(r.id, 'milk'), `You got the ${C.design(r.id).name} mould. Learn it at the Atelier.`],
-  seed: r => [icon('seed'), `You got a ${r.golden ? 'golden' : 'good'} seed. In ${r.days} days it grows into a pip.`],
+  seed: r => [egg(r.golden ? 'golden' : 'fine'), `You got a ${r.golden ? 'golden' : 'good'} egg. It hatches in ${r.days} days.`],
   syrup: r => [icon(r.id), `You got ${r.n} portions of ${FILLINGS[r.id].name.toLowerCase()} syrup.`], nothing: () => [icon('ribbon'), 'Nothing in it but a very nice ribbon.'],
 };
 async function unwrap(s, save) {
@@ -207,8 +207,8 @@ const pipText = (s, p) => `Makes a chocolate in ${seconds(s, p)} seconds.${atWor
 export const pipPanel = (s, p, gold) => head(body(p), p.name, `Level ${p.level}`) + (gold === undefined ? '' : price(gold)) + scores(p) + `<p>${pipText(s, p)}</p>`;
 /** A pip only works for a shop that is as far along as it is. */
 export const tooGood = (s, level) => `It only works for a shop of level ${level} or higher. Yours is level ${s.level}.`;
-/** A seed's card. */
-export const seedPanel = (s, seed) => head(icon('seed'), GRADES[seed.grade].name, `Sprouts on ${stamp(seed.day)}`) + `<p>${GRADES[seed.grade].text}</p>` + facts([['Its level will be', seed.pip.level]]);
+/** An egg's card. */
+export const seedPanel = (s, seed) => head(egg(seed.grade), GRADES[seed.grade].name, `Hatches on ${stamp(seed.day)}`) + `<p>${GRADES[seed.grade].text}</p>` + facts([['Its level will be', seed.pip.level]]);
 
 export function pips(s, save, { shift, place = null } = {}) {
   let seat = 0;
@@ -217,7 +217,7 @@ export function pips(s, save, { shift, place = null } = {}) {
     title: 'Pips', place,
     list: () => [
       ...s.pips.map(p => ({ key: String(p.id), p, pic: body(p), name: p.name, mark: s.team.includes(p.id) ? 'on' : s.born.includes(p.id) ? 'new' : p.level > s.level ? String(p.level) : '' })),
-      ...s.seeds.map((x, i) => ({ key: 'seed' + i, x, pic: icon('seed'), name: GRADES[x.grade].name, count: x.day - s.day })),
+      ...s.seeds.map((x, i) => ({ key: 'seed' + i, x, pic: egg(x.grade), name: GRADES[x.grade].name, count: x.day - s.day })),
     ],
     foot: () => seatRow(seat, s.team.map(id => body(of(id))), s.team.map(id => of(id).name)),
     panel: ({ p, x }) => x ? seedPanel(s, x) : pipPanel(s, p) + (shift ? later : s.team.includes(p.id) ? why(`Working at place ${s.team.indexOf(p.id) + 1}.`)
@@ -243,7 +243,7 @@ export function errands(s) {
 /** The picture beside each errand, and beside each row of long goals. */
 const SIGNS = {
   day: () => icon('sun'), rent: () => icon('deed'), loan: () => gear('icebox'), 'A name on the lane': () => icon('trophy'), 'Good neighbours': q => q.n === 1 ? person('otto') : icon('home'), 'The lane in bloom': () => icon('flower'),
-  'A full mould rack': () => gear('duo'), 'A drawing of your own': () => icon('pencil'), 'Green fingers': () => icon('seed'), 'Friends on the lane': () => icon('heart'),
+  'A full mould rack': () => gear('duo'), 'A drawing of your own': () => icon('pencil'), 'Better pips': () => egg('plain'), 'Friends on the lane': () => icon('heart'),
 };
 function quests(s) {
   return shelf(s, {
