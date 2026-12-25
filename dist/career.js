@@ -108,17 +108,17 @@ export function questText(q) {
   const s = n => n === 1 ? '' : 's';
   switch (q?.kind) {
     case 'percent': return q.n === 100 ? 'Reach today’s sales target.' : `Reach ${q.n}% of today’s target.`;
-    case 'cool': return `Earn ${q.n} Cool ratings.`;
+    case 'cool': return copper ? `Get ${q.n} Cool ratings, by serving quickly.` : `Earn ${q.n} Cool ratings.`;
     case 'golden': return q.n === 1 ? 'Make a golden chocolate.' : `Make ${q.n} golden chocolates.`;
     case 'type': return `Sell ${q.n} ${q.type} chocolate${s(q.n)}.`;
     case 'stars': return `Catch ${q.n} star${s(q.n)}.`;
-    case 'nobad': return `Serve ${q.n} people without a single Bad.`;
+    case 'nobad': return copper ? `Serve ${q.n} customers without a single Bad rating.` : `Serve ${q.n} people without a single Bad.`;
     case 'thrift': return `End the day with no more than ${q.n} unsold chocolates.`;
     case 'sold': return `Sell ${q.n} chocolates.`;
-    case 'guest': return `Get a Cool from ${guest(q.who).name}.`;
+    case 'guest': return copper ? `Get a Cool rating from ${guest(q.who).name}, by serving quickly.` : `Get a Cool from ${guest(q.who).name}.`;
     case 'stock': return `Buy at least ${q.n} each of cream, cocoa and sugar.`;
-    case 'learn': return 'Learn a new design at the Atelier.';
-    case 'share': return copper ? 'Give a shop on the lane another star.' : 'Buy a share in any shop on the lane.';
+    case 'learn': return copper ? 'Learn a new mould at the Atelier.' : 'Learn a new design at the Atelier.';
+    case 'share': return copper ? 'Invest in a shop until it gets another star.' : 'Buy a share in any shop on the lane.';
     case 'cargo': return copper ? 'Buy something at the Flea market.' : 'Buy something off the boat at the Quay.';
     default: return '';
   }
@@ -277,11 +277,12 @@ export function settle(s, d) {
 
 // ---- evening -----------------------------------------------------------------------------
 
-export function giveTo(s, who, type) {
-  const pile = s.leftovers[type];
-  if (!pile?.length || s.visited.includes(who)) return null;
-  const golden = pile.findIndex(c => c.gold), choc = pile.splice(golden >= 0 ? golden : 0, 1)[0];
-  const taste = favourite(s, guest(who)), likes = choc.gold || !taste || taste === type;
+/** A present for a neighbour: this very chocolate or, if none is named, a golden one before a plain one. */
+export function giveTo(s, who, type, which = null) {
+  const pile = s.leftovers[type] ?? [], at = which ? pile.indexOf(which) : Math.max(0, pile.findIndex(c => c.gold));
+  if (!pile[at] || s.visited.includes(who)) return null;
+  const choc = pile.splice(at, 1)[0];
+  const taste = tasteOf(s, guest(who)), likes = choc.gold || !taste || taste === type;
   const before = friendship(s, who);
   s.love[who] = (s.love[who] ?? 0) + (choc.gold ? 2 : likes ? 1 : 0);
   s.visited.push(who);
@@ -554,9 +555,10 @@ function plant(s, points, golden, salt) {
   s.seeds.push({ day: s.day + sprout(s), golden, pip: nurtured(s, { speed: pip.speed, care: pip.care, hue: golden ? 'honey' : pip.hue }) });
 }
 
-/** Copper Kettle: plants a seed that nobody's pips left behind. It grows into something about your own size. */
+/** Copper Kettle: the level a seed starts from when nobody's pips left it behind. It is a little below the shop's. */
+export const seedSize = s => Math.max(1, Math.min(40, Math.round(s.level * 0.7)));
 export function sow(s, grade, salt) {
-  const rnd = rng(s, salt), size = Math.max(1, Math.min(40, Math.round(s.level * 0.7)));
+  const rnd = rng(s, salt), size = seedSize(s);
   s.seeds.push({ day: s.day + sprout(s), grade, pip: { ...cross(young(size, rnd), young(size, rnd), grade, rnd), hue: grade === 'golden' ? 'honey' : HUES[Math.floor(rnd() * HUES.length)] } });
 }
 

@@ -23,8 +23,8 @@ export async function dayEnd(s, r) {
   const print = [
     r.closedBy === 'hearts' && '<b>Closed early: no hearts left.</b>',
     `${st.cool} cool, ${st.good} good, ${st.bad} bad. ${st.sold} sold${st.soldGolden ? `, ${st.soldGolden} golden` : ''}, ${left} left over.`,
-    st.lostCoins && `${num(st.lostCoins)} gold vanished.`,
-    r.bill && `Deliveries took ${num(r.bill)}.`,
+    st.lostCoins && `${num(st.lostCoins)} gold disappeared because nobody picked it up.`,
+    r.bill && `Deliveries cost ${num(r.bill)}, because you ran out.`,
     C.rentDue(s) && `Rent tonight: ${num(C.rentNow(s))}.`,
   ].filter(Boolean).join(' ');
   const row = (name, body, cls = '') => `<li${cls ? ` class="${cls}"` : ''}><b>${name}</b>${body}</li>`;
@@ -33,7 +33,7 @@ export async function dayEnd(s, r) {
     draw: () => `<span class="stamp" role="img" aria-label="Rank ${r.rank}">${icon('medal')}<b>${r.rank}</b></span>
 <ul>${row('Gold', `<span class="won">0</span><em>${r.percent}%</em>`)}${row('Stars', `<span>${st.stars}</span>`)}${row('Gifts', `<span>${st.gifts}</span>`)}${row('Level', `<div class="meter"><i></i></div><em class="lv">${r.from.level}</em>`)}
 ${row('My gold', `<span>${num(s.gold).replace('-', '−')}</span>`, 'mine')}${row('My stars', `<span>${num(s.stars)}</span>`, 'mine')}</ul>
-<p class="print">${print}</p><p class="print within" hidden>${icon('key')}<span>Now within reach: ${esc(and(within) ?? '')}.</span></p>
+<p class="print">${print}</p><p class="print within" hidden>${icon('key')}<span>You can buy this now: ${esc(and(within) ?? '')}.</span></p>
 <p class="print quest${s.questDone ? ' done' : ''}">${icon(s.questDone ? 'check' : 'close')}<span>${esc(C.questText(s.quest))}</span>${s.questDone ? rewards(s.quest) : ''}</p>
 <button class="btn" data-do="close:on">OK</button>${chef('SA'.includes(r.rank) ? 'glad' : '')}`,
   });

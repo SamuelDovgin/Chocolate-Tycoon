@@ -42,7 +42,7 @@ export function shelf(s, { title, place = null, list, panel, foot, acts = {}, at
       page = Math.min(page, pages - 1);
       const tiles = all.slice(page * PER, page * PER + PER);
       return `${closer}<h2 class="tab">${title}</h2>
-<div class="tiles">${Array.from({ length: PER }, (_, i) => tiles[i]).map(x => x ? `<button class="tile${x.dim ? ' dim' : ''}" data-do="pick:${x.key}" aria-pressed="${x === now || x.key === now?.key}" aria-label="${esc(x.name)}${x.count === undefined ? '' : `, ${x.count}`}${x.mark ? `, ${MARKS[x.mark]?.[1] ?? x.mark}` : ''}">${x.pic}${x.mark ? `<i class="mark-${MARKS[x.mark] ? x.mark : 'lock'}">${MARKS[x.mark]?.[0] ?? `${icon('lock')}${x.mark}`}</i>` : ''}${x.count === undefined ? '' : `<b>${x.count}</b>`}</button>` : '<span class="tile"></span>').join('')}</div>
+<div class="tiles">${Array.from({ length: PER }, (_, i) => tiles[i]).map(x => x ? `<button class="tile${x.dim ? ' dim' : ''}" data-do="pick:${x.key}" aria-pressed="${x === now || x.key === now?.key}" aria-label="${esc(x.name)}${x.count === undefined ? '' : `, ${x.count}`}${said(x.mark ?? '') ? `, ${said(x.mark)}` : ''}">${x.pic}${x.mark ? `<i class="mark-${MARKS[x.mark] ? x.mark : 'lock'}">${MARKS[x.mark]?.[0] ?? `${/^Level/.test(x.mark) ? '' : icon('lock')}${x.mark}`}</i>` : ''}${x.count === undefined ? '' : `<b>${x.count}</b>`}</button>` : '<span class="tile"></span>').join('')}</div>
 ${pages > 1 ? `<div class="leaf"><button class="round" data-do="leaf:-1" aria-label="Previous page"${page ? '' : ' disabled'}>${icon('play')}</button><b>${page + 1} / ${pages}</b><button class="round" data-do="leaf:1" aria-label="Next page"${page < pages - 1 ? '' : ' disabled'}>${icon('play')}</button></div>` : ''}
 ${foot ? `<div class="seats">${foot(now)}</div>` : ''}
 <aside class="about${now ? '' : ' blank'}">${now ? panel(now) : `<p>${bare}</p>`}</aside>${arc(s, place)}`;
@@ -54,17 +54,26 @@ ${foot ? `<div class="seats">${foot(now)}</div>` : ''}
     },
   });
 }
-/** Corner badges: what they show, and what a screen reader says. Any other mark is a reason why something is locked. */
-const MARKS = { on: ['On', 'in use'], learn: ['?', 'to be learned'], new: ['New', 'new'], done: [icon('check'), 'done'], draft: [icon('pencil'), 'unfinished'] };
+/** Corner badges: what they show, and what a screen reader says. Any other mark is what something is locked behind. */
+const MARKS = {
+  on: ['On', 'in use'], learn: ['?', 'to be learned'], new: ['New', 'new'], done: [icon('check'), 'done'], draft: [icon('pencil'), 'unfinished'],
+  white: ['White', ''], milk: ['Milk', ''], dark: ['Dark', ''],         // what a leftover is made of, as on the trays: a golden one doesn't show it
+};
+const said = mark => MARKS[mark]?.[1] ?? mark;
 
 // ---- inside a panel ----------------------------------------------------------------------
 
 export const head = (pic, name, line = '') => `<header><span class="pic">${pic}</span><div><h3>${name}</h3>${line ? `<p>${line}</p>` : ''}</div></header>`;
-export const price = (gold, level) => `<p class="cost">${icon('coin')}<b>${num(gold)}</b>${level ? `<i>Level</i><b>${level}</b>` : ''}</p>`;
+/** What it costs, or what you get for it. A second number is the level your shop needs for it. */
+export const price = (gold, level) => `<p class="cost">${icon('coin')}<b>${num(gold)}</b>${level > 1 ? `<i>Needs level</i><b>${level}</b>` : ''}</p>`;
 export const facts = (rows, cls = '') => `<dl class="${cls}">${rows.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 export const bar = (share, text, flag = '') => `<div class="meter"><i style="transform:scaleX(${Math.max(0, Math.min(1, share))})"></i><em>${text}</em>${flag ? `<b class="flag">${flag}</b>` : ''}</div>`;
 export const act = (word, act, { off = false, plain = false } = {}) => `<button class="btn small${plain ? ' plain' : ''}${off ? ' off' : ''}" data-do="${act}">${word}</button>`;
 export const why = text => `<p class="why">${text}</p>`;
+/** What is good about something, and what is bad. */
+export const pros = ({ good, bad }) => `<p class="pro">${good}</p>${bad ? `<p class="con">${bad}</p>` : ''}`;
+/** A number now, and what it becomes. */
+export const change = (from, to) => `${minus(from)} <i class="to">→</i> ${minus(to)}`;
 /** Five stars, as many of them lit as a shop has. */
 export const rating = n => `<span class="five" role="img" aria-label="${n} of 5 stars">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? '' : 'gone'}">${icon('star')}</i>`).join('')}</span>`;
 export const body = p => `<span class="pip idle">${pip(p.hue)}</span>`;

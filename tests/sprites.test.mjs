@@ -172,3 +172,12 @@ test('every painted sheet is used, and every file the pages and styles name is t
   }
   assert.deepEqual([...ahead('copper/app.js'), 'boutique'].sort(), art.filter(f => f.endsWith('.webp')).map(f => f.slice(0, -5)).sort());
 });
+
+test('a hop or a shake leaves alone the transform that holds an element in its place', () => {
+  const lines = readFileSync(new URL('shop.js', dist), 'utf8').split('\n').map(l => l.trim());
+  for (const [name, by] of [['bump(', 'scale:'], ['shake(', 'translate:']]) {
+    const line = lines.find(l => l.startsWith(name));
+    assert.ok(line.includes(by), name);
+    assert.doesNotMatch(line, /transform/, name);
+  }
+});

@@ -6,14 +6,14 @@ Use this guide to find a picture on screen, identify its source and reuse it in 
 
 ## Screen index
 
-Both games:
+### Both games
 
 | Where you see it | Main artwork | Where it is assembled |
 | --- | --- | --- |
 | First lesson and live shift | Praline, street, customers, ingredient blocks, bottle, pips, trays and timers | [tutorial.js](dist/tutorial.js) · `teach()` and [shop.js](dist/shop.js) · `ShopView` |
 | Help | Chocolates, ingredient blocks | [cards.js](dist/cards.js) · `help()` |
 
-The endless game:
+### Endless game
 
 | Where you see it | Main artwork | Where it is assembled |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ The endless game:
 | Learning a mould | Mould outline, honey pip, cog | [lesson.js](dist/copper/lesson.js) · `roll()` |
 | Closing card | Rank medal, the chef, meters | [dayend.js](dist/copper/dayend.js) · `dayEnd()` |
 
-Classic:
+### Classic
 
 | Where you see it | Main artwork | Where it is assembled |
 | --- | --- | --- |
@@ -91,13 +91,13 @@ Classic:
 | Port 1,1 | `quay` | 13 / — | Red sailing boat with a cream sail. Captain Brine trades cargo and handles work offers. In the endless game it takes the stall’s place after closing. |
 | Port 1,2 | `bazaar` | — / 6 | Striped stall of chocolates and jars. Captain Brine sells from it by day. After closing he buys leftovers from the boat. |
 
-Change the order of the eight `shops` in [scenes.js](dist/scenes.js) only if the sheet order changes. `.house.port` and `.house.bazaar` select the two port frames in [town.css](dist/village/town.css). Move a destination with `SPOTS.tall` and `SPOTS.wide`. Those numbers control horizontal centre, baseline and scale, independently of the artwork. In the endless game, `SPOTS` in [lane.js](dist/copper/lane.js) says where a shop stands when it is none to four doors from the middle.
+Change the order of the eight entries in `SHEET` in [scenes.js](dist/scenes.js) only if the sheet order changes. `.house.port` and `.house.bazaar` select the two port frames in [town.css](dist/village/town.css). Move a destination with `SPOTS.tall`, `SPOTS.wide` and `SPOTS.short`. Those numbers control horizontal centre, baseline and scale, independently of the artwork. In the endless game, `SPOTS` in [lane.js](dist/copper/lane.js) says where a shop stands when it is none to four doors from the middle.
 
 ## People
 
 <img src="dist/village/portraits.webp" width="465" alt="Guest and guide portraits, with an extra pip in the last cell">
 
-[**portraits.webp**](dist/village/portraits.webp) · 1448 × 1086 · 4 × 3. Use `person(id)`, `person(id, 'happy')` or `person(id, 'cross')` for the queue, shops, customer list, conversations and results. [art.js](dist/art.js) stores `bounds` as **x, y, width, height** and adds extra clipping for Sel and Praline. The reaction heart or red burst is an overlay.
+[**portraits.webp**](dist/village/portraits.webp) · 1448 × 1086 · 4 × 3. Use `person(id)`, `person(id, 'happy')` or `person(id, 'cross')` for the queue, shops, customer list, conversations and results. [art.js](dist/art.js) stores `PORTRAITS` as **x, y, width, height** and adds extra clipping for Sel and Praline. The reaction heart or red burst is an overlay.
 
 | Cell | ID | Guest day C / E | Description and role |
 | --- | --- | --- | --- |
@@ -171,13 +171,13 @@ With reduced motion each part of the work is one still picture (`STILL`). The la
 
 <img src="dist/village/mixes.webp" width="345" alt="Round and square ingredient buttons above three syrup jars">
 
-[**mixes.webp**](dist/village/mixes.webp) · 1254 × 1254 · 3 × 3. The machine, flying blocks and recipe help use `block(kind)`. It picks the round frame in the endless game and the square one in Classic. The syrup jars use `icon(id)`.
+[**mixes.webp**](dist/village/mixes.webp) · 1254 × 1254 · 3 × 3. `block(kind)` picks a plain round disc for the endless game or a rounded square for Classic. `block(kind, true)` gives the round piece that flies to the bottle. `square(kind)` picks a square for mixer previews. The bonus star is a separate game cue. The syrup jars use `icon(id)`.
 
 | Cell | Frame | How to use it |
 | --- | --- | --- |
-| 1,1 / 2,1 | `cream` / `creamTile` | Blue droplet on ivory. `block('cream')` makes the mix lighter. |
-| 1,2 / 2,2 | `caramel` / `caramelTile` | Cream swirl on amber. `block('caramel')` contributes equal cream and cocoa. |
-| 1,3 / 2,3 | `cocoa` / `cocoaTile` | Raised bean on chocolate. `block('cocoa')` makes the mix darker. |
+| 1,1 / 2,1 | `cream` / `creamTile` | Plain ivory glaze. `block('cream')` makes the mix lighter. |
+| 1,2 / 2,2 | `caramel` / `caramelTile` | Plain amber glaze. `block('caramel')` contributes equal cream and cocoa. |
+| 1,3 / 2,3 | `cocoa` / `cocoaTile` | Plain dark chocolate glaze. `block('cocoa')` makes the mix darker. |
 | 3,1 | `strawberry` | Pink fruit jar. Show in stock, purchasing and prizes. Drizzle colour `#e8476f`. |
 | 3,2 | `hazelnut` | Nut jar with teal ribbon. Stock, purchasing and prizes. Drizzle colour `#c98a4b`. |
 | 3,3 | `pistachio` | Green nut jar. Stock, purchasing and prizes. Drizzle colour `#8fb54a`. |
@@ -198,7 +198,7 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 | 1,4 | `leaf` | 4 | Curved leaf with a pressed vein. |
 | 2,1 | `shell` | 6 | Fan-shaped scallop shell with fluted ridges. |
 | 2,2 | `heart` | 8 | Rounded chocolate heart. Use `icon('heart')` for lives and affection. |
-| 2,3 | `pod` | 10 | Ribbed cacao pod. The machine’s cocoa bean uses a different sheet. |
+| 2,3 | `pod` | 10 | Ribbed cacao pod. Use `icon('cocoa')` for stock and `block('cocoa')` for the machine. |
 | 2,4 | `crown` | 12 | Three-point crown with raised studs. |
 | 3,1 | `bow` | 14 | Folded bow with a square centre. The red repair ribbon is a power-up. |
 | 3,2 | `rose` | 16 | Layered rose petals. |
@@ -218,7 +218,7 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 | 2,2 | `ship` | 40 | Three-masted ship on a wave, “Tall ship” in the game. |
 | 2,3 | `tortoise` | 44 | Tortoise with a bun and glasses, like Madame Praline. |
 
-- **Chocolate type.** The original image is milk chocolate. `white` and `dark` use the colour ramps in [sprites.js](dist/village/sprites.js). Each game’s `app.js` inserts `coatings` once so the SVG filters resolve.
+- **Chocolate type.** The original image is milk chocolate. `white` and `dark` use the colour ramps in [sprites.js](dist/village/sprites.js). [begin.js](dist/begin.js) inserts `coatings` once so the SVG filters resolve.
 - **Gold and fillings.** Pass `{ gold: true }` for gold and sparkle, or `{ filling: FILLINGS.strawberry.color }` for pink drizzle. Gold suppresses drizzle.
 - **Your own designs.** `choc('own', 'milk', { own })` draws what the player made. In Classic `own` is 144 cells: zero is empty, 1–3 follow the chocolate tone, and 4–6 are raspberry, mint and gold leaf. In the endless game it is a sheet with a mould or none, a syrup, a topping, nine inks and 24 × 24 dots.
 - **Outlines.** `SHAPES` in [art.js](dist/art.js) holds a 40 × 40 outline for every mould. Classic’s lesson traces it, and the endless game’s learning game rolls a pip around it.
@@ -343,6 +343,15 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 ## Fonts and audio
 
 Baloo 2 is the lettering of the interface, Oleo Script that of titles and names. Both load from Google Fonts, and the game falls back to system fonts without them. There are no sound files: [audio.js](dist/audio.js) makes every sound and tune with Web Audio.
+
+| Existing audio keys in [audio.js](dist/audio.js) | Where they play |
+| --- | --- |
+| `music('town')`, `music('night')`, `music('day')`, `music('rush')` | Title and morning lane, evening lane, normal shift and celebrations, rush hour. |
+| `cream`, `caramel`, `cocoa`, `full`, `pour`, `golden` | Ingredient taps, kettle capacity, discharge and golden mix. |
+| `feed`, `drop`, `golddrop` | Feeding and completed chocolates. |
+| `arrive`, `select`, `serve`, `cool`, `good`, `bad`, `coins`, `lost` | Queue, selection, serving, ratings and payment. |
+| `open`, `rush`, `close`, `tick`, `stamp`, `level` | Shift transitions, counting, rank reveal and achievements. |
+| `tap`, `buy`, `no`, `star`, `paper` | Navigation, purchases, unavailable actions, rewards and pages. |
 
 ## Editing and checking
 

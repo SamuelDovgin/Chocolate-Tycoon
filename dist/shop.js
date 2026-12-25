@@ -118,7 +118,7 @@ class ShopView {
     // The lesson hands its pips on to the first day just as they are, often with their mouths full.
     this.batch = day.pips.map(p => p.state === 'idle' ? {} : this.fed(p));
     this.still = calm();
-    this.e.tanks.innerHTML = day.tanks.map((_, i) => `<div class="tank" data-i="${i}" ${day.tanks.length > 1 ? 'role="button" tabindex="0"' : 'role="img"'}>${jar(i)}<span class="label"></span><span class="count"></span></div>`).join('')
+    this.e.tanks.innerHTML = day.tanks.map((_, i) => `<div class="tank" data-i="${i}" ${day.tanks.length > 1 ? 'role="button" tabindex="0"' : 'role="img"'}>${jar(i)}<span class="label"></span><span class="count"><b></b></span></div>`).join('')
       + (day.cfg.drain ? `<button class="round drain" aria-label="Empty the kettle">${icon('drain')}${cap('R')}</button>` : '');
     this.e.tanks.classList.toggle('two', day.tanks.length > 1);
     this.e.cells.forEach(c => { c.className = 'cell'; });
@@ -347,7 +347,9 @@ class ShopView {
       el.className = `tank ${i === d.active ? 'active' : ''} ${t.golden ? 'golden' : ''} ${t.type ?? 'none'} ${t.full ? 'full' : ''}`;
       const label = t.golden ? 'Golden' : t.type ? TYPE_NAME[t.type] : 'Empty';
       el.querySelector('.label').textContent = label;
-      el.querySelector('.count').textContent = t.full ? 'Full' : t.n;
+      const num = el.querySelector('.count b'), was = num.textContent;
+      num.textContent = t.full ? 'Full' : t.n;
+      if (t.full ? was !== 'Full' : t.n > Number(was)) this.bump(num, 1.3);
       if (d.tanks.length > 1) el.setAttribute('aria-pressed', i === d.active);
       el.setAttribute('aria-label', `Kettle ${i + 1}: ${label}, ${t.n} of ${t.size} blocks`);
     }
@@ -355,11 +357,10 @@ class ShopView {
     this.e.dial.classList.toggle('on', d.tank.n > 0);
   }
 
-  /** The kettle takes a block: the count hops, and the label too when the type has changed. */
+  /** The kettle takes a block: the label hops when the type has changed. The digits hopped as they changed. */
   plop() {
     const el = this.e.tanks.children[this.d.active];
     if (!el) return;
-    this.bump(el.querySelector('.count'));
     const type = this.d.tank.golden ? 'golden' : this.d.tank.type;
     if (type && this.shown.type && type !== this.shown.type) { el.classList.remove('turned'); void el.offsetWidth; el.classList.add('turned'); }
     this.shown.type = type;
@@ -388,8 +389,9 @@ class ShopView {
 
   // ---- little shows ------------------------------------------------------------------------
 
-  bump(el) { if (el && !calm()) el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 220 }); }
-  shake(el) { if (el && !calm()) el.animate([0, -5, 5, -3, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 280 }); }
+  // Both use their own property, so a `transform` that holds an element in its place is left alone.
+  bump(el, by = 1.14) { if (el && !calm()) el.animate([{ scale: '1' }, { scale: `${by}` }, { scale: '1' }], { duration: 220 }); }
+  shake(el) { if (el && !calm()) el.animate([0, -5, 5, -3, 3, 0].map(x => ({ translate: `${x}px 0` })), { duration: 280 }); }
 
   /** Sends a small picture along an arc from one point to another. */
   fly(html, a, b, { ms = 300, size = 30, arc = 40, from = 1, to = 1, then } = {}) {
@@ -549,9 +551,9 @@ class ShopView {
     star: ({ cell }) => { const b = box(this.e.cells[cell]); this.sparkle(b.cx, b.cy, '#ffd257', 10); this.float('+1 star', b.cx, b.cy, 'gold'); this.e.cells[cell].classList.remove('starry'); sound('star'); },
     item: ({ slot, item }) => { const b = box(this.e.slots[slot]), t = box(this.e.items); this.fly(icon(item), { x: b.cx, y: b.cy }, { x: t.cx, y: t.cy }, { ms: 420, size: 32, then: () => this.drawItems(true) }); this.hint('use', `${ITEMS[item].name}: ${ITEMS[item].text} ${C.pocketKeeps(this.s) ? 'Tap it when you need it.' : 'Tap it before closing time, or it’s lost.'}`); },
     used: ({ item }) => { this.drawItems(); this.drawHearts(); sound('star'); toast(ITEMS[item].text, { ms: 1600, cls: 'gold' }); this.rushMarker(); },
-    noneed: () => { sound('no'); toast('No heart to mend yet.', { ms: 1400 }); },
+    noneed: () => { sound('no'); toast(copper ? 'You still have all your hearts.' : 'No heart to mend yet.', { ms: 1400 }); },
     gift: ({ slot }) => { const b = box(this.e.slots[slot]); this.fly(icon('gift'), { x: b.cx, y: b.cy }, { x: b.cx, y: b.y - 6 }, { ms: 700, size: 40, arc: 30 }); this.float('A gift!', b.cx, b.y + b.h * 0.3, 'gold'); sound('star'); },
-    delivery: ({ what }) => { toast(copper ? `Out of ${INGREDIENTS[what].name.toLowerCase()}. The Pantry is sending more at ${num(C.deliveryPrice(this.s, what))} gold a unit.` : 'You’ve run out. The Pantry is sending more, at more than twice the price.', { ms: 3000 }); this.root.classList.add('delivery'); },
+    delivery: ({ what }) => { toast(copper ? `Out of ${INGREDIENTS[what].name.toLowerCase()}. The Pantry is sending more, for ${num(C.deliveryPrice(this.s, what))} gold each.` : 'You’ve run out. The Pantry is sending more, at more than twice the price.', { ms: 3000 }); this.root.classList.add('delivery'); },
     pour: () => { this.drawTank(); sound('pour'); },
     swap: () => { this.drawTank(); sound('select'); },
     rush: () => { if (this.practice) return; toast('Rush hour!', { ms: 1500, cls: 'rush' }); sound('rush'); music('rush'); this.root.classList.add('rushing'); },

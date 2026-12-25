@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 
 process.env.PRALINE_EDITION = 'copper';
 const C = await import('../dist/career.js');
-const { Tank, KINDS, ShopDay } = await import('../dist/engine.js');
+const { Tank, KINDS, ShopDay, RULES } = await import('../dist/engine.js');
 const D = await import('../dist/copper/deals.js');
 const P = await import('../dist/copper/pips.js');
 const K = await import('../dist/copper/calendar.js');
-const { DESIGNS, FILLINGS, TOPPINGS, ITEMS, HEADLINES, STORY, MIXERS, PERKS, PLACES, STAGES, RENT, RENT_STEP, APRON_DAY } = await import('../dist/data.js');
+const { DESIGNS, FILLINGS, TOPPINGS, ITEMS, HEADLINES, STORY, MIXERS, PERKS, PLACES, STAGES, UPGRADES, RENT, RENT_STEP, APRON_DAY } = await import('../dist/data.js');
 const { SHAPES, choc } = await import('../dist/art.js');
 const { play } = await import('../tools/simulate.mjs');
 const W = await import('../dist/copper/works.js');
@@ -430,6 +430,26 @@ test('buying from one shop and selling to another never makes gold', () => {
   }
 });
 
+test('golden and plain leftovers lie apart, and you give away or sell the one you picked', () => {
+  const s = close(morning(18)), from = (design, price, gold) => ({ ...(gold && { gold }), recipe: { design, price } });
+  s.leftovers.milk = [from('button', 700), from('button', 700, true), from('button', 700), from('button', 700, true), from('button', 700)];
+  s.leftovers.dark = [from('crown', 900), from('button', 700)];
+  assert.deepEqual(D.piles(s).map(x => [x.type, x.gold, x.design, x.list.length, x.lost.length]), [['milk', false, 'button', 3, 3], ['milk', true, 'button', 2, 1], ['dark', false, 'crown', 1, 0], ['dark', false, 'button', 1, 1]]);
+  assert.equal(new Set(D.piles(s).map(x => x.key)).size, 4);
+  const [plain, golden] = D.piles(s), left = gold => s.leftovers.milk.filter(c => !!c.gold === gold).length;
+  assert.deepEqual(C.giveTo(s, 'tock', 'milk', plain.list[0]), { likes: false, golden: false, up: false });
+  assert.deepEqual([left(false), left(true)], [2, 2]);
+  assert.deepEqual(C.giveTo(s, 'nana', 'milk', golden.list[0]), { likes: true, golden: true, up: true });
+  assert.deepEqual([left(false), left(true)], [2, 1]);
+  assert.deepEqual(D.sellChocolates(s, [golden.list[1]]), { n: 1, gold: 350 });
+  assert.deepEqual([left(false), left(true)], [2, 0]);
+  assert.equal(D.sellChocolates(s, golden.list), null);                         // both are gone already
+  assert.equal(C.giveTo(s, 'otto', 'milk', golden.list[1]), null);
+  const early = close(morning(11));                                             // until the 13th nobody is choosy, at the door either
+  early.leftovers.milk = [from('button', 700)];
+  assert.equal(C.giveTo(early, 'tock', 'milk').likes, true);
+});
+
 test('the flea market pays a quarter for leftovers, and only for the ones it takes', () => {
   const s = close(morning(18));
   s.leftovers.dark = [{ gold: true, recipe: { price: 700 } }, { recipe: { price: 560 } }, { recipe: { price: 700 } }];
@@ -605,6 +625,20 @@ test('turning back the clock neither wipes out a debt nor makes one', () => {
     const back = D.ride(close(s), 'day');
     assert.deepEqual([back.gold, back.day, back.phase], [now, 33, 'morning']);
   }
+});
+
+test('a ticket says beforehand what it will leave you with', () => {
+  const s = morning(33, { gold: 50000 });
+  s.stars = 12;
+  C.openShop(s);
+  s.gold = 90000;
+  s.stars = 40;
+  close(s);
+  const said = D.landing(s, 'day'), back = D.ride(s, 'day');
+  assert.deepEqual([said.gold, said.stars, said.level], [45000, 12, back.level]);
+  assert.deepEqual([back.gold, back.stars], [said.gold, said.stars]);
+  s.gold = 100;                                        // it also says so to somebody who can't pay
+  assert.deepEqual([D.landing(s, 'day').gold, D.ride(s, 'day'), D.landing(s, 'week')], [45000, null, null]);
 });
 
 test('the other tickets lead three days, a week and up to a month back, and the sales book follows', () => {
@@ -850,7 +884,7 @@ test('any sum can go into a shop after closing: 10,000 is the first star, as rec
   assert.equal(s.gold, 4000);                          // never more than the last star takes
   assert.equal(D.invest(s, 'dairy', 1000), null);
   assert.equal(D.starsInAll(s), 35);
-  for (const place of C.KEPT) assert.equal(PERKS[place].length, 3, place);
+  for (const place of C.KEPT) assert.ok([1, 3, 5].every(n => D.perks(place)[n - 1] === PERKS[place][n] && PERKS[place][n].length > 10), place);
   C.sleep(s);
   assert.deepEqual(s.stock, { cream: 30, cocoa: 30, sugar: 30 });
   assert.equal(s.phase, 'morning');
@@ -888,6 +922,41 @@ test('pips keep to the recorded scores, and a pair leaves a seed that takes fift
   assert.equal(D.sellPip(s, young.id), 0);
   assert.equal(D.sellPip(s, a.id), P.worth(a));
   assert.equal(D.sellPip(s, b.id), 0);
+});
+
+test('the numbers on the cards are the ones the game uses', () => {
+  const text = (id, n = 1) => UPGRADES.find(u => u.id === id).steps[n - 1].text, set = (id, n) => Object.assign(morning(60), { gear: { [id]: n } }), day = (id, n) => C.dayConfig(set(id, n));
+  const says = (what, ...parts) => { for (const part of parts) assert.ok(what.includes(part), `"${what}" should say "${part}"`); };
+  for (const n of [1, 2]) {
+    says(text('kettle', n), `holds ${day('kettle', n).tankSize} blocks`, `instead of ${day('kettle', n - 1).tankSize}`);
+    says(text('counter', n), `holds ${C.trayRoom(set('counter', n))} chocolates`, `instead of ${C.trayRoom(set('counter', n - 1))}`);
+    says(text('dome', n), `Keeps ${C.keeps(set('dome', n))} `, `instead of ${C.keeps(set('dome', n - 1))}`);
+    says(text('bench', n), `${Math.round(100 * (day('bench', n).patience - 1))}% longer`);
+  }
+  for (const id of ['bell', 'sign']) says(text(id), `${day(id, 1).customers - day(id, 0).customers} more customer`);
+  says(text('pocket'), `carry ${C.pocketRoom(set('pocket', 1))} items instead of ${C.pocketRoom(set('pocket', 0))}`);
+  assert.deepEqual([C.pocketKeeps(set('pocket', 0)), C.pocketKeeps(set('pocket', 1))], [0, 3]);
+  assert.equal(day('till', 1).coinLife, 2);
+  assert.equal(C.overnight(set('icebox', 1)).cold, Infinity);
+  const { slow, quick, star, full } = Object.fromEntries(MIXERS.map(m => [m.id, m])), wave = (sizes = RULES.waveSizes) => sizes.reduce((n, w, i) => n + w * (i + 1), 0) / sizes.reduce((n, w) => n + w, 0);
+  says(slow.good, `for ${slow.cfg.life} seconds, not ${RULES.blockLife.toFixed(1)}`);
+  says(slow.bad, `every ${slow.cfg.gap} seconds, not ${RULES.waveGap.toFixed(1)}`);
+  says(quick.good, `${Math.round(100 * (RULES.waveGap / quick.cfg.gap - 1))}% more often`);
+  says(quick.bad, `after ${quick.cfg.life.toFixed(1)} seconds, not ${RULES.blockLife.toFixed(1)}`);
+  says(star.good, `${star.stars} more stars`);
+  assert.deepEqual([star.cfg.starLife, full.cfg.starLife], [2 * RULES.starLife, RULES.starLife / 2]);
+  for (const [m, ratio] of [[star, 0.85], [full, 1.33]]) assert.ok(Math.abs(wave(m.cfg.waveSizes) / wave() - ratio) < 0.02, `${m.name}: ${wave(m.cfg.waveSizes) / wave()}`);
+  const s = morning(60), rich = place => Object.assign(morning(60), { fund: { [place]: STAGES[4] } });
+  says(PERKS.atelier[3], `${C.starsToDraw(rich('atelier'))} stars, not ${C.starsToDraw(s)}`);
+  says(PERKS.nursery[3], `${C.sprout(rich('nursery'))} days, not ${C.sprout(s)}`);
+  says(PERKS.clock[5], `${C.dayConfig(rich('clock')).length - C.dayConfig(s).length} seconds`);
+  assert.equal(C.deliveryPrice(s, 'sugar'), 60);
+  says(PERKS.pantry[3], '60 gold each');
+  for (const [grade] of D.SEEDS) {
+    const t = Object.assign(rich('nursery'), { gold: 1e7 });
+    assert.ok(D.buySeed(t, grade));
+    assert.equal(t.seeds.at(-1).pip.level, D.seedLevel(t, grade), grade);
+  }
 });
 
 test('a pip from a golden seed now and then makes two from one helping', () => {

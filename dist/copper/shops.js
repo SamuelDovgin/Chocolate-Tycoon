@@ -2,32 +2,42 @@
 
 import * as C from '../career.js';
 import * as D from './deals.js';
-import { GRADES } from './pips.js';
 import { TYPES } from '../engine.js';
-import { GUESTS, DESIGNS, UPGRADES, INGREDIENTS, FILLINGS, EXTRAS, ITEMS, MIXERS, PACK, TYPE_NAME, THANKS, APRON_DAY, SHARES, extraName } from '../data.js';
+import { GUESTS, PLACES, DESIGNS, UPGRADES, INGREDIENTS, FILLINGS, EXTRAS, ITEMS, MIXERS, STAGES, PACK, TYPE_NAME, THANKS, APRON_DAY, SHARES, extraName } from '../data.js';
+import { GRADES } from './pips.js';
 import { person, choc, icon } from '../art.js';
 import { sheet, num, toast, esc, calm } from '../stage.js';
 import { sound } from '../audio.js';
-import { closer, hearts } from '../cards.js';
+import { closer } from '../cards.js';
 import { visitsFrom } from '../edition.js';
 import { roll } from './lesson.js';
 import { desk } from './desk.js';
 import { sellWork, workBack } from './works.js';
 import { stamp, until } from './calendar.js';
-import { arc, choices, shelf, head, price, facts, bar, act, why, rating, body, lacking, buying, selling, questDone } from './board.js';
-import { moulds, pips, mixerPic, fitted, mouldTile, mouldPanel, pipPanel, scores, piece } from './pages.js';
+import { arc, choices, shelf, head, price, facts, bar, act, why, pros, change, rating, body, lacking, buying, selling, questDone } from './board.js';
+import { moulds, pips, mixerPic, fitted, mouldTile, mouldPanel, pipPanel, seedPanel, tooGood, scores, piece, spoils, extraText, loves } from './pages.js';
 import { talk, tell, sure, note } from './talk.js';
 
 const PLAIN = { pantry: 'the Pantry', dairy: 'the Dairy', glasshouse: 'the Glasshouse', atelier: 'the Atelier', sundries: 'Odds & Ends', clock: 'the Clock tower', nursery: 'the Nursery' };
 
+/** The day from which you can invest in a shop. */
+const opens = place => Math.max(PLACES.find(p => p.id === place).from, SHARES.from[place] ?? SHARES.fromElse);
+/** Why a shop won't sell something yet: it needs stars, or your shop a level. Says what to do about it. */
+function locked(s, place, { stars = 0, level = 1, day = 1 }) {
+  const all = `${stars} star${stars > 1 ? 's' : ''}`;
+  if (C.stage(s, place) < stars) return C.sharesOpen(s, place) ? `Locked until this shop has ${all}. For that, invest ${num(STAGES[stars - 1] - D.fund(s, place).have)} more gold here in the evening.` : `Locked until this shop has ${all}. You can invest here from ${stamp(opens(place))}.`;
+  return s.level < level ? `Locked until your shop is level ${level}. It’s level ${s.level} now.` : s.day < day ? `On sale from ${stamp(day)}.` : '';
+}
+/** The same on the corner of a tile, in a word. */
+const lockMark = (s, place, { stars = 0, level = 1, day = 1 }) => C.stage(s, place) < stars ? 'Invest' : s.level < level ? `Level ${level}` : s.day < day ? stamp(day).replace(/(\w{3})\w*$/, '$1') : '';
+
 /** The buttons of a shop: [key, name] and, if it can't be done just now, why not. */
 function offers(s, p) {
   if (p.id === 'shop') return s.phase === 'evening' ? [['sleep', 'Next day'], ['save', 'Next day, and save']] : [['open', 'Open the shop'], ['moulds', 'Change chocolate'], ['pips', 'Change pips']];
-  if (s.phase !== 'evening') return { dairy: [['bulk', 'Buy']], glasshouse: [['bulk', 'Buy']], atelier: [['buy', 'Buy'], ['sell', 'Sell'], ['learn', 'Learn']], clock: [['tickets', 'Tickets', 'The Professor sells tickets after closing.'], ['present', 'Give a present', 'After closing.'], ['invest', 'Invest', 'After closing.']] }[p.id] ?? [['buy', 'Buy'], ['sell', 'Sell']];
+  if (s.phase !== 'evening') return { dairy: [['bulk', 'Buy']], glasshouse: [['bulk', 'Buy']], atelier: [['buy', 'Buy'], ['sell', 'Sell'], ['learn', 'Learn']], clock: [['tickets', 'Tickets', 'Come back in the evening, after your shop has closed.'], ['present', 'Give a present', 'You can do that in the evening.'], ['invest', 'Invest', 'You can do that in the evening.']] }[p.id] ?? [['buy', 'Buy'], ['sell', 'Sell']];
   const first = { clock: [['tickets', 'Tickets']], nursery: [['mate', 'Pairing']], atelier: [['draw', 'Designing']], bazaar: [['leftovers', 'Sell']] }[p.id] ?? [];
-  const present = ['present', 'Give a present', s.day < visitsFrom ? `The neighbours like a visit from ${stamp(visitsFrom)}.` : TYPES.every(t => !s.leftovers[t].length) ? 'You have nothing left over tonight.' : ''];
-  const from = Math.max(p.from, SHARES.from[p.id] ?? SHARES.fromElse);
-  return [...first, present, ...(C.KEPT.includes(p.id) ? [['invest', 'Invest', C.sharesOpen(s, p.id) ? '' : `Nobody here is looking for a partner until ${stamp(from)}.`]] : [])];
+  const present = ['present', 'Give a present', s.day < visitsFrom ? `You can give presents from ${stamp(visitsFrom)}.` : TYPES.every(t => !s.leftovers[t].length) ? 'You have nothing left over tonight.' : ''];
+  return [...first, present, ...(C.KEPT.includes(p.id) ? [['invest', 'Invest', C.sharesOpen(s, p.id) ? '' : `You can invest here from ${stamp(opens(p.id))}.`]] : [])];
 }
 
 /** Everything that can be done in a shop. Resolves to what the lane does next: 'open', 'sleep', 'save', { state } or nothing. */
@@ -49,8 +59,8 @@ export async function visit(s, save, p, news) {
 function night(s) {
   const next = C.overnight(s), kept = TYPES.reduce((n, t) => n + next.shelf[t].length, 0), all = TYPES.reduce((n, t) => n + s.leftovers[t].length, 0), lost = Math.floor(s.stock.cream - next.cream);
   return [
-    kept ? `${kept} chocolate${kept === 1 ? '' : 's'} will keep until morning${all > kept ? `, and ${all - kept} won’t` : ''}.` : '',
-    lost > 0 && !C.freeStock(s) ? `${lost} cream will go off.` : '', s.hearts < 3 ? `You’ll have ${next.hearts} of 3 hearts.` : '', C.rentDue(s) ? 'The bank’s man is at the door.' : '',
+    all ? `${kept} of your ${all} leftover chocolate${all === 1 ? '' : 's'} will keep until tomorrow.${all > kept ? ' The rest are thrown away.' : ''}` : '',
+    lost > 0 && !C.freeStock(s) ? `${lost} cream will spoil.` : '', s.hearts < 3 ? `You’ll start with ${next.hearts} of 3 hearts.` : '', C.rentDue(s) ? 'The rent for this month is due tonight.' : '',
   ].filter(Boolean).join(' ') || 'Everything is put away.';
 }
 
@@ -83,13 +93,13 @@ function pantry(s, save, p) {
       { key: 'today', pic: icon('basket'), name: 'Everything for today', mark: C.restock(s).cost ? '' : 'done' },
       ...Object.entries(INGREDIENTS).map(([k, x]) => ({ key: 'pack:' + k, pic: icon(k), name: x.name, count: Math.floor(s.stock[k]) })),
       ...(s.day >= 14 ? Object.keys(EXTRAS).map(k => ({ key: 'syrup:' + k, pic: icon(k), name: extraName(k), count: s.syrup[k] })) : []),
-      ...D.bulk(s, 'pantry').map((lot, i) => ({ key: 'bulk:' + i, pic: icon('sugar'), name: `${lot.n} sugar`, mark: lot.open ? '' : '1 star', count: lot.n })),
+      ...D.bulk(s, 'pantry').map((lot, i) => ({ key: 'bulk:' + i, pic: icon('sugar'), name: `${lot.n} sugar`, lot, mark: lockMark(s, 'pantry', lot), count: lot.n })),
     ],
     panel: x => {
       const [kind, id] = x.key.split(':'), { packs } = C.restock(s);
-      if (kind === 'today') return head(x.pic, x.name) + `<p>${cost(x.key) ? 'As much as a busy day takes, on top of what you have.' : 'You’re set for today. Anything more is for the days after.'}</p>` + (cost(x.key) ? facts(Object.entries(packs).filter(e => e[1]).map(([k, m]) => [INGREDIENTS[k].name, m * PACK]), 'scores') + price(cost(x.key)) + act('Buy', 'buy', { off: s.gold < cost(x.key) }) : '');
-      if (kind === 'bulk') return head(x.pic, x.name) + price(cost(x.key)) + '<p>By the hundred, for about half the price.</p>' + (x.mark ? why('For partners. It takes the Pantry’s first star.') : steps(n, cost(x.key)) + act('Buy', 'buy'));
-      return head(x.pic, x.name, `In stock: ${x.count}`) + facts([[`${PACK} for`, `${num(cost(x.key))} gold`]]) + `<p>${kind === 'pack' ? INGREDIENTS[id].note : `${FILLINGS[id] ? 'Chocolates with it sell' : 'For your own designs. They sell'} for ${Math.round(EXTRAS[id].add * 100)}% more.`}</p>` + steps(n, cost(x.key)) + act('Buy', 'buy', { off: s.gold < n * cost(x.key) });
+      if (kind === 'today') return head(x.pic, x.name) + `<p>${cost(x.key) ? 'What you still need for a busy day:' : 'You have enough for a busy day.'}</p>` + (cost(x.key) ? facts(Object.entries(packs).filter(e => e[1]).map(([k, m]) => [INGREDIENTS[k].name, m * PACK]), 'scores') + price(cost(x.key)) + act('Buy', 'buy', { off: s.gold < cost(x.key) }) : '');
+      if (kind === 'bulk') return head(x.pic, x.name, `In stock: ${Math.floor(s.stock.sugar)}`) + price(cost(x.key)) + facts([['Usual price', `${num(C.packPrice(s, 'sugar') / PACK * x.lot.n)} gold`]]) + (x.mark ? why(locked(s, 'pantry', x.lot)) : steps(n, cost(x.key)) + act('Buy', 'buy', { off: s.gold < n * cost(x.key) }));
+      return head(x.pic, x.name, `In stock: ${x.count}`) + facts([[`${PACK} for`, `${num(cost(x.key))} gold`]]) + `<p>${kind === 'pack' ? `${INGREDIENTS[id].note} ${spoils(s, id)}` : extraText(id)}</p>` + steps(n, cost(x.key)) + act('Buy', 'buy', { off: s.gold < n * cost(x.key) });
     },
     acts: {
       pick: (k, { pick }) => { pick(k); n = 1; sound('select'); },
@@ -108,9 +118,9 @@ function grower(s, save, p) {
   let n = 1;
   return shelf(s, {
     title: 'Buy', place: p,
-    list: () => D.bulk(s, p.id).map((lot, i) => ({ key: 'lot' + i, i, lot, pic: icon(lot.what), name: `${lot.n} ${lot.what}`, count: lot.n, mark: lot.open ? '' : '1 star' })),
-    panel: ({ lot, pic, name }) => head(pic, name[0].toUpperCase() + name.slice(1), `In stock: ${Math.floor(s.stock[lot.what])}`) + price(lot.cost) + facts([['At the Pantry', `${num(C.packPrice(s, lot.what) / PACK * lot.n)} gold`]])
-      + `<p>${lot.what === 'cream' ? (C.overnight(s).cold === Infinity ? 'Your ice box keeps all of it.' : 'Cream goes off overnight without an ice box.') : 'Cocoa keeps.'}</p>` + (lot.open ? steps(n, lot.cost) + act('Buy', 'buy', { off: s.gold < n * lot.cost }) : why('For partners. It takes this shop’s first star.')),
+    list: () => D.bulk(s, p.id).map((lot, i) => ({ key: 'lot' + i, i, lot, pic: icon(lot.what), name: `${lot.n} ${lot.what}`, count: lot.n, mark: lockMark(s, p.id, lot) })),
+    panel: ({ lot, pic, name }) => head(pic, name[0].toUpperCase() + name.slice(1), `In stock: ${Math.floor(s.stock[lot.what])}`) + price(lot.cost) + facts([['Price at the Pantry', `${num(C.packPrice(s, lot.what) / PACK * lot.n)} gold`]])
+      + `<p>${spoils(s, lot.what)}</p>` + (lot.open ? steps(n, lot.cost) + act('Buy', 'buy', { off: s.gold < n * lot.cost }) : why(locked(s, p.id, lot))),
     acts: {
       pick: (k, { pick }) => { pick(k); n = 1; sound('select'); },
       less: () => { n = Math.max(1, n - 1); sound('tap'); }, more: () => { n = Math.min(20, n + 1); sound('tap'); },
@@ -119,30 +129,29 @@ function grower(s, save, p) {
   });
 }
 
-const SNAG = { gone: 'Sold out until tomorrow.', pocket: 'Your apron is full.', house: 'Your house is full. Twelve pips and seeds is all it holds.' };
+const SNAG = { gone: 'Sold out until tomorrow.', pocket: 'Your apron is full. Use something first.', house: 'You have no room. There is space for 12 pips and seeds.' };
 function sundries(s, save, p) {
-  const stars = C.stage(s, 'sundries'), star = n => `${n} star${n === 1 ? '' : 's'}`;
+  const needs = (x, day) => ({ stars: x.stage, level: x.level, day });
   return shelf(s, {
     title: 'Buy', place: p, bare: 'Everything in here is yours already.',
     list: () => [
       ...(s.day >= APRON_DAY ? Object.keys(ITEMS).map(id => ({ key: 'item:' + id, pic: icon(id), name: ITEMS[id].name, dim: C.itemSnag(s, id) === 'gone' })) : []),
       ...[
-        ...MIXERS.filter(m => !s.mixers.includes(m.id)).map(m => ({ key: 'mixer:' + m.id, pic: mixerPic(m.id), name: m.name, level: m.level, mark: stars < m.stage ? star(m.stage) : s.level < m.level ? `${m.level}` : '' })),
-        ...UPGRADES.filter(u => C.nextStep(s, u.id)).map(u => { const next = C.nextStep(s, u.id); return { key: 'gear:' + u.id, pic: fitted(u.id, C.step(s, u.id)), name: next.name, level: next.level, mark: stars < (next.stage ?? 0) ? star(next.stage) : s.level < next.level ? `${next.level}` : s.day < C.gearDay(next) ? stamp(C.gearDay(next)).replace(/(\w{3})\w*$/, '$1') : '' }; }),
+        ...MIXERS.filter(m => !s.mixers.includes(m.id)).map(m => ({ key: 'mixer:' + m.id, pic: mixerPic(m.id), name: m.name, level: m.level, mark: lockMark(s, 'sundries', needs(m)) })),
+        ...UPGRADES.filter(u => C.nextStep(s, u.id)).map(u => { const next = C.nextStep(s, u.id); return { key: 'gear:' + u.id, pic: fitted(u.id, C.step(s, u.id)), name: next.name, level: next.level, mark: lockMark(s, 'sundries', needs(next, C.gearDay(next))) }; }),
       ].sort((a, b) => !!a.mark - !!b.mark || a.level - b.level),
     ],
     panel: x => {
       const [kind, id] = x.key.split(':');
-      if (kind === 'item') { const snag = C.itemSnag(s, id), cost = C.itemPrice(s, id); return head(x.pic, x.name, 'For your apron') + price(cost) + `<p>${ITEMS[id].text}</p>` + (SNAG[snag] ? why(SNAG[snag]) : act('Buy', 'buy', { off: s.gold < cost })) + why(C.pocketRoom(s) > 1 ? 'Your apron holds three.' : 'Without pockets you can carry one.'); }
-      const locked = (stage, level, day = 1) => stars < stage ? `For partners. It takes ${star(stage)} here.` : s.level < level ? `For a shop of level ${level}.` : s.day < day ? `From ${stamp(day)}.` : '';
-      if (kind === 'mixer') { const m = C.mixer(id), cost = D.mixerPrice(s, id), no = locked(m.stage, m.level); return head(x.pic, m.name, 'Mixer') + price(cost, m.level) + `<p>${m.good} ${m.bad}</p>` + (no ? why(no) : act('Buy', 'buy', { off: s.gold < cost })); }
-      const next = C.nextStep(s, id), now = C.step(s, id), cost = C.stepPrice(s, id), no = locked(next.stage ?? 0, next.level, C.gearDay(next));
-      return head(x.pic, next.name, 'For the shop') + price(cost, next.level) + `<p>${next.text}${now ? ` It takes the place of your ${C.upgrade(id).steps[now - 1].name.toLowerCase()}.` : ''}</p>` + (no ? why(no) : act('Buy', 'buy', { off: s.gold < cost }));
+      if (kind === 'item') { const snag = C.itemSnag(s, id), cost = C.itemPrice(s, id); return head(x.pic, x.name, 'Works once') + price(cost) + `<p>${ITEMS[id].text}</p>` + (SNAG[snag] ? why(SNAG[snag]) : act('Buy', 'buy', { off: s.gold < cost })) + why(`Tap it while the shop is open to use it. ${C.pocketKeeps(s) ? `You can carry ${C.pocketRoom(s)}, and keep what you don’t use.` : 'You can carry 1. If you don’t use it today, it’s gone at closing time.'}`); }
+      if (kind === 'mixer') { const m = C.mixer(id), cost = D.mixerPrice(s, id), no = locked(s, 'sundries', needs(m)); return head(x.pic, m.name, 'Mixer') + price(cost, m.level) + pros(m) + (no ? why(no) : act('Buy', 'buy', { off: s.gold < cost }) + why('Switch mixers any morning in Menu, Sundries.')); }
+      const next = C.nextStep(s, id), now = C.step(s, id), cost = C.stepPrice(s, id), no = locked(s, 'sundries', needs(next, C.gearDay(next)));
+      return head(x.pic, next.name, 'Works every day') + price(cost, next.level) + `<p>${next.text}${now ? ` Replaces your ${C.upgrade(id).steps[now - 1].name.toLowerCase()}.` : ''}</p>` + (no ? why(no) : act('Buy', 'buy', { off: s.gold < cost }));
     },
     acts: { buy: async (_, { item }) => {
       const [kind, id] = item.key.split(':');
       if (kind === 'item') return void await buying(s, save, C.itemPrice(s, id), () => C.buyItem(s, id));
-      if (kind === 'mixer') return void await buying(s, save, D.mixerPrice(s, id), () => D.buyMixer(s, id), { done: `${C.mixer(id).name} is on. You can change it in the menu, under Sundries.` });
+      if (kind === 'mixer') return void await buying(s, save, D.mixerPrice(s, id), () => D.buyMixer(s, id), { done: `You’re using ${C.mixer(id).name} now. You can switch in the menu, under Sundries.` });
       await buying(s, save, C.stepPrice(s, id), () => C.buyUpgrade(s, id));
     } },
   });
@@ -151,40 +160,40 @@ function sundries(s, save, p) {
 /** Moulds for sale at the Atelier. */
 const rack = (s, save, p) => shelf(s, {
   title: 'Buy', place: p, bare: 'You have every mould there is.',
-  list: () => DESIGNS.filter(d => !(d.id in s.designs)).map(d => mouldTile(s, d.id, { mark: s.level < d.level ? String(d.level) : '' })),
-  panel: x => { const cost = C.mouldPrice(s, x.key); return mouldPanel(s, x.key, cost) + (x.mark ? why(`For a shop of level ${x.mark}.`) : '<p>You learn it before you use it.</p>' + act('Buy', 'buy', { off: s.gold < cost })); },
-  acts: { buy: async (_, { item }) => { if (await buying(s, save, C.mouldPrice(s, item.key), () => C.buyDesign(s, item.key), { done: 'Bought. Now learn it.' })) return learn(s, save, p, item.key); } },
+  list: () => DESIGNS.filter(d => !(d.id in s.designs)).map(d => mouldTile(s, d.id, { mark: lockMark(s, 'atelier', { level: d.level }) })),
+  panel: x => { const cost = C.mouldPrice(s, x.key), { level } = C.design(x.key); return mouldPanel(s, x.key, cost, level) + (x.mark ? why(locked(s, 'atelier', { level })) : `<p>You also have to learn it here: pass a test for ${num(C.lessonPrice(s, x.key))} gold a try, or pay ${C.lessonStars(x.key)} stars.</p>` + act('Buy', 'buy', { off: s.gold < cost })); },
+  acts: { buy: async (_, { item }) => { if (await buying(s, save, C.mouldPrice(s, item.key), () => C.buyDesign(s, item.key), { done: 'It’s yours. Learn it now, and you can use it.' })) return learn(s, save, p, item.key); } },
 });
 
 function nursery(s, save, p) {
   return shelf(s, {
     title: 'Buy', place: p,
     list: () => [
-      ...s.market.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: x.level > s.level ? String(x.level) : '' })),
-      ...D.SEEDS.map(([grade, stars]) => ({ key: 'seed:' + grade, grade, stars, pic: icon('seed'), name: GRADES[grade].name, mark: C.stage(s, 'nursery') < stars ? `${stars} star${stars > 1 ? 's' : ''}` : '' })),
+      ...s.market.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: lockMark(s, 'nursery', x) })),
+      ...D.SEEDS.map(([grade, stars]) => ({ key: 'seed:' + grade, grade, stars, pic: icon('seed'), name: GRADES[grade].name, mark: lockMark(s, 'nursery', { stars }) })),
     ],
     panel: x => {
       const cost = x.x ? C.pipPrice(s, x.x) : D.seedPrice(s, x.grade), full = !C.roomForPip(s) ? why(SNAG.house) : '';
-      return x.x ? pipPanel(x.x, cost) + (full || act('Buy', 'buy', { off: s.gold < cost }))
-        : head(x.pic, x.name, `Sprouts in ${C.sprout(s)} days`) + price(cost) + `<p>${GRADES[x.grade].text}</p>` + (x.mark ? why(`For partners. It takes ${x.mark} here.`) : full || act('Buy', 'buy', { off: s.gold < cost }));
+      return x.x ? pipPanel(s, x.x, cost) + (full || act('Buy', 'buy', { off: s.gold < cost })) + (x.mark ? why(tooGood(s, x.x.level)) : '')
+        : head(x.pic, x.name, `Sprouts in ${C.sprout(s)} days`) + price(cost) + `<p>${GRADES[x.grade].text}</p>` + (x.mark ? why(locked(s, 'nursery', x)) : facts([['Its level will be', D.seedLevel(s, x.grade)]]) + (full || act('Buy', 'buy', { off: s.gold < cost })));
     },
-    acts: { buy: async (_, { item }) => void await (item.x ? buying(s, save, C.pipPrice(s, item.x), () => C.buyPip(s, item.x.id), { done: `${item.x.name} moves in. Put it to work in the menu, under Pips.` }) : buying(s, save, D.seedPrice(s, item.grade), () => D.buySeed(s, item.grade), { done: `It sprouts in ${C.sprout(s)} days.` })) },
+    acts: { buy: async (_, { item }) => void await (item.x ? buying(s, save, C.pipPrice(s, item.x), () => C.buyPip(s, item.x.id), { done: `${item.x.name} is yours. Put it to work in the menu, under Pips.` }) : buying(s, save, D.seedPrice(s, item.grade), () => D.buySeed(s, item.grade), { done: `In ${C.sprout(s)} days it grows into a pip.` })) },
   });
 }
 
 const CARGO = {
-  crate: o => [icon(o.what), `${o.n} ${o.what}`, `Mrs. Crumb would ask ${num(o.was)} gold.`],
-  item: o => [icon(o.id), ITEMS[o.id].name, `${ITEMS[o.id].text} It goes in your apron.`],
-  stars: o => [icon('star'), `${o.n} stars`, 'They fell on the deck one clear night.'],
-  seed: (o, s) => [icon('seed'), 'A fine seed', `From somewhere warm. It sprouts in ${C.sprout(s)} days.`],
-  mould: (o, s) => [choc(o.id, 'milk'), `${C.design(o.id).name} mould`, `Sells for ${num(C.sellsFor(s, C.design(o.id).price))}, and you needn’t wait for level ${C.design(o.id).level}. You still have to learn it.`],
-  syrup: o => [icon(o.id), `${FILLINGS[o.id].name} syrup`, `${o.n} portions, cheaper than at the Pantry.`],
+  crate: o => [icon(o.what), `${o.n} ${o.what}`, `The same at the Pantry costs ${num(o.was)} gold.`],
+  item: o => [icon(o.id), ITEMS[o.id].name, `${ITEMS[o.id].text} It goes into your apron.`],
+  stars: o => [icon('star'), `${o.n} stars`, 'For your jar. At the Atelier you can pay with stars.'],
+  seed: (o, s) => [icon('seed'), GRADES.fine.name, `In ${C.sprout(s)} days it grows into a pip of level ${D.seedLevel(s, 'fine')}, about 10% stronger than from a normal seed.`],
+  mould: (o, s) => [choc(o.id, 'milk'), `${C.design(o.id).name} mould`, `Each one sells for ${num(C.sellsFor(s, C.design(o.id).price))} gold. Here you can buy it before level ${C.design(o.id).level}. You still have to learn it at the Atelier.`],
+  syrup: o => [icon(o.id), `${FILLINGS[o.id].name} syrup`, `${o.n} portions, for less than at the Pantry. ${extraText(o.id)}`],
 };
 function stall(s, save, p) {
   return shelf(s, {
     title: 'Buy', place: p,
     list: () => s.cargo.list.map((o, i) => { const [pic, name, text] = CARGO[o.kind](o, s); return { key: 'c' + i, i, o, pic, name, text, dim: o.gone }; }),
-    panel: x => { const snag = x.o.gone ? 'gone' : C.cargoSnag(s, x.o); return head(x.pic, x.name[0].toUpperCase() + x.name.slice(1)) + price(x.o.cost) + `<p>${x.text}</p>` + (snag === 'gone' ? why('Sold.') : SNAG[snag] ? why(SNAG[snag]) : act('Buy', 'buy', { off: s.gold < x.o.cost })) + why(`New stock ${until(C.nextTide(s) - s.day)}.`); },
+    panel: x => { const snag = x.o.gone ? 'gone' : C.cargoSnag(s, x.o); return head(x.pic, x.name[0].toUpperCase() + x.name.slice(1)) + price(x.o.cost) + `<p>${x.text}</p>` + (snag === 'gone' ? why('Sold.') : SNAG[snag] ? why(SNAG[snag]) : act('Buy', 'buy', { off: s.gold < x.o.cost })) + why(`The Captain has new things ${until(C.nextTide(s) - s.day)}.`); },
     acts: { buy: async (_, { item }) => { const out = await buying(s, save, item.o.cost, () => C.buyCargo(s, item.i)); await questDone(out?.quest); } },
   });
 }
@@ -197,25 +206,26 @@ const cupboard = (s, save, p) => shelf(s, {
     ...Object.keys(INGREDIENTS).filter(k => D.resale(s, k).gold > 0 && !C.freeStock(s)).map(k => ({ key: k, pic: icon(k), name: INGREDIENTS[k].name, count: Math.floor(s.stock[k]), ...D.resale(s, k) })),
     ...Object.keys(EXTRAS).filter(k => s.syrup[k]).map(k => ({ key: k, pic: icon(k), name: extraName(k), count: s.syrup[k], n: Math.min(PACK, s.syrup[k]), gold: D.syrupBack(s, k), syrup: true })),
   ],
-  panel: x => head(x.pic, x.name, `In stock: ${x.count}`) + facts([[`Mrs. Crumb takes ${x.n} for`, `${num(x.gold)} gold`]]) + act(`Sell ${x.n}`, 'sell'),
+  panel: x => head(x.pic, x.name, `In stock: ${x.count}`) + facts([[`You get, for ${x.n}`, `${num(x.gold)} gold`]]) + act(`Sell ${x.n}`, 'sell'),
   acts: { sell: async (_, { item }) => void await selling(save, item.gold, () => item.syrup ? D.sellSyrup(s, item.key) : D.sellPack(s, item.key), { text: `Sell ${item.n} for ${num(item.gold)} gold?` }) },
 });
 
 const secondhand = (s, save, p) => shelf(s, {
   title: 'Sell', place: p, bare: 'Nothing here that Otto could use.',
   list: () => [
-    ...(s.gifts ? [{ key: 'gift', pic: icon('gift'), name: 'Gift box', count: s.gifts, gold: D.BOX, text: 'He doesn’t ask what’s inside.', f: () => D.sellBox(s) }] : []),
+    ...(s.gifts ? [{ key: 'gift', pic: icon('gift'), name: 'Gift box', count: s.gifts, gold: D.BOX, text: 'What Otto pays for it unopened. There may be more in it, or nothing.', f: () => D.sellBox(s) }] : []),
     ...s.pocket.map((id, i) => ({ key: 'item' + i, pic: icon(id), name: ITEMS[id].name, gold: D.itemBack(s, id), text: ITEMS[id].text, f: () => D.sellItem(s, i) })),
     ...s.mixers.filter(id => D.mixerBack(id)).map(id => ({ key: id, pic: mixerPic(id), name: C.mixer(id).name, gold: D.mixerBack(id), text: C.mixer(id).good, mark: s.mixer === id ? 'on' : '', f: () => D.sellMixer(s, id) })),
   ],
-  panel: x => head(x.pic, x.name) + price(x.gold) + `<p>${x.text}</p>` + (x.mark ? why('In use.') : act('Sell', 'sell')),
+  panel: x => head(x.pic, x.name) + price(x.gold) + `<p>${x.text}</p>` + (x.mark ? why('You’re using it. To sell it, switch to another mixer first, in the menu under Sundries.') : act('Sell', 'sell')),
   acts: { sell: async (_, { item }) => void await selling(save, item.gold, item.f) },
 });
 
+const INUSE = 'You’re using it. To sell it, pick another mould first, in the menu under Moulds.';
 const oldMoulds = (s, save, p) => shelf(s, {
   title: 'Sell', place: p,
   list: () => DESIGNS.filter(d => d.id in s.designs).map(d => mouldTile(s, d.id, { mark: D.mouldInUse(s, d.id) ? 'on' : s.designs[d.id] ? '' : 'learn' })),
-  panel: x => mouldPanel(s, x.key, D.mouldBack(x.key)) + (x.mark === 'on' ? why('In use.') : act('Sell', 'sell')),
+  panel: x => mouldPanel(s, x.key, D.mouldBack(x.key)) + (x.mark === 'on' ? why(INUSE) : act('Sell', 'sell')),
   acts: { sell: async (_, { item }) => void await selling(save, D.mouldBack(item.key), () => D.sellMould(s, item.key), { text: `Sell the ${item.name} for ${num(D.mouldBack(item.key))} gold? You would have to buy and learn it again.` }) },
 });
 
@@ -223,7 +233,7 @@ const oldMoulds = (s, save, p) => shelf(s, {
 const ownDesigns = (s, save, p) => shelf(s, {
   title: 'Sell', place: p, bare: 'The Captain buys chocolates you have designed. You draw them at the Atelier, after closing.',
   list: () => s.works.map(w => mouldTile(s, w.id, { mark: s.trio.includes(w.id) ? 'on' : '' })),
-  panel: x => mouldPanel(s, x.key) + (x.mark ? why('In use.') : act('Sell', 'sell')),
+  panel: x => mouldPanel(s, x.key, workBack(C.mould(s, x.key))) + (x.mark ? why(INUSE) : act('Sell', 'sell')),
   acts: { sell: async (_, { item }) => { const gold = workBack(C.mould(s, item.key)); await selling(save, gold, () => sellWork(s, item.key), { text: `Sell the design ${esc(item.name)} for ${num(gold)} gold? You won’t get it back.`, who: 'brine' }); } },
 });
 
@@ -233,21 +243,26 @@ const oldPips = (s, save, p) => shelf(s, {
     ...s.pips.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: s.team.includes(x.id) ? 'on' : '' })),
     ...s.seeds.map((seed, i) => ({ key: 'seed' + i, i, seed, pic: icon('seed'), name: GRADES[seed.grade].name })),
   ],
-  panel: ({ x, seed, name }) => x ? pipPanel(x, D.pipBack(x)) + (s.team.includes(x.id) ? why('It works for you.') : s.pips.length <= 3 ? why('You need three.') : act('Sell', 'sell'))
-    : head(icon('seed'), name, `Sprouts ${until(seed.day - s.day)}`) + price(D.seedBack(seed)) + act('Sell', 'sell'),
+  panel: ({ x, seed }) => x ? pipPanel(s, x, D.pipBack(x)) + (s.team.includes(x.id) ? why('It’s working for you. To sell it, put another pip in its place first, in the menu under Pips.') : s.pips.length <= 3 ? why('You need at least 3 pips.') : act('Sell', 'sell'))
+    : seedPanel(s, seed) + price(D.seedBack(seed)) + act('Sell', 'sell'),
   acts: { sell: async (_, { item }) => void await (item.x ? selling(save, D.pipBack(item.x), () => D.sellPip(s, item.x.id), { text: `Let ${item.x.name} go for ${num(D.pipBack(item.x))} gold? There’s always room in the Nursery garden.` }) : selling(save, D.seedBack(item.seed), () => D.sellSeed(s, item.i))) },
 });
 
+/** A pile of leftovers. The label says what the chocolates are made of, because a golden one doesn't show it. */
+const pileTile = (s, x) => ({ ...x, pic: piece(s, x.list[0], x.type), name: x.gold ? `Golden ${x.type}` : TYPE_NAME[x.type], mark: x.type, count: x.list.length });
+
 /** The Captain buys what you couldn't sell, after closing. */
 function leftovers(s, save, p) {
-  const spare = D.spare(s);
   return shelf(s, {
     title: 'Sell', place: p, bare: 'Nothing left over tonight.',
-    list: () => TYPES.flatMap(t => [false, true].map(gold => ({ t, gold, pile: s.leftovers[t].filter(c => !!c.gold === gold) }))).filter(x => x.pile.length)
-      .map(({ t, gold, pile }) => ({ key: t + (gold ? ' gold' : ''), t, gold, pile, pic: piece(s, pile[0], t), name: gold ? `Golden ${t}` : TYPE_NAME[t], count: pile.length })),
-    panel: x => { const extra = D.spare(s)[x.t], sum = extra.reduce((n, c) => n + D.leftoverBack(s, c), 0); return head(x.pic, x.name, `${x.count} left over`) + facts([['The Captain gives', `${num(D.leftoverBack(s, x.pile[0]))} each`]])
-      + `<p>${extra.length ? `${extra.length} of your ${x.t} chocolates won’t keep until morning.` : 'What’s left will keep until morning.'}</p><div class="pair">${act('Sell one', 'one')}${extra.length > 1 ? act(`Sell those ${extra.length} ${icon('coin')}${num(sum)}`, 'spare', { plain: true }) : ''}</div>`; },
-    acts: { one: (_, { item }) => sold(D.sellLeftovers(s, item.t)), spare: (_, { item }) => sold(D.sellLeftovers(s, item.t, true)) },
+    list: () => D.piles(s).map(x => pileTile(s, x)),
+    panel: x => {
+      const each = D.leftoverBack(s, x.list[0]), n = x.lost.length;
+      return head(x.pic, x.name, `${x.count} left over`) + facts([['The Captain pays', `${num(each)} gold each`]])
+        + `<p>${n ? `${n === x.count ? n === 1 ? 'It' : `All ${n}` : `${n} of them`} will be thrown away tonight. You can only keep ${C.keeps(s)} of each type until tomorrow.` : x.count === 1 ? 'You can also keep it until tomorrow.' : 'You can also keep them until tomorrow.'}</p>
+<div class="pair">${act('Sell one', 'one')}${n > 1 ? act(`Sell ${n} ${icon('coin')}${num(n * each)}`, 'spare', { plain: true }) : ''}</div>`;
+    },
+    acts: { one: (_, { item }) => sold(D.sellChocolates(s, [item.lost[0] ?? item.list[0]])), spare: (_, { item }) => sold(D.sellChocolates(s, item.lost)) },
   });
   function sold(out) { sound(out ? 'coins' : 'no'); if (out) { save(); toast(`You got ${num(out.gold)} gold.`, { ms: 1500 }); } }
 }
@@ -257,28 +272,28 @@ function leftovers(s, save, p) {
 const learn = (s, save, p, at) => shelf(s, {
   title: 'Learn', place: p, at, bare: 'You know every mould you have.',
   list: () => DESIGNS.filter(d => s.designs[d.id] === false).map(d => mouldTile(s, d.id, { mark: 'learn' })),
-  panel: x => mouldPanel(s, x.key) + '<p>Roll a pip once around it, or let Fern do it for you.</p>' + act('Learn', 'learn'),
+  panel: x => mouldPanel(s, x.key) + '<p>To learn it, pass a test: roll a pip around the shape with your finger. Or skip the test and pay with stars.</p>' + act('Learn', 'learn'),
   acts: { learn: async (_, { item, paint }) => {
     const id = item.key, gold = C.lessonPrice(s, id), stars = C.lessonStars(id);
-    const way = await choices(s, { place: p, title: item.name, list: () => [['fun', `The fun way ${icon('coin')}${num(gold)}`], ['fast', `The fast way ${icon('star')}${stars}`]] });
+    const way = await choices(s, { place: p, title: item.name, list: () => [['fun', `Take the test ${icon('coin')}${num(gold)}`], ['fast', `Skip the test ${icon('star')}${stars}`]] });
     if (!way) return;
     let out = null;
     if (way === 'fun') {
-      if (lacking(s, gold) || !await sure(`A try costs ${num(gold)} gold. Shall we?`, { who: 'fern' }) || !C.payLesson(s, id)) return;
+      if (lacking(s, gold) || !await sure(`One try costs ${num(gold)} gold. Start the test?`, { who: 'fern' }) || !C.payLesson(s, id)) return;
       sound('buy');
       save();
       paint();
-      if (!await roll(s, save, id)) { await tell('Not this time. Fern melts it down, and you can try again.', { who: 'fern' }); return; }
+      if (!await roll(s, save, id)) { await tell(`Not this time. You can try again, for another ${num(gold)} gold.`, { who: 'fern' }); return; }
       out = C.learn(s, id);
     } else {
-      if (lacking(s, 0, stars) || !await sure(`You have ${s.stars} stars. Fern asks for ${stars} of them.`, { who: 'fern' })) return;
+      if (lacking(s, 0, stars) || !await sure(`Pay ${stars} of your ${s.stars} stars, and learn it without the test?`, { who: 'fern' })) return;
       out = C.learn(s, id, true);
     }
     if (!out) return;
     save();
     paint();
     sound('level');
-    await tell(`You know the ${C.design(id).name} by heart. It sells for ${num(C.sellsFor(s, C.design(id).price))}${s.trio.includes(id) ? ', and it’s in the machine already' : ''}.`, { pic: choc(id, 'milk') });
+    await tell(`You learned the ${C.design(id).name}! Each one sells for ${num(C.sellsFor(s, C.design(id).price))} gold. ${s.trio.includes(id) ? 'Your pips will make it from now on.' : 'To make it, pick it in the menu, under Moulds.'}`, { pic: choc(id, 'milk') });
     await questDone(out.quest);
   } },
 });
@@ -295,7 +310,7 @@ function pairing(s, save, p) {
       ...s.pips.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: two.includes(String(x.id)) ? 'on' : '', dim: D.busy(s, x) > 0 })),
       ...s.seeds.map((seed, i) => ({ key: 'seed' + i, seed, pic: icon('seed'), name: GRADES[seed.grade].name, count: seed.day - s.day, mark: seed === made ? 'new' : '' })),
     ],
-    panel: ({ x, seed, name }) => {
+    panel: ({ x, seed }) => {
       const [a, b] = two.map(of);
       if (a && b) {
         const odds = D.chances(s, a, b), cost = D.mateCost(s, a, b);
@@ -303,9 +318,10 @@ function pairing(s, save, p) {
           + facts(Object.entries(odds).filter(e => e[1] >= 0.5).map(([g, n]) => [GRADES[g].name, `${Math.round(n)}%`]), 'odds') + price(cost)
           + (C.roomForPip(s) ? `<div class="pair">${act('Pair them', 'mate', { off: s.gold < cost })}${act('Cancel', 'clear', { plain: true })}</div>` : why(SNAG.house));
       }
-      if (seed) return head(icon('seed'), name, `Sprouts on ${stamp(seed.day)}`) + `<p>${GRADES[seed.grade].text}</p>`;
+      if (seed) return seedPanel(s, seed);
       const rest = D.busy(s, x);
-      return head(body(x), x.name, `Level ${x.level}`) + scores(x) + (rest ? why(`Waits for its seed until ${stamp(s.day + rest)}.`) : a === x ? why('Now choose another.') : act(a ? `Pair with ${a.name}` : 'Choose', 'choose'));
+      return head(body(x), x.name, `Level ${x.level}`) + scores(x) + (rest ? why(`Can’t pair again until its seed sprouts, on ${stamp(s.day + rest)}.`) : a === x ? why('Now choose the second one.')
+        : `<p>${a ? 'The higher their Pairing numbers, the better the seed.' : `Two pips leave a seed that grows into a new pip in ${C.sprout(s)} days. You keep both.`}</p>` + act(a ? `Pair with ${a.name}` : 'Choose', 'choose'));
     },
     acts: {
       pick: (k, { pick }) => { if (two.length === 2) two = []; pick(k); sound('select'); },
@@ -313,7 +329,7 @@ function pairing(s, save, p) {
       clear: () => { two = []; sound('tap'); },
       mate: async (_, { pick }) => {
         const [a, b] = two.map(of), cost = D.mateCost(s, a, b);
-        if (lacking(s, cost) || !await sure(`Pair ${a.name} and ${b.name} for ${num(cost)} gold?`, { who: 'pepper' })) return;
+        if (lacking(s, cost) || !await sure(`Pair ${a.name} and ${b.name} for ${num(cost)} gold? You get one seed.`, { who: 'pepper' })) return;
         made = D.mate(s, a.id, b.id);
         two = [];
         if (!made) return void sound('no');
@@ -342,16 +358,17 @@ async function tickets(s, save, p) {
   let state = null;
   await shelf(s, {
     title: 'Tickets', place: p,
-    list: () => D.TICKETS.map(t => { const x = D.ticket(s, t.id); return { key: t.id, x, pic: `<span class="ticket t-${t.id}">${icon('watch')}<em>${t.back ? `−${t.back}` : '1st'}</em></span>`, name: t.name, mark: x.snag === 'stage' ? `${t.stars} star${t.stars > 1 ? 's' : ''}` : '', dim: x.snag === 'none' }; }),
+    list: () => D.TICKETS.map(t => { const x = D.ticket(s, t.id); return { key: t.id, x, pic: `<span class="ticket t-${t.id}">${icon('watch')}<em>${t.tag.replace(/^(\d+) /, '<b>$1</b>')}</em></span>`, name: t.name, mark: lockMark(s, 'clock', t), dim: x.snag === 'none' }; }),
     panel: ({ x, pic, mark }) => {
-      const then = s.history.find(d => d.day === x.day);
-      return head(pic, x.name, x.snag === 'none' ? '' : `The morning of ${stamp(x.day)}`) + price(x.fee)
-        + (mark ? why(`For partners. It takes ${mark} here.`) : x.snag === 'none' ? why('There’s no such morning in the drawer.')
-          : `<p>${then ? `You sold ${num(then.sales)} that day, rank ${then.rank}. ` : ''}Everything since will not have happened.</p>` + act('Travel', 'ride', { off: s.gold < x.fee }));
+      const then = D.landing(s, x.id);
+      return head(pic, x.name, then ? `From the morning of ${stamp(x.day)}` : '') + price(x.fee)
+        + `<p>${x.text}</p>`
+        + (then && !mark ? facts([['Your gold', change(s.gold, then.gold)], s.stars !== then.stars && ['Your stars', change(s.stars, then.stars)], s.level !== then.level && ['Your level', change(s.level, then.level)]], 'tight') : '')
+        + (mark ? why(locked(s, 'clock', x)) : !then ? why(x.day < 1 ? 'Your shop hasn’t been open that long yet.' : 'That morning isn’t kept any more. The tower keeps the last 7 mornings, and the first of the month.') : act('Go back', 'ride', { off: s.gold < x.fee }));
     },
     acts: { ride: async (_, { item, done }) => {
       const { x } = item;
-      if (lacking(s, x.fee) || !await sure(`Go back to the morning of ${stamp(x.day)}?`, { who: 'tock' })) return;
+      if (lacking(s, x.fee) || !await sure(`Go back to the morning of ${stamp(x.day)}? You’ll have ${num(D.landing(s, x.id).gold).replace('-', '−')} gold, and you can’t undo this.`, { who: 'tock' })) return;
       state = D.ride(s, x.id);
       if (state) { await flash(); done(); }
     } },
@@ -373,17 +390,22 @@ async function present(s, save, p) {
     if (!id) return;
   }
   const g = C.guest(id);
-  if (s.visited.includes(id)) { await tell(`You’ve been to see ${g.name} tonight. Come back tomorrow.`, { who: id }); return; }
+  if (s.visited.includes(id)) { await tell(`${g.name} already had a present from you today. You can give another one tomorrow.`, { who: id }); return; }
   let got = null;
   await shelf(s, {
     title: 'Give a present', place: p, bare: 'You have nothing left over tonight.',
-    list: () => TYPES.filter(t => s.leftovers[t].length).map(t => { const golden = s.leftovers[t].some(c => c.gold), c = s.leftovers[t].find(x => !!x.gold === golden); return { key: t, golden, pic: piece(s, c, t), name: golden ? `Golden ${t}` : TYPE_NAME[t], count: s.leftovers[t].length }; }),
-    panel: x => { const taste = C.tasteOf(s, g); return head(x.pic, x.name, `${x.count} left over`) + facts([['For', g.name], ['Friendship', hearts(C.friendship(s, id))], taste && ['Likes', TYPE_NAME[taste]]]) + act(`${icon('gift')}Give it`, 'give'); },
-    acts: { give: async (_, { item, done }) => { if (!await sure(`Give ${g.name} the ${item.golden ? 'golden' : item.name.toLowerCase()} chocolate?`, { who: id })) return; got = C.giveTo(s, id, item.key); if (got) { sound(got.golden ? 'golden' : got.likes ? 'cool' : 'bad'); save(); done(); } } },
+    list: () => D.piles(s).map(x => pileTile(s, x)),
+    panel: x => {
+      const taste = C.tasteOf(s, g), best = C.friendship(s, id) === 5;
+      return head(x.pic, x.name, `${x.count} left over`) + facts([['For', g.name], ['Likes', taste ? TYPE_NAME[taste] : 'Any type'], ['Friendship', loves(s, id)]], 'tight')
+        + `<p>${best ? 'You have all 5 hearts already.' : x.gold ? 'A golden one gives a whole heart, whatever its type.' : !taste || taste === x.type ? 'This gives half a heart. A golden one gives a whole one.' : `This gives no hearts, because ${g.name} only likes ${taste}. A golden one of any type gives a whole heart.`}</p>` + act(`${icon('gift')}Give one`, 'give');
+    },
+    acts: { give: async (_, { item, done }) => { if (!await sure(`Give ${g.name} one ${item.name.toLowerCase()} chocolate?`, { who: id })) return; got = C.giveTo(s, id, item.type, item.list[0]); if (got) { sound(got.golden ? 'golden' : got.likes ? 'cool' : 'bad'); save(); done(); } } },
   });
   if (!got) return;
   await talk([[id, got.golden ? 'A golden one? For me?' : THANKS[id][got.likes ? 0 : 1]]]);
-  if (got.up) await tell(`You and ${g.name} are closer friends now. Expect more visits, and better tips.`, { who: id });
+  const friends = C.friendship(s, id);
+  if (got.up) await tell(`You and ${g.name} have ${friends} friendship heart${friends > 1 ? 's' : ''} now. Each one means more visits, and 4% more gold per order.`, { who: id });
 }
 
 /** Any sum, any evening. The stars come at set amounts. */
@@ -398,8 +420,8 @@ async function invest(s, save, p) {
 <div class="fund"><p><b>Invest</b>${rating(f.stars)}</p>${bar(f.share, f.to ? `${num(f.have)} of ${num(f.to)}` : `${num(f.have)}, all five`)}</div>
 <div class="sum">${f.to ? `<label class="hidden" for="sum">Gold to invest</label><input id="sum" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" enterkeyhint="done" value="${sum || ''}" placeholder="0">
 <div class="quick">${[1000, 10000, 100000].map(n => `<button class="btn plain small" data-do="add:${n}">+${num(n)}</button>`).join('')}<button class="btn plain small" data-do="star">Next ${icon('star')}</button></div>
-<div class="pair"><button class="btn" data-do="invest">Invest</button><button class="btn plain" data-do="close">Cancel</button></div>` : '<p>All five stars are lit. There’s nothing left to improve.</p>'}</div>
-<ol class="perks">${lines.map((text, i) => text ? `<li class="${i < f.stars ? 'on' : ''}"><b>${i + 1}${icon('star')}</b>${text}</li>` : '').join('')}<li class="every">Every star takes a twentieth off the prices here.</li></ol>${arc(s, p)}`;
+<div class="pair"><button class="btn" data-do="invest">Invest</button><button class="btn plain" data-do="close">Cancel</button></div><p class="spent">The gold is spent. You don’t get it back.</p>` : '<p>This shop has all 5 stars. You can’t invest any more here.</p>'}</div>
+<ol class="perks">${lines.map((text, i) => text ? `<li class="${i < f.stars ? 'on' : ''}"><b>${i + 1}${icon('star')}</b>${text}</li>` : '').join('')}<li class="every">Each star makes everything here 5% cheaper.</li></ol>${arc(s, p)}`;
     },
     acts: {
       add: n => { sum = Math.min(most(), read() + +n); sound('tap'); },
@@ -414,7 +436,7 @@ async function invest(s, save, p) {
         save();
         sound(out.up ? 'level' : 'coins');
         const perk = out.up ? D.perks(p.id)[out.stars - 1] : '';
-        await tell(`You put ${num(out.gold)} gold into ${PLAIN[p.id]}.${out.up ? ` It has ${out.stars} star${out.stars > 1 ? 's' : ''} now. ${perk ?? 'Everything here costs a little less.'}` : ''}`, { who: p.keeper });
+        await tell(`You put ${num(out.gold)} gold into ${PLAIN[p.id]}.${out.up ? ` It has ${out.stars} star${out.stars > 1 ? 's' : ''} now. ${perk ? `${perk} ` : ''}Prices here are ${5 * out.stars}% lower now.` : ''}`, { who: p.keeper });
         await questDone(out.quest);
         if (out.bloom) { bloom = true; done(); }
       },

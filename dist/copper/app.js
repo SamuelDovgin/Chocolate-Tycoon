@@ -71,10 +71,10 @@ async function career() {
       save();
       await dayEnd(s, report);
     }
-    const next = s.night === 'in' ? await tell('All three hearts are gone, dear, so there’s no going out tonight. A good night’s rest will mend them.', { who: 'praline' }) : await lane(s, save, evening);
+    const next = s.night === 'in' ? await tell('You lost all 3 hearts today, dear, so there’s no going out tonight. You’ll have them back in the morning.', { who: 'praline' }) : await lane(s, save, evening);
     if (next === 'quit') return;
     if (next === 'bloom') { await bloom(s); continue; }
-    if (next?.state) { s = next.state; save(); toast(`The morning of ${stamp(s.day)}, again.`); continue; }
+    if (next?.state) { s = next.state; save(); toast(`It’s the morning of ${stamp(s.day)} again.`); continue; }
     if (C.rentDue(s)) await rent(s, save);
     C.sleep(s);
     save();

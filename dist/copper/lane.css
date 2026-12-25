@@ -104,12 +104,17 @@
 /* the ring */
 .wheel nav { position: absolute; left: 50%; top: calc((var(--tall) - var(--hill)) / 2 + 3px); width: 0; height: 0; --r: min(143px, calc((var(--tall) - var(--hill)) / 2 - 47px)); }
 .wheel nav button {
-  position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%; display: grid; place-content: center; justify-items: center; gap: 1px;
+  position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; padding: 0 0 18px; border-radius: 50%; display: grid; place-content: center;
   transform: rotate(calc(var(--i) * 45deg)) translateY(calc(var(--r) * -1)) rotate(calc(var(--i) * -45deg)); border: 3px solid #7a3a20; background: radial-gradient(circle at 50% 30%,#fffbe6,#ffd58c); box-shadow: inset 0 0 0 3px #fff3c9, 0 4px 4px #25090f88; color: #5c281b;
 }
-.wheel nav button :is(svg,.chef) { width: 45px; height: 45px; }
-.wheel nav button .chef { width: 50px; height: 47px; margin-top: -2px; }
-.wheel nav small { font: 800 13px/1.1 var(--ui); }
+.wheel nav button :is(svg,.chef) { width: 48px; height: 48px; }
+.wheel nav button .chef { width: 51px; }
+/* The name stands on a plate across the foot of the button, which may be wider than the button is there. */
+.wheel nav small {
+  position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); padding: 3px 8px 1px; border: 2px solid #7a3a20; border-radius: 12px; white-space: nowrap;
+  font: 800 14px/1.15 var(--ui); background: linear-gradient(#fffdf0,#ffeabd); box-shadow: 0 2px 2px #25090f66;
+}
+.wheel nav button.on small { border-color: #14626e; }
 .wheel nav button.on { background: radial-gradient(circle at 50% 30%,#f0fff4,#8fdcc8); border-color: #14626e; }
 .wheel nav p { position: absolute; left: -70px; top: -20px; width: 140px; text-align: center; color: #fff1c4; font: 700 27px/40px var(--sign); text-shadow: 0 2px 3px #000; }
 .board .new { right: -5px; top: -2px; font-style: normal; border: 2px solid #a54d20; color: #642113; }
@@ -133,6 +138,7 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 .tile > i { position: absolute; left: -5px; top: -6px; display: flex; align-items: center; gap: 1px; padding: 2px 7px 0; border-radius: 10px; border: 2px solid #fff3cf; background: #6b5148; color: #fff; font: 800 12.5px/16px var(--ui); white-space: nowrap; }
 .tile > i .icon { width: 13px; height: 13px; margin: -2px 1px 0 -2px; }
 .tile > .mark-on { background: #0f7a74; } .tile > .mark-new { background: #d4372f; } .tile > .mark-learn { background: #7a4bb0; min-width: 24px; justify-content: center; font-size: 15px; } .tile > .mark-done { background: #3f8a3a; }
+.tile > .mark-white { background: #fff6df; border-color: #d9a86c; color: #5a2019; } .tile > .mark-milk { background: #b56f3e; } .tile > .mark-dark { background: #4a2118; }
 .leaf { grid-area: leaf; display: flex; align-items: center; gap: 10px; align-self: center; color: #fff1c4; font: 800 17px var(--ui); }
 .leaf .round { width: 38px; height: 38px; } .leaf .round:first-child .icon { transform: scaleX(-1); } .leaf .round:disabled { opacity: .35; }
 .seats { grid-area: seats; display: flex; justify-content: center; gap: 12px; padding: 5px 0; border-radius: 18px; background: #0c4a4e80; }
@@ -152,8 +158,13 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 #stage .about .scores { grid-template-columns: repeat(3,1fr); } .about .scores div { display: grid; place-content: center; justify-items: center; gap: 1px; padding: 5px 4px 2px; font-size: 13.5px; } .about .scores dd { font-size: 18px; line-height: 1.1; } .about .scores div:nth-child(4) { grid-column: 1 / 4; display: flex; justify-content: center; gap: 9px; }
 #stage .about .odds { grid-template-columns: 1fr 1fr; } .about .odds div { padding-inline: 9px; gap: 6px; font-size: 14px; }
 .about:has(.scores div:nth-child(4)) { gap: 6px; padding-block: 10px 11px; } .about:has(.scores div:nth-child(4)) header .pip > svg { width: 60px; height: 62px; }
-.about .loves { margin: 0; } .about .loves .icon { width: 20px; height: 20px; } .about dd .gone { opacity: .5; filter: grayscale(1) brightness(1.7); }
+.about .loves { margin: 0; } .loves .half { position: relative; } .loves .half > .icon { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); } .about .loves .icon { width: 20px; height: 20px; } .about dd .gone { opacity: .5; filter: grayscale(1) brightness(1.7); }
 .about .why { color: #96502c; font-weight: 700; }
+.about :is(.pro,.con) { position: relative; padding-left: 27px; }
+.about :is(.pro,.con)::before { content: '+'; position: absolute; left: 0; top: 0; display: grid; place-content: center; width: 19px; height: 19px; border-radius: 50%; background: #3f8a3a; color: #fff; font: 800 17px/19px var(--ui); }
+.about .con::before { content: '−'; background: #c2452f; }
+#stage .about:has(dl.tight) { gap: 4px; } #stage .sheet .about dl.tight { gap: 2px; } #stage .sheet .about dl.tight div { min-height: 22px; padding-block: 1px 0; }
+.about dd .to { margin: 0 6px; font-style: normal; color: #ffcf7d; }
 #stage .about .btn { min-height: 44px; font-size: 18px; } .about > .btn, .about > .pair, .about > .steps { margin-top: auto; } .about > .steps ~ .btn { margin-top: 0; }
 /* The button stays in sight and a long text scrolls. A sticky button would do, but Safari puts one in the wrong place on a stage that is scaled. */
 .about > * { flex: none; } .about > p:not(.cost) { flex: 0 1 auto; min-height: 0; margin-bottom: -4px; padding-bottom: 4px; overflow-y: auto; scrollbar-width: none; }
@@ -187,7 +198,7 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 .mixer-star { background: linear-gradient(125deg,#5a62a8,#c7cdf5 30%,#3b3f7c 70%); }
 .mixer-full { background: linear-gradient(125deg,#b8862f,#fff0a8 30%,#94651c 70%); }
 .ticket { position: relative; display: grid; place-items: center; aspect-ratio: 1; } .ticket::before { content: ''; position: absolute; inset: 17% 2%; border-radius: 9%; border: 2px solid #86541c; background: radial-gradient(circle at 0 50%,#0000 12%,#ffe28a 13%) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%,#0000 12%,#ffcf5c 13%) right / 51% 100% no-repeat; }
-.t-month::before, .t-first::before { filter: hue-rotate(215deg) saturate(.75); } .ticket .icon { position: relative; width: 46%; height: 46%; } .ticket em { position: absolute; right: 9%; bottom: 20%; padding: 1px 5px 0; border-radius: 7px; background: #5a2019; color: #fff; font: 800 12px/15px var(--ui); }
+.t-month::before, .t-first::before { filter: hue-rotate(215deg) saturate(.75); } .ticket .icon { position: absolute; width: 56%; height: 56%; opacity: .2; } .ticket em { position: relative; display: grid; justify-items: center; color: #5a2019; font: 800 13px/1 var(--ui); } .ticket em b { font-size: 1.75em; line-height: .85; }
 
 /* my info */
 .board.info > .tab { position: absolute; left: 14px; top: 12px; z-index: 1; }
@@ -209,7 +220,7 @@ span.tile { border-color: #ffd99c2e; background: #ffe0b01c; box-shadow: none; }
 .invest .tab { grid-area: tab; } .keeperpic { grid-area: keeper; justify-self: center; width: 148px; } .keeperpic .person { width: 100%; height: auto; display: block; }
 .fund { grid-area: fund; align-self: end; display: grid; gap: 7px; } .fund p { display: flex; justify-content: space-between; align-items: center; color: #fff1c4; font: 700 25px/1 var(--sign); } .fund .five .icon { width: 33px; height: 33px; } .fund .meter { height: 31px; } .fund .meter em { line-height: 33px; font-size: 17px; }
 .invest .sum { grid-area: sum; display: grid; align-content: start; gap: 11px; color: #fff6da; font-weight: 700; } .invest .sum input { width: 100%; height: 56px; padding: 4px 18px 0; border: 3px solid var(--bark); border-radius: 16px; background: #fffdf1; color: #512016; text-align: right; font: 800 30px var(--ui); -webkit-user-select: text; user-select: text; }
-.quick { display: flex; gap: 8px; } #stage .quick .btn { flex: 1; padding-inline: 4px; font-size: 15px; gap: 4px; } #stage .sum .pair { margin: 0; } #stage .sum .pair .btn { flex: 1; }
+.quick { display: flex; gap: 8px; } #stage .quick .btn { flex: 1; padding-inline: 4px; font-size: 15px; gap: 4px; } #stage .sum .pair { margin: 0; } #stage .sum .pair .btn { flex: 1; } .sum .spent { justify-self: center; padding: 5px 13px 3px; border-radius: 11px; background: #2b0f0dcc; font: 700 15px/1.2 var(--ui); }
 .perks { grid-area: perks; align-self: start; margin: 0; padding: 9px 13px 7px; list-style: none; display: grid; gap: 4px; border-radius: 15px; background: #ffedc6e8; color: #6b4a3c; font: 600 14px/1.25 var(--ui); } .perks li { display: flex; gap: 7px; } .perks b { flex: none; width: 34px; display: flex; align-items: center; gap: 2px; font: 800 14px/1.2 var(--ui); color: #7c2a1d; } .perks b .icon { width: 15px; height: 15px; margin-top: -3px; } .perks .on { color: #0f5b54; font-weight: 800; } .perks .every { padding-top: 4px; border-top: 1px dashed #b98056; }
 #stage[data-shape=tall] .sheet.board.invest { padding: 12px 14px 0; grid-template: 42px auto auto auto auto / minmax(0,1fr); grid-template-areas: 'tab' 'keeper' 'fund' 'sum' 'perks'; align-content: start; gap: 9px; } [data-shape=tall] .keeperpic { width: clamp(70px, calc(var(--tall) - 640px), 150px); }
 

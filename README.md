@@ -15,7 +15,7 @@ Praline Lane has its own people, places, story and music. Its rhythm of mixing, 
 | Game | Address | What it is |
 | --- | --- | --- |
 | **Endless** | `/` | The main game. It follows the original as closely as recordings and old reviews show it. |
-| **30-day Classic** | `/classic/` | The first version, with a town map and thirty days to buy the deed to the shop. |
+| **30-day Classic** | `/classic/` | The first version, with a town map and thirty days to buy the deed to the shop. It is finished: new work goes into the endless game only. |
 
 Each title screen has a button that leads to the other game. They keep separate saves and settings.
 
@@ -62,7 +62,7 @@ The game saves by itself. **Save** and **Next day, and save** also keep a day to
 - **Rent** — The bank's man comes on the last evening of every month. He asks for 100,000 gold in January and 10,000 more each month, but never takes more than a third of what you sold that month. If the till can't cover it, it goes below zero, and you buy nothing on the lane until you have earned it back.
 - **Moulds** — There are 17, up to level 44. The last one costs 345,000 gold. A chocolate sells for about 400 gold plus 50 for each level of its mould. Learn a mould the fun way, by rolling a pip once around its outline in time, or the fast way, for stars.
 - **Your own chocolates** — For 100 stars Fern judges a drawing of 24 by 24 dots, on a mould or on nothing, with syrup and a topping if you like, and cuts a mould for it. Its price follows the best mould you have learned.
-- **Investing** — Put any sum into a shop. It earns stars at 10,000, 60,000, 300,000, 1,200,000 and 4,000,000 gold. Every star takes a twentieth off all its prices, and the first, third and fifth do something more. With five stars in all seven shops the lane is in bloom, and the game goes on.
+- **Investing** — Put any sum into a shop. It earns stars at 10,000, 60,000, 300,000, 1,200,000 and 4,000,000 gold. Every star takes 5% off all its prices, and the first, third and fifth do something more. With five stars in all seven shops the lane is in bloom, and the game goes on.
 - **Mixers** — There are five. Each is good at one thing and worse at another.
 - **Pips** — Each has a level and scores for speed, care and pairing. Pair two of them, and their seed sprouts after fifteen days.
 - **Tickets** — One takes you back to this morning. Longer ones need stars at the Clock tower.

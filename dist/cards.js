@@ -1,16 +1,13 @@
-import { copper } from './edition.js';
-
-// Full-screen pages. The help page serves both games. The title, the newspaper, the results, the menu, the guest book
-// and the deed belong to the 30-day Classic: the endless game has its own in copper/.
+// Full-screen pages of the 30-day Classic: the title, the newspaper, the results, the menu, the guest book, help and the
+// deed. The endless game has its own in copper/, and shares only the small things from here.
 
 import * as C from './career.js';
 import { TYPES } from './engine.js';
-import { GUESTS, PLACES, DESIGNS, UPGRADES, TYPE_NAME, DEED, RENT, RENT_STEP, BLOOM, QUAY_DAY } from './data.js';
+import { GUESTS, PLACES, DESIGNS, UPGRADES, TYPE_NAME, DEED, BLOOM, QUAY_DAY } from './data.js';
 import { person, pip, choc, icon, block } from './art.js';
 import { house } from './scenes.js';
 import { h, show, sheet, num, esc, calm, toast, inApp } from './stage.js';
 import { sound, music } from './audio.js';
-import { stamp } from './copper/calendar.js';
 import { prefs, savePrefs } from './store.js';
 
 /** Shows a page and waits for a button with data-go. The functions in acts run without leaving it. */
@@ -31,7 +28,7 @@ export function page(html, acts = {}, ready) {
 }
 
 export const closer = `<button class="round x" data-do="close" aria-label="Close">${icon('close')}</button>`;
-const hearts = n => `<span class="loves" role="img" aria-label="Friendship ${n} of 5">${Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? '' : 'gone'}">${icon('heart')}</i>`).join('')}</span>`;
+const hearts = (n, half = false) => `<span class="loves" role="img" aria-label="Friendship ${n}${half ? ' and a half' : ''} of 5">${Array.from({ length: 5 }, (_, i) => i === n && half ? `<i class="half"><i class="gone">${icon('heart')}</i>${icon('heart')}</i>` : `<i class="${i < n ? '' : 'gone'}">${icon('heart')}</i>`).join('')}</span>`;
 export { hearts };
 
 export function purse(s) {
@@ -222,18 +219,17 @@ export function guestBook(s) {
 }
 
 export function help(s) {
-  const gold = (list, type) => `<li>${choc('star', type, { gold: true })}${copper ? `<small style="min-width:2.9em;font:700 16px/1 var(--ui)">${TYPE_NAME[type]}</small>` : ''}<span>${list.map(([k, n]) => `<b>${n}</b>${block(k)}`).join('')}</span></li>`;
+  const gold = (list, type) => `<li>${choc('star', type, { gold: true })}<span>${list.map(([k, n]) => `<b>${n}</b>${block(k)}`).join('')}</span></li>`;
   const keys = matchMedia('(hover: hover) and (pointer: fine)').matches;
   return sheet({
     label: 'How to play',
     draw: () => `${closer}<h2>How to play</h2><div class="rows prose">
 <h3>The mix</h3><p>Tap blocks as they rise. Cream makes the kettle whiter, cocoa darker, and a caramel counts as half of each. The label shows what the mix would make.</p>
-<ul class="mixes">${TYPES.map((t, i) => `<li>${choc('button', t)}<b>${TYPE_NAME[t]}</b><span>${(copper ? ['below 33.8%', '33.8 to under 68%', '68% and up'] : ['under 35% cocoa', '35 to 65%', 'over 65%'])[i]}</span></li>`).join('')}</ul>
-<h3>The pips</h3><p class="withbust"><span class="bust">${pip('honey')}</span>Each pip eats three blocks and turns them into one chocolate. It is busy for about ${copper ? 'nine' : 'eight'} seconds, so keep all three fed.</p>
-${!s || s.day >= 3 ? `<h3>Golden mixes</h3><p>${copper ? 'From day three, start with an empty kettle. Build one of these mixes, then feed the pips before you tap again. The white one takes longest, but it makes five chocolates.' : 'They come in sevens. Hit one of these exactly, then feed two pips before you tap again.'} A golden chocolate sells for double and suits everyone.</p><ul class="golds">${copper ? gold([['cream', 12], ['cocoa', 1], ['caramel', 2]], 'white') + gold([['cream', 3], ['cocoa', 4], ['caramel', 1]], 'milk') + gold([['cream', 2], ['cocoa', 6], ['caramel', 1]], 'dark') : gold([['cream', 5], ['cocoa', 2]], 'white') + gold([['cream', 3], ['cocoa', 4]], 'milk') + gold([['cream', 2], ['cocoa', 5]], 'dark')}</ul>` : ''}
-<h3>The counter</h3><p>${copper ? 'Tap a chocolate and it goes to the highlighted customer. Tap someone else to serve them first. A double order takes two chocolates. Serve before the patience bar falls below 70%' : 'Tap a customer, then a chocolate. If only one is waiting, the chocolate is enough. Serve while the bar is teal'} for a Cool and a fifth more gold. Letting someone wait too long, or serving a type they don’t like, costs a heart. ${copper ? 'Collect coins within 6½ seconds. When the time is up nobody else comes in, but the shop stays open until the counter is clear. Sleep mends one heart. Lose all three and the shop closes early, and you stay in that night, but by morning all three are back.' : 'Coins disappear after seven seconds.'}</p>
-${copper ? `<h3>The rent</h3><p>On the last evening of every month the bank asks for its rent: ${num(RENT)} gold in January, and ${num(RENT_STEP)} more each month. It never takes more than a third of what you sold that month. If your till can’t cover it, it goes below zero, and you buy nothing on the lane until you have earned it back.</p>
-<h3>After closing</h3><p>In the evening you can sell what’s left to the Captain, take a present to a neighbour, invest in a shop, pair two pips, or design a chocolate of your own. Friends come by more often and tip better. A shop you invest in has more to sell, for less.</p>\n` : ''}${!copper && s && s.day >= 4 ? `<h3>The lane</h3><p>Between shop days the lane is yours to walk. The Pantry sells what the kettle eats. The Atelier sells moulds: a dearer shape raises the price of every chocolate. Odds &amp; Ends sells fittings for the shop, many of them in two steps.</p>
+<ul class="mixes">${TYPES.map((t, i) => `<li>${choc('button', t)}<b>${TYPE_NAME[t]}</b><span>${['under 35% cocoa', '35 to 65%', 'over 65%'][i]}</span></li>`).join('')}</ul>
+<h3>The pips</h3><p class="withbust"><span class="bust">${pip('honey')}</span>Each pip eats three blocks and turns them into one chocolate. It is busy for about eight seconds, so keep all three fed.</p>
+${!s || s.day >= 3 ? `<h3>Golden mixes</h3><p>They come in sevens. Hit one of these exactly, then feed two pips before you tap again. A golden chocolate sells for double and suits everyone.</p><ul class="golds">${gold([['cream', 5], ['cocoa', 2]], 'white') + gold([['cream', 3], ['cocoa', 4]], 'milk') + gold([['cream', 2], ['cocoa', 5]], 'dark')}</ul>` : ''}
+<h3>The counter</h3><p>Tap a customer, then a chocolate. If only one is waiting, the chocolate is enough. Serve while the bar is teal for a Cool and a fifth more gold. Letting someone wait too long, or serving a type they don’t like, costs a heart. Coins disappear after seven seconds.</p>
+${s && s.day >= 4 ? `<h3>The lane</h3><p>Between shop days the lane is yours to walk. The Pantry sells what the kettle eats. The Atelier sells moulds: a dearer shape raises the price of every chocolate. Odds &amp; Ends sells fittings for the shop, many of them in two steps.</p>
 ${s.day >= 12 ? '<p>Every shop sells three shares. Each one changes something for good, and with all three in every shop the lane is in bloom.</p>' : ''}
 ${s.day >= QUAY_DAY ? '<p>The cargo at the Quay changes every other day. After closing, the captain buys whatever would not keep until morning.</p>' : ''}
 <p>Your storeroom and ledger are in your own shop, or under the menu button.</p>` : ''}
