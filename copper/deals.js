@@ -26,7 +26,7 @@ export function invest(s, place, gold) {
   return { gold: n, up, stars, bloom, quest: up && s.quest?.kind === 'share' ? C.finishQuest(s) : null };
 }
 /** What each of the five stars does in a shop. */
-export const perks = place => [1, 2, 3, 4, 5].map(n => n % 2 ? PERKS[place][(n - 1) / 2] : null);
+export const perks = place => [1, 2, 3, 4, 5].map(n => PERKS[place][n] ?? null);
 export const starsInAll = s => C.KEPT.reduce((n, id) => n + C.stage(s, id), 0);
 
 // ---- the rent ----------------------------------------------------------------------------
@@ -135,17 +135,33 @@ export function sellItem(s, i) {
 
 /** What Captain Brine gives for one chocolate the shop couldn't sell: a quarter of its price. */
 export const leftoverBack = (s, c) => round((c.recipe?.price ?? C.priceNow(s)) * (c.gold ? RULES.goldBonus : 1) / 4, 5);
-/** The chocolates that wouldn't keep until morning anyway. */
+/** The chocolates that won't keep until morning. */
 export const spare = s => Object.fromEntries(TYPES.map(t => [t, [...s.leftovers[t]].sort((a, b) => !!b.gold - !!a.gold).slice(C.keeps(s))]));
-export function sellLeftovers(s, type, all = false) {
-  if (s.phase !== 'evening') return null;
-  const go = all ? spare(s)[type] : [...s.leftovers[type]].sort((a, b) => !!a.gold - !!b.gold).slice(0, 1);
-  if (!go.length) return null;
+/**
+ * What is left over, in piles that hold only one thing: the same type from the same mould, and never a golden one with
+ * a plain one. `lost` are those of a pile that won't keep until morning.
+ */
+export function piles(s) {
+  const out = new Map(), lost = new Set(Object.values(spare(s)).flat());
+  for (const type of TYPES) for (const gold of [false, true]) for (const c of s.leftovers[type].filter(x => !!x.gold === gold)) {
+    const design = c.recipe?.design ?? s.design, key = [type, gold ? 'gold' : 'plain', design, leftoverBack(s, c), c.bare ? 'bare' : ''].join('-');
+    if (!out.has(key)) out.set(key, { key, type, gold, design, list: [], lost: [] });
+    out.get(key).list.push(c);
+    if (lost.has(c)) out.get(key).lost.push(c);
+  }
+  return [...out.values()];
+}
+/** Sells these chocolates to the Captain. */
+export function sellChocolates(s, list) {
+  const go = TYPES.flatMap(t => s.leftovers[t]).filter(c => list.includes(c));
+  if (s.phase !== 'evening' || !go.length) return null;
   const gold = go.reduce((sum, c) => sum + leftoverBack(s, c), 0);
-  s.leftovers[type] = s.leftovers[type].filter(c => !go.includes(c));
+  for (const t of TYPES) s.leftovers[t] = s.leftovers[t].filter(c => !go.includes(c));
   s.gold += gold;
   return { n: go.length, gold };
 }
+/** One of a type, a plain one before a golden one, or all that won't keep. */
+export const sellLeftovers = (s, type, all = false) => sellChocolates(s, all ? spare(s)[type] : [...s.leftovers[type]].sort((a, b) => !!a.gold - !!b.gold).slice(0, 1));
 
 // ---- pips --------------------------------------------------------------------------------
 
@@ -159,7 +175,9 @@ export function sellPip(s, id) {
 }
 /** Seeds the Nursery sells by the piece. Better ones take stars. */
 export const SEEDS = [['plain', 0], ['fine', 1], ['golden', 5]];
-export const seedPrice = (s, grade) => { const size = Math.max(1, Math.min(40, Math.round(s.level * 0.7))); return round(2 * worth({ speed: 2 * size, care: 0.63 * size }) * GRADES[grade].gain ** 4 * C.cut(s, 'nursery'), 100); };
+export const seedPrice = (s, grade) => { const size = C.seedSize(s); return round(2 * worth({ speed: 2 * size, care: 0.63 * size }) * GRADES[grade].gain ** 4 * C.cut(s, 'nursery'), 100); };
+/** The level of the pip that comes out of one of those. */
+export const seedLevel = (s, grade) => Math.max(1, C.seedSize(s) + GRADES[grade].level);
 export function buySeed(s, grade) {
   const [, stars] = SEEDS.find(x => x[0] === grade) ?? [0, 9];
   if (C.stage(s, 'nursery') < stars || s.phase !== 'morning' || !C.roomForPip(s) || !C.pay(s, seedPrice(s, grade))) return false;
@@ -195,12 +213,12 @@ export function sellSeed(s, i) {
 
 /** Four tickets, all of them backwards. The recordings only show the first one's price. */
 export const TICKETS = [
-  { id: 'day', name: 'One day back', cost: 5000, stars: 0, back: 1 },
-  { id: 'three', name: 'Three days back', cost: 12000, stars: 1, back: 3 },
-  { id: 'week', name: 'A week back', cost: 25000, stars: 3, back: 7 },
-  { id: 'month', name: 'Back to the first', cost: 100000, stars: 5, back: null },
+  { id: 'day', name: 'Replay today', tag: '1 day', cost: 5000, stars: 0, back: 1, text: 'Play today again. All you sold, bought and earned since this morning is undone.' },
+  { id: 'three', name: 'Replay 3 days', tag: '3 days', cost: 12000, stars: 1, back: 3, text: 'Play the last 3 days again. All you sold, bought and earned in them is undone.' },
+  { id: 'week', name: 'Replay a week', tag: '7 days', cost: 25000, stars: 3, back: 7, text: 'Play the last 7 days again. All you sold, bought and earned in them is undone.' },
+  { id: 'month', name: 'Replay the month', tag: 'Month', cost: 100000, stars: 5, back: null, text: 'Play this month again. All you sold, bought and earned in it is undone.' },
 ];
-/** The morning a ticket leads to: one day back is this morning, before you opened. */
+/** The morning a ticket leads to. The shortest one leads to this morning, before you opened. */
 export function ticket(s, id) {
   const t = TICKETS.find(x => x.id === id), day = t.back ? s.day - t.back + 1 : s.day - dateOf(s.day).date + 1;
   const fee = round(t.cost * C.cut(s, 'clock'), 10);
@@ -210,6 +228,11 @@ export function ticket(s, id) {
 export function ride(s, id) {
   const { day, fee, snag } = ticket(s, id);
   return snag ? null : C.goBack(s, day, fee);
+}
+/** The shop as a ticket would leave it: that morning's, less the price. Null if that morning isn't kept. */
+export function landing(s, id) {
+  const { day, fee } = ticket(s, id);
+  return C.goBack({ ...s, gold: Math.max(s.gold, fee) }, day, fee);
 }
 
 // ---- goals -------------------------------------------------------------------------------
@@ -221,14 +244,14 @@ const best = s => Math.max(...s.pips.map(p => p.level));
 /** Long goals, a row of them for each side of the shop. Only the first open one of a row is in the quest book. */
 const ROWS = [
   { name: 'A name on the lane', text: n => `Reach level ${n}.`, have: s => s.level, steps: Array.from({ length: 40 }, (_, i) => [5 * i + 5, i < 3 ? 10 : 20]), from: 1 },
-  { name: 'Good neighbours', text: () => 'Give Odds & Ends its first star. Invest there in the evening.', have: s => C.stage(s, 'sundries'), steps: [[1, 10]], from: 12 },
-  { name: 'Good neighbours', text: n => n < 7 ? `Give ${n} shops a star each.` : 'Give all seven shops a star.', have: s => starred(s, 1), steps: [[3, 15], [7, 40]], from: 16 },
-  { name: 'The lane in bloom', text: n => n === 1 ? 'Give one shop all five stars.' : n < 7 ? `Give ${n} shops all five stars.` : 'Give all seven shops five stars.', have: s => starred(s, 5), steps: [[1, 50], [3, 100], [7, 300]], from: 30 },
-  { name: 'A full mould rack', text: n => n < DESIGNS.length ? `Know ${n} moulds by heart.` : 'Know every mould by heart.', have: learnedAll, steps: [[3, 10], [6, 15], [9, 20], [12, 30], [15, 40], [DESIGNS.length, 100]], from: 12 },
-  { name: 'A drawing of your own', text: () => 'Have Fern mould a chocolate you drew.', have: s => Math.max(s.drawn ?? 0, s.works.length), steps: [[1, 25]], from: 13 },
-  { name: 'Green fingers', text: () => 'Pair two pips at the Nursery in the evening.', have: s => s.paired ?? 0, steps: [[1, 10]], from: 9 },
-  { name: 'Green fingers', text: n => `Raise a pip of level ${n}.`, have: best, steps: [[10, 15], [20, 25], [30, 40], [40, 80]], from: 12 },
-  { name: 'Friends on the lane', text: n => n === 1 ? 'Win three hearts with a neighbour. Presents help.' : `Win three hearts with ${n} neighbours.`, have: s => friends(s, 3), steps: [[1, 10], [4, 20], [8, 40]], from: 10 },
+  { name: 'Good neighbours', text: () => `Give Odds & Ends its first star. You do that by investing ${STAGES[0].toLocaleString('en')} gold there in the evening.`, have: s => C.stage(s, 'sundries'), steps: [[1, 10]], from: 12 },
+  { name: 'Good neighbours', text: n => `Give ${n < 7 ? n : 'all 7'} shops their first star, by investing in them in the evening.`, have: s => starred(s, 1), steps: [[3, 15], [7, 40]], from: 16 },
+  { name: 'The lane in bloom', text: n => `Give ${n === 1 ? 'a shop' : n < 7 ? `${n} shops` : 'all 7 shops'} all 5 stars, by investing in ${n === 1 ? 'it' : 'them'} in the evening.`, have: s => starred(s, 5), steps: [[1, 50], [3, 100], [7, 300]], from: 30 },
+  { name: 'A full mould rack', text: n => `Learn ${n < DESIGNS.length ? `${n} moulds` : 'every mould there is'}. You buy and learn them at the Atelier.`, have: learnedAll, steps: [[3, 10], [6, 15], [9, 20], [12, 30], [15, 40], [DESIGNS.length, 100]], from: 12 },
+  { name: 'A drawing of your own', text: () => 'Draw a chocolate of your own at the Atelier, in the evening.', have: s => Math.max(s.drawn ?? 0, s.works.length), steps: [[1, 25]], from: 13 },
+  { name: 'Green fingers', text: () => 'Pair two of your pips at the Nursery, in the evening. They leave a seed for a new one.', have: s => s.paired ?? 0, steps: [[1, 10]], from: 9 },
+  { name: 'Green fingers', text: n => `Have a pip of level ${n} or more. Buy one, or grow one from a seed.`, have: best, steps: [[10, 15], [20, 25], [30, 40], [40, 80]], from: 12 },
+  { name: 'Friends on the lane', text: n => `Get 3 friendship hearts with ${n === 1 ? 'a neighbour' : `${n} neighbours`}, by giving presents in the evening.`, have: s => friends(s, 3), steps: [[1, 10], [4, 20], [8, 40]], from: 10 },
 ];
 const key = (row, n) => `${ROWS.indexOf(row)}-${n}`;
 /** The goals in the book right now. */

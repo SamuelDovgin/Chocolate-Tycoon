@@ -150,5 +150,5 @@ const I = {
 export const icon = (name, cls = '') => name === 'sleep' ? pip('honey', `icon ${cls}`, 'smile')
   : svg(24, 24, TOPPING_ICONS[name] ?? (item(name) || (I[name] ?? '')), `icon ${cls}`);
 
-/** Fitting `id`, as Otto sells it; the second step of a line has its own picture and wears two gold bars. */
-export const gear = (id, step = 0) => svg(40, 40, fitting(id, step) + (step ? ci(33, 7, 6.500, '#8f1c3d') + line('M31 4.500v5M35 4.500v5', 1.900, '#ffd77a') : ''), 'gear');
+/** Fitting `id`, as Otto sells it; the second step of a line has its own picture. */
+export const gear = (id, step = 0) => svg(40, 40, fitting(id, step), 'gear');

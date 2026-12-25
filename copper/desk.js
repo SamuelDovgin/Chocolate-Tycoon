@@ -8,7 +8,7 @@ import { choc, icon, person, TONES } from '../art.js';
 import { h, sheet, stage, num, toast, esc, calm } from '../stage.js';
 import { sound } from '../audio.js';
 import { closer } from '../cards.js';
-import { shelf, head, price, facts, act, why, lacking } from './board.js';
+import { shelf, head, facts, act, why, lacking } from './board.js';
 import { sure, tell, note, signName } from './talk.js';
 import { DOT, LEFT, TOP, layers } from './sketch.js';
 
@@ -20,17 +20,17 @@ const nib = n => `<svg viewBox="0 0 24 24" class="icon" aria-hidden="true">${[0,
 
 /** What to start from: the unfinished drawing, a clean sheet, a design of your own, or a mould you know. */
 export function desk(s, save, p) {
-  const pic = (id, art) => choc(id, 'milk', { own: art }), sells = d => facts([['Sells for', num(W.sells(s, d))]]);
+  const pic = (id, art) => choc(id, 'milk', { own: art }), sells = d => facts([['Each one sells for', `${num(W.sells(s, d))} gold`]]);
   return shelf(s, {
     title: 'Designing', place: p,
     list: () => [
-      ...(s.draft ? [{ key: 'draft', from: s.draft, pic: pic('own', s.draft.art), name: s.draft.name || 'Your drawing', mark: 'draft', text: 'You left this one on the table.', word: 'Carry on' }] : []),
-      { key: 'blank', from: { art: W.sheetOf() }, pic: icon('pencil'), name: 'A clean sheet', text: 'Draw all of it yourself, shape and all.' },
-      ...s.works.map(w => ({ key: w.id, w, from: { art: w.art }, pic: pic(w.id, w.art), name: w.name, text: 'Start another from this one. This one stays as it is.' })),
-      ...W.learnedMoulds(s).map(d => ({ key: d.id, d, from: { art: W.sheetOf(d.id) }, pic: pic(d.id), name: d.name, text: 'Use its shape. Add a drawing, a syrup and a topping.' })),
+      ...(s.draft ? [{ key: 'draft', from: s.draft, pic: pic('own', s.draft.art), name: s.draft.name || 'Your drawing', mark: 'draft', text: 'The drawing you haven’t finished yet.', word: 'Carry on' }] : []),
+      { key: 'blank', from: { art: W.sheetOf() }, pic: icon('pencil'), name: 'A clean sheet', text: 'Draw the whole chocolate yourself, its shape too.' },
+      ...s.works.map(w => ({ key: w.id, w, from: { art: w.art }, pic: pic(w.id, w.art), name: w.name, text: 'Start a new one from a copy of this. This one stays as it is.' })),
+      ...W.learnedMoulds(s).map(d => ({ key: d.id, d, from: { art: W.sheetOf(d.id) }, pic: pic(d.id), name: d.name, text: 'Start from this shape. You can draw on it, and add a syrup and a topping.' })),
     ],
-    panel: x => head(x.pic, esc(x.name)) + (x.w ? price(W.workBack(x.w), x.w.level) : x.d ? price(x.d.cost, x.d.level) : '') + (x.w ?? x.d ? sells(x.w ?? x.d) : '')
-      + `<p>${x.text}</p>` + act(x.word ?? 'Design', 'design') + why(`Fern judges a drawing for ${C.starsToDraw(s)} stars.`),
+    panel: x => head(x.pic, esc(x.name))  + (x.w ?? x.d ? sells(x.w ?? x.d) : '')
+      + `<p>${x.text}</p>` + act(x.word ?? 'Design', 'design') + why(`Drawing is free. When you’re happy with it, Fern turns it into a mould for ${C.starsToDraw(s)} stars.`),
     acts: { design: async (_, { item, pick }) => {
       if (s.draft && item.key !== 'draft' && !await sure('There’s an unfinished drawing on the table. Put it in the stove and start a new one?', { who: 'fern' })) return;
       if (item.key !== 'draft') s.draft = null;
@@ -136,7 +136,7 @@ function draw(s, save, from) {
         if (!W.begun(art)) { sound('no'); return toast('Draw something first.', { ms: 1600 }); }
         if (s.works.length >= W.ROOM) return void await tell('Fern’s drawer is full. Sell one of your designs at the Flea market first.', { who: 'fern' });
         if (lacking(s, 0, stars)) return;
-        if (!await sure(`Fern asks for ${stars} of your ${s.stars} stars. Shall she judge it?`, { who: 'fern' })) return;
+        if (!await sure(`Finish it for ${stars} of your ${s.stars} stars? Fern looks at the drawing and sets its price. After that you can’t change it.`, { who: 'fern' })) return;
         const work = W.evaluate(s, art, words.name);
         if (!work) return void sound('no');
         C.chooseDesign(s, work.id);

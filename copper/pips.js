@@ -2,12 +2,12 @@
 // pairing 10, one of level 3 has 6, 3 and 10, and one somebody bred up to level 35 has 70, 22 and 40.
 
 export const SPROUT = 15;                                   // days
-/** The four grades of seed. `gain` is what the young one makes of its parents' scores. */
+/** The four grades of seed. `gain` is what the young one makes of its parents' scores. The texts compare it with a normal one. */
 export const GRADES = {
-  tired: { name: 'Tired seed', gain: 0.85, level: -2, pair: 0, worth: 0.25, text: 'Takes after its weaker side.' },
-  plain: { name: 'Plain seed', gain: 1.04, level: 1, pair: 3, worth: 0.5, text: 'Takes after both of its parents.' },
-  fine: { name: 'Fine seed', gain: 1.16, level: 2, pair: 8, worth: 1, text: 'Turns out better than its parents.' },
-  golden: { name: 'Golden seed', gain: 1.3, level: 3, pair: 15, worth: 2, text: 'Turns out much better, and sometimes makes two chocolates at once.' },
+  tired: { name: 'Weak seed', gain: 0.85, level: -2, pair: 0, worth: 0.25, text: 'Grows into a pip about 20% weaker than a normal seed would.' },
+  plain: { name: 'Normal seed', gain: 1.04, level: 1, pair: 3, worth: 0.5, text: 'Grows into an ordinary pip.' },
+  fine: { name: 'Good seed', gain: 1.16, level: 2, pair: 8, worth: 1, text: 'Grows into a pip about 10% stronger than a normal seed would.' },
+  golden: { name: 'Golden seed', gain: 1.3, level: 3, pair: 15, worth: 2, text: 'Grows into a pip 25% stronger than a normal seed would. Now and then it makes 2 chocolates at once.' },
 };
 export const TOP = { speed: 99, care: 33, pair: 99 };
 const within = (lo, x, hi) => Math.max(lo, Math.min(hi, Math.round(x)));

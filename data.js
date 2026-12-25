@@ -21,11 +21,11 @@ export const GUESTS = [
   { id: 'pepper', name: 'Pepper', patience: 13, taste: 'milk', two: 2.2, from: copper ? 13 : 9, place: 'nursery',
     note: 'Helps at the Nursery. Milk chocolate, often one for each paw.' },
   { id: 'blanche', name: 'Lady Blanche', patience: 13.5, taste: 'white', two: 1.6, from: copper ? 13 : 11, place: null,
-    note: 'Has taken a suite for the season. White, to match.' },
+    note: 'In town for the season. White chocolate only.' },
   { id: 'brine', name: 'Captain Brine', patience: 17, taste: 'dark', two: 2, from: 13, place: copper ? 'bazaar' : 'quay',
     note: copper ? 'Runs the Flea market off his boat. Black coffee, cold wind, dark chocolate.' : 'Trades off his boat at the Quay. Black coffee, cold wind, dark chocolate.' },
   { id: 'sel', name: 'Monsieur Sel', patience: 15, taste: 'daily', two: 0, tip: 0.5, weight: 0.8, from: 15, place: null,
-    note: `The critic. Pays half as much again, but his taste changes daily. ${copper ? 'It’s on the morning card.' : 'The Gazette knows.'}` },
+    note: `The critic. Pays 50% more, but wants a different type every day. ${copper ? 'The card in the morning says which.' : 'The Gazette says which.'}` },
 ];
 
 /** What you sell: the level it needs, the price of one chocolate, and what the mould costs. */
@@ -65,9 +65,9 @@ export const DESIGNS = copper ? [
 
 export const PACK = copper ? 30 : 24;
 export const INGREDIENTS = {
-  cream: { name: 'Cream', pack: copper ? 750 : 480, note: 'For cream and caramel blocks. Goes off overnight.' },
-  cocoa: { name: 'Cocoa', pack: copper ? 750 : 480, note: 'For cocoa and caramel blocks. Keeps.' },
-  sugar: { name: 'Sugar', pack: copper ? 750 : 480, note: 'One for every chocolate. Keeps.' },
+  cream: { name: 'Cream', pack: copper ? 750 : 480, note: 'A cream block uses 1, a caramel block uses half.' },
+  cocoa: { name: 'Cocoa', pack: copper ? 750 : 480, note: 'A cocoa block uses 1, a caramel block uses half.' },
+  sugar: { name: 'Sugar', pack: copper ? 750 : 480, note: 'Every chocolate uses 1.' },
 };
 export const DELIVERY = copper ? 60 : 45;                // for one, when you run out while the shop is open
 
@@ -88,50 +88,54 @@ export const extraName = id => FILLINGS[id] ? `${FILLINGS[id].name} syrup` : TOP
 /**
  * What Otto sells for the shop. Most things come in steps: each step has its own name, its price,
  * the level it needs and what it does. What the steps change is in career.js.
+ *
+ * Every description in this file says what a thing does, in plain words and with the numbers the game uses. Jokes are
+ * for conversations. tests/copper.test.mjs holds the numbers against the rules.
  */
 export const UPGRADES = [
-  { id: 'drain', steps: [{ name: 'Kettle drain', cost: 2400, level: 2, text: 'Empties the kettle when a mix is past saving. What was in it is lost.' }] },
-  { id: 'pocket', steps: [{ name: 'Apron with pockets', cost: 3000, level: 3, text: `Three things you didn’t use keep until tomorrow, ${copper ? 'instead of getting lost at closing' : 'not one'}.` }] },
-  { id: 'till', steps: [{ name: 'Brass till', cost: 4000, level: 2, text: 'Coins stay on the counter twice as long.' }] },
+  { id: 'drain', steps: [{ name: 'Kettle drain', cost: 2400, level: 2, text: 'Adds a button that empties the kettle, for when a mix goes wrong. You lose the blocks in it.' }] },
+  { id: 'pocket', steps: [{ name: 'Apron with pockets', cost: 3000, level: 3, text: copper ? 'You can carry 3 items instead of 1. What you don’t use is kept for the next day, not lost at closing.' : 'Keeps 3 items you didn’t use for the next day, instead of 1.' }] },
+  { id: 'till', steps: [{ name: 'Brass till', cost: 4000, level: 2, text: 'Coins stay on the counter twice as long before they disappear.' }] },
   { id: 'dome', steps: [
-    { name: 'Glass dome', cost: 4800, level: 3, text: 'Keeps three leftovers of each type overnight, not one.' },
-    { name: 'Cold cabinet', cost: 15000, level: 9, text: 'Keeps six leftovers of each type overnight.' }] },
+    { name: 'Glass dome', cost: 4800, level: 3, text: 'Keeps 3 unsold chocolates of each type overnight, instead of 1.' },
+    { name: 'Cold cabinet', cost: 15000, level: 9, text: 'Keeps 6 unsold chocolates of each type overnight, instead of 3.' }] },
   { id: 'press', steps: [
-    { name: 'Livelier springs', cost: 6000, level: 5, text: 'More blocks pop up at a time, so there is more to choose from.' },
-    { name: 'Clockwork springs', cost: 18000, level: 11, text: 'More still. Professor Tock wound them himself.' }] },
+    { name: 'Livelier springs', cost: 6000, level: 5, text: 'More blocks pop up at a time: 3 on average, instead of 2.6.' },
+    { name: 'Clockwork springs', cost: 18000, level: 11, text: 'More blocks pop up at a time: 3.4 on average, instead of 3.' }] },
   { id: 'bench', steps: [
-    { name: 'Cushioned bench', cost: 6400, level: 4, text: 'Everyone waits 15% longer.' },
-    { name: 'Stove and armchair', cost: 21000, level: 12, text: 'Everyone waits 30% longer.' }] },
+    { name: 'Cushioned bench', cost: 6400, level: 4, text: 'Customers wait 15% longer before they leave.' },
+    { name: 'Stove and armchair', cost: 21000, level: 12, text: 'Customers wait 30% longer before they leave, instead of 15%.' }] },
   { id: 'counter', steps: [
-    { name: 'Longer counter', cost: 7200, level: 4, text: 'Each tray holds eight chocolates.' },
-    { name: 'Tiered stand', cost: 20000, level: 11, text: 'Each tray holds ten chocolates.' }] },
-  { id: 'icebox', steps: copper ? [{ name: 'Ice box', cost: 100000, level: 8, text: 'All your cream keeps overnight.' }] : [
-    { name: 'Ice box', cost: 8000, level: 5, text: 'Up to 60 cream keeps overnight.' },
-    { name: 'Cold room', cost: 24000, level: 13, text: 'All your cream keeps overnight.' }] },
+    { name: 'Longer counter', cost: 7200, level: 4, text: 'Each tray holds 8 chocolates, instead of 6.' },
+    { name: 'Tiered stand', cost: 20000, level: 11, text: 'Each tray holds 10 chocolates, instead of 8.' }] },
+  { id: 'icebox', steps: copper ? [{ name: 'Ice box', cost: 100000, level: 8, text: 'Cream no longer spoils overnight. You keep all of it.' }] : [
+    { name: 'Ice box', cost: 8000, level: 5, text: 'Up to 60 cream keeps overnight. Without it, all of it spoils.' },
+    { name: 'Cold room', cost: 24000, level: 13, text: 'All your cream keeps overnight, not just 60.' }] },
   { id: 'kettle', steps: [
-    { name: 'Bigger kettle', cost: 9600, level: 6, text: 'Holds 26 blocks instead of 20.' },
-    { name: 'Copper cauldron', cost: 24000, level: 12, text: 'Holds 32 blocks.' }] },
-  { id: 'bell', steps: [{ name: 'Shop bell', cost: 12000, level: 7, text: 'One more customer every day.' }] },
-  { id: 'twin', steps: [{ name: 'Twin kettle', cost: 20000, level: 8, text: 'A second kettle. Tap one to pour into it, and keep two mixes going.' }] },
-  { id: 'sign', steps: [{ name: 'Painted sign', cost: 22000, level: 10, text: 'Two more customers every day.' }] },
+    { name: 'Bigger kettle', cost: 9600, level: 6, text: 'The kettle holds 26 blocks, instead of 20.' },
+    { name: 'Copper cauldron', cost: 24000, level: 12, text: 'The kettle holds 32 blocks, instead of 26.' }] },
+  { id: 'bell', steps: [{ name: 'Shop bell', cost: 12000, level: 7, text: '1 more customer comes every day.' }] },
+  { id: 'twin', steps: [{ name: 'Twin kettle', cost: 20000, level: 8, text: 'A second kettle, so you can have two mixes ready. Tap a kettle to choose where the blocks go.' }] },
+  { id: 'sign', steps: [{ name: 'Painted sign', cost: 22000, level: 10, text: '2 more customers come every day.' }] },
 ];
 
 // Copper Kettle has mixers to choose from instead of springs, and something new for whoever invests.
 if (copper) {
   UPGRADES.splice(UPGRADES.findIndex(u => u.id === 'press'), 1);
-  UPGRADES.push({ id: 'motor', steps: [{ name: 'Brass motor', cost: 16000, level: 10, stage: 1, text: 'All three pips cook faster.' }] });
+  UPGRADES.push({ id: 'motor', steps: [{ name: 'Brass motor', cost: 16000, level: 10, stage: 1, text: 'All three pips finish a chocolate about half a second sooner.' }] });
 }
 
 /**
  * Copper Kettle: the five mixers. Each is good at one thing and worse at another, so the best one is a matter of
- * taste. `stage` is how many stars Odds & Ends needs before Otto will sell it. `cfg` goes to the engine.
+ * taste. `stage` is how many stars Odds & Ends needs before Otto will sell it. `cfg` goes to the engine. `good` and
+ * `bad` compare it with the first one.
  */
 export const MIXERS = [
-  { id: 'plain', name: 'Old Faithful', cost: 0, level: 1, stage: 0, good: 'It came with the shop, and it still works.', bad: 'It does nothing special.', cfg: {} },
-  { id: 'slow', name: 'Slowcoach', cost: 6000, level: 3, stage: 0, good: 'Blocks stay half as long again.', bad: 'Fewer of them come up.', cfg: { gap: 2, life: 2.3, waveSizes: [12, 18, 22, 17, 7, 2] } },
-  { id: 'quick', name: 'Quickstep', cost: 12000, level: 5, stage: 0, good: 'Blocks come up a quarter faster.', bad: 'They are gone sooner, too.', cfg: { gap: 1.34, life: 1.18 } },
-  { id: 'star', name: 'Stargazer', cost: 30000, level: 10, stage: 1, good: 'Three more stars a day, and they stay twice as long.', bad: 'Fewer blocks at a time.', stars: 3, cfg: { starLife: 11.2, waveSizes: [26, 24, 16, 8, 2, 0] } },
-  { id: 'full', name: 'Full House', cost: 60000, level: 14, stage: 2, good: 'More blocks at a time.', bad: 'Stars leave twice as fast.', cfg: { starLife: 2.8, waveSizes: [4, 13, 23, 22, 11, 3] } },
+  { id: 'plain', name: 'Old Faithful', cost: 0, level: 1, stage: 0, good: 'The mixer that came with your shop.', bad: '', cfg: {} },
+  { id: 'slow', name: 'Slow and Steady', cost: 6000, level: 3, stage: 0, good: 'Blocks stay up for 2.3 seconds, not 1.5, so you miss fewer.', bad: 'New blocks come every 2 seconds, not 1.7.', cfg: { gap: 2, life: 2.3, waveSizes: [12, 18, 22, 17, 7, 2] } },
+  { id: 'quick', name: 'Quickstep', cost: 12000, level: 5, stage: 0, good: 'New blocks come 25% more often.', bad: 'Blocks disappear sooner: after 1.2 seconds, not 1.5.', cfg: { gap: 1.34, life: 1.18 } },
+  { id: 'star', name: 'Stargazer', cost: 30000, level: 10, stage: 1, good: '3 more stars a day, and they stay twice as long.', bad: 'About 15% fewer blocks at a time.', stars: 3, cfg: { starLife: 11.2, waveSizes: [26, 24, 16, 8, 2, 0] } },
+  { id: 'full', name: 'Full House', cost: 60000, level: 14, stage: 2, good: 'About a third more blocks at a time.', bad: 'Stars disappear twice as fast.', cfg: { starLife: 2.8, waveSizes: [4, 13, 23, 22, 11, 3] } },
 ];
 
 /**
@@ -142,31 +146,30 @@ export const SHARES = {
   cost: [5000, 13000, 30000],
   from: { dairy: 12, glasshouse: 12, ...(copper && { sundries: 12 }) }, fromElse: 16,       // the day the first ones are offered
   text: {
-    pantry: ['Sugar costs a fifth less.', 'Sugar costs two fifths less.', 'Anything you run out of is delivered at the shelf price.'],
-    dairy: ['Cream costs a fifth less.', 'Cream costs two fifths less.', 'A churn of 12 cream on your step every morning.'],
-    glasshouse: ['Cocoa costs a fifth less.', 'Cocoa costs two fifths less.', 'A sack of 12 cocoa on your step every morning.'],
-    atelier: ['Moulds cost a fifth less.', 'A lesson costs half as much.', 'Every chocolate sells for a twentieth more.'],
-    sundries: ['Everything here costs a tenth less.', 'Everything here costs a fifth less.', 'Everything here costs three tenths less.'],
-    clock: ['Turning back a day costs half as much.', 'The shop stays open five seconds longer.', 'The shop stays open ten seconds longer.'],
-    nursery: ['Hiring and planting cost a fifth less.', 'Seeds sprout a day sooner.', 'Every seedling starts a point better.'],
-    quay: ['A fourth crate lands with every tide.', 'Cargo costs a fifth less.', 'The captain pays double for your leftovers.'],
+    pantry: ['Sugar costs 20% less.', 'Sugar costs 40% less.', 'If you run out of something in the shop, you pay the normal price for more, not extra.'],
+    dairy: ['Cream costs 20% less.', 'Cream costs 40% less.', '12 free cream every morning.'],
+    glasshouse: ['Cocoa costs 20% less.', 'Cocoa costs 40% less.', '12 free cocoa every morning.'],
+    atelier: ['Moulds cost 20% less.', 'A lesson costs half as much.', 'Every chocolate sells for 5% more.'],
+    sundries: ['Everything here costs 10% less.', 'Everything here costs 20% less.', 'Everything here costs 30% less.'],
+    clock: ['Turning back a day costs half as much.', 'Your shop stays open 5 seconds longer every day.', 'Your shop stays open 10 seconds longer every day.'],
+    nursery: ['Hiring and planting cost 20% less.', 'Seeds sprout a day sooner.', 'Every new pip gets 1 extra point, for speed or for care.'],
+    quay: ['The boat brings 4 things to choose from, instead of 3.', 'Everything on the boat costs 20% less.', 'The captain pays twice as much for your leftovers.'],
   },
 };
 
 /**
  * Copper Kettle: you put gold into a shop in the evening, as much as you like, and it earns stars. These are the
- * sums at which the five stars come. Every star takes a twentieth off all its prices. The first, third and fifth do
- * something more.
+ * sums at which the five stars come. Every star takes a twentieth off all its prices, and some do something more.
  */
 export const STAGES = [10000, 60000, 300000, 1200000, 4000000];
 export const PERKS = {
-  pantry: ['Sells sugar by the hundred, much cheaper.', 'Whatever runs out is delivered at the shelf price.', 'Leaves 30 sugar on your step every morning.'],
-  dairy: ['Sells cream by the churn of 300.', 'Leaves 12 cream on your step every morning.', 'Leaves 30 cream on your step every morning.'],
-  glasshouse: ['Sells cocoa by the crate of 300.', 'Leaves 12 cocoa on your step every morning.', 'Leaves 30 cocoa on your step every morning.'],
-  atelier: ['A lesson costs half as much.', 'A drawing of your own takes 75 stars, not 100.', 'Every chocolate sells for a twentieth more.'],
-  sundries: ['New on the shelf: the brass motor and the Stargazer mixer.', 'Two of everything for your apron, every morning.', 'Coins and stars stay longer. Otto won’t say how.'],
-  clock: ['A ticket three days back.', 'A ticket a whole week back.', 'Your shop stays open ten seconds longer.'],
-  nursery: ['Better seeds, and a fourth pip to choose from.', 'Seeds sprout three days sooner.', 'Paired pips leave better seeds.'],
+  pantry: { 1: 'New: 100 sugar for about half the price.', 3: 'Refills during the day cost the normal price, not 60 gold each.', 5: '30 free sugar every morning.' },
+  dairy: { 1: 'New: 300 cream at once, 10% cheaper.', 3: '12 free cream every morning.', 5: '30 free cream every morning, not 12.' },
+  glasshouse: { 1: 'New: 300 cocoa at once, 10% cheaper.', 3: '12 free cocoa every morning.', 5: '30 free cocoa every morning, not 12.' },
+  atelier: { 1: 'The mould test costs half the gold.', 3: 'Your own design costs 75 stars, not 100.', 5: 'All your chocolates sell for 5% more.' },
+  sundries: { 1: 'New: brass motor and Stargazer mixer.', 2: 'New: Full House mixer.', 3: 'Buy 2 of each item a day, not 1.', 5: 'Coins stay 25% longer, stars 50%.' },
+  clock: { 1: 'New ticket: replay 3 days.', 3: 'New ticket: replay a week.', 5: 'New ticket: replay the month. And your shop is open 10 seconds longer every day.' },
+  nursery: { 1: 'New: good seeds, and a 4th pip on sale.', 3: 'Seeds sprout in 12 days, not 15.', 5: 'New: golden seeds. And your own pips leave better seeds.' },
 };
 
 export const PLACES = [
@@ -207,10 +210,10 @@ export const WELCOME = {
 export const QUAY_DAY = copper ? 6 : 13;                 // in Copper Kettle, the Flea market's first day
 
 export const ITEMS = {
-  watch: { name: 'Pocket watch', text: 'Ten more seconds of business.' },
-  mints: { name: 'Peppermints', text: 'Everyone waiting feels fresh again.' },
-  ribbon: { name: 'Ribbon', text: 'Mends one heart.' },
-  hat: { name: 'Party hat', text: 'For 20 seconds nobody minds which type they get.' },
+  watch: { name: 'Pocket watch', text: 'Your shop stays open 10 seconds longer, and 2 more customers come.' },
+  mints: { name: 'Peppermints', text: 'Fills up the patience bar of everyone who is waiting.' },
+  ribbon: { name: 'Ribbon', text: 'Gives you back one lost heart.' },
+  hat: { name: 'Party hat', text: 'For 20 seconds every customer takes any type: white, milk or dark.' },
 };
 
 /** Classic: the deed, and the evening by which the bank wants the gold for it. */

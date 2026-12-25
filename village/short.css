@@ -181,6 +181,7 @@
 [data-edition=copper] #stage[data-short] .machine { margin: 20px calc(8px - var(--reach)) -5px 0; padding: 16px max(16px, calc(var(--reach) + 4px)) 18px 16px; gap: 14px; border-radius: 30px 30px 20px 20px; }
 [data-edition=copper] #stage[data-short] .beacon { top: -19px; height: 21px; border-bottom-width: 4px; }
 [data-edition=copper] #stage[data-short] .side { padding-top: 6px; }
+[data-edition=copper] #stage[data-short] .drain { right: -15px; }
 [data-edition=copper] #stage[data-short] .bench { margin: 10px calc(8px - var(--reach)) 4px 0; padding: 12px max(16px, calc(var(--reach) + 4px)) 8px 16px; gap: 10px; border-radius: 18px; }
 /* The wells and the pips' seats fill the plates, so the rivets show only on that strip, where there is one */
 [data-edition=copper] #stage[data-short] :is(.machine, .bench)::before { --off: min(0px, calc(var(--reach) - 28px)); background: var(--bolt) top 0 right var(--off), var(--bolt) bottom 0 right var(--off); background-size: 16px 16px; background-repeat: no-repeat; }
@@ -222,9 +223,10 @@ html:not([data-edition=copper]) #stage[data-short] .seat .say { top: -9px; font-
 #stage[data-short] .sheet.board { max-width: none; padding: 0; }
 #stage[data-short] .board > .x { top: 8px; right: 10px; width: 40px; height: 40px; }
 #stage[data-short] .board .tab { padding: 4px 18px 2px; border-radius: 12px; font-size: 21px; }
-#stage[data-short] .wheel nav { --down: 101px; --out: min(250px, calc(var(--wide) * .32)); }
+#stage[data-short] .wheel nav { --down: 101px; --out: min(300px, calc(var(--wide) * .42)); }
 #stage[data-short] .wheel nav button { left: -44px; top: -44px; width: 88px; height: 88px; transform: translate(calc(sin(var(--i) * 45deg) * var(--out)), calc(cos(var(--i) * 45deg) * var(--down) * -1)); }
-#stage[data-short] .wheel nav button :is(svg, .chef) { width: 40px; height: 40px; }
+#stage[data-short] .wheel nav button :is(svg, .chef) { width: 45px; height: 45px; }
+#stage[data-short] .wheel nav small { padding-inline: 6px; font-size: 13.5px; }
 #stage[data-short] .choices nav { top: 8px; }
 #stage[data-short] .choices nav:has(> .btn:nth-of-type(4)) { grid-template-columns: 1fr 1fr; width: min(560px, 84%); }
 #stage[data-short] .choices nav > .word { grid-column: 1 / -1; }
@@ -242,6 +244,7 @@ html:not([data-edition=copper]) #stage[data-short] .seat .say { top: -9px; font-
 #stage[data-short] .about header p { font-size: 13.5px; }
 #stage[data-short] .about p { font-size: 14.5px; line-height: 1.22; }
 #stage[data-short] .about dl div { min-height: 25px; font-size: 14px; }
+#stage[data-short] .about:has(.pro) { gap: 4px; }
 #stage[data-short] .about:has(.scores div:nth-child(4)) { gap: 4px; padding-block: 8px 9px; }      /* a pip that makes two at once has a line more */
 #stage[data-short] .about:has(.scores div:nth-child(4)) .scores div { padding-block: 3px 1px; }
 #stage[data-short] .about .btn, #stage[data-short] .about .pair .btn { min-height: 40px; font-size: 16.5px; }
@@ -259,7 +262,10 @@ html:not([data-edition=copper]) #stage[data-short] .seat .say { top: -9px; font-
 #stage[data-short] .invest .tab { align-self: start; }
 #stage[data-short] .keeperpic { width: 104px; margin-top: -44px; }
 #stage[data-short] .fund p { padding-right: 50px; }
-#stage[data-short] .sum input { height: 46px; font-size: 26px; }
+#stage[data-short] .invest .sum { gap: 7px; }
+#stage[data-short] .sum input { height: 42px; font-size: 25px; }
+#stage[data-short] .sum .btn { min-height: 40px; }
+#stage[data-short] .sum .spent { padding: 2px 11px 1px; font-size: 13.5px; }
 #stage[data-short] .perks { padding: 7px 12px 5px; gap: 2px; font-size: 13.5px; line-height: 1.2; }
 
 /* its small cards and conversations */
@@ -311,4 +317,4 @@ html:not([data-edition=copper]) #stage[data-short] .seat .say { top: -9px; font-
 
 /* badges stay readable when the phone's browser keeps its bars open */
 #stage[data-short] :is(.tile > i:not(.mark-learn), .meter .flag) { font-size: 13.5px; }
-#stage[data-short] :is(.ticket em, .wheel nav small) { font-size: 13.5px; }
+#stage[data-short] .ticket em { font-size: 13.5px; }

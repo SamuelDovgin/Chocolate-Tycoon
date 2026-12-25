@@ -8,12 +8,13 @@ import { GUESTS, PLACES, DESIGNS, UPGRADES, INGREDIENTS, FILLINGS, EXTRAS, ITEMS
 import { person, choc, icon, gear, square } from '../art.js';
 import { sheet, num, toast, esc, calm } from '../stage.js';
 import { sound } from '../audio.js';
-import { closer, hearts, help, toggle, fullScreen, switches } from '../cards.js';
+import { closer, hearts, toggle, fullScreen, switches } from '../cards.js';
+import { help } from './help.js';
 import { checkpoint, saveCheckpoint } from '../store.js';
 import { dateOf, stamp, brief, until } from './calendar.js';
-import { arc, shelf, head, price, facts, bar, act, why, rating, body } from './board.js';
+import { arc, shelf, head, price, facts, bar, act, why, pros, rating, body } from './board.js';
 import { mug, tell, sure, signName } from './talk.js';
-import { sells, workBack } from './works.js';
+import { sells } from './works.js';
 
 // ---- the ring ----------------------------------------------------------------------------
 
@@ -62,7 +63,7 @@ ${line(mug('me'), `<b>${esc(s.name)}</b>${shift ? '' : `<button class="btn small
 ${line(icon('trophy'), bar(next ? (s.level + share - last) / (next.level - last) : 1, `Level ${s.level}`, next ? `${next.level} · ${next.name}` : ''))}
 ${line(icon('medal'), bar(share, `${num(s.exp)} of ${num(C.need(s.level))} experience`, 'Up'))}
 ${line(icon('home'), `<b>${s.day}</b> day${s.day === 1 ? '' : 's'} in business<button class="btn small plain" data-do="book">${icon('ledger')}Sales book</button>`)}
-${line(icon('heart'), `${hearts3(shift?.hearts ?? s.hearts)}<small>${s.hearts < 3 ? 'One mends every night.' : 'All in one piece.'}</small>`)}</ul>${arc(s)}`;
+${line(icon('heart'), `${hearts3(shift?.hearts ?? s.hearts)}<small>${s.hearts < 3 ? 'You get one back every night.' : 'You lose one when a customer leaves or gets the wrong type.'}</small>`)}</ul>${arc(s)}`;
     },
     acts: { name: async () => { s.name = await signName(s.name); save(); }, book: () => book(s) },
   });
@@ -86,10 +87,16 @@ export function book(s) {
 
 // ---- ingredients -------------------------------------------------------------------------
 
+/** What the night does to an ingredient. */
+export const spoils = (s, what) => {
+  const { cold } = C.overnight(s);
+  return what !== 'cream' ? 'It never spoils.' : cold === Infinity ? 'Your ice box keeps it from spoiling.' : cold ? `Nana keeps ${cold} of it cold until 18 January. The rest spoils overnight.` : 'What you don’t use today spoils overnight.';
+};
+/** What a syrup or a topping is for. */
+export const extraText = id => `${FILLINGS[id] ? 'A filling for your chocolates' : 'A topping for chocolates you design yourself'}. Each chocolate uses 1 portion and sells for ${Math.round(EXTRAS[id].add * 100)}% more.`;
+
 function goods(s, save, { shift }) {
   const stock = shift && !C.freeStock(s) ? shift.stock : s.stock, left = id => shift ? shift.cfg.larder[id]?.left ?? 0 : s.syrup[id];
-  const next = C.overnight(s);
-  const note = { cream: next.cold === Infinity ? 'Your ice box keeps all of it.' : next.cold ? 'Nana keeps 50 of it cold until the 18th.' : 'What you don’t use goes off overnight.' };
   return shelf(s, {
     title: 'Ingredients', bare: C.freeStock(s) ? 'Mrs. Crumb pays for your ingredients until 5 January.' : 'Your cupboard is bare.',
     list: () => [
@@ -97,9 +104,9 @@ function goods(s, save, { shift }) {
       ...(s.day >= 14 ? Object.keys(EXTRAS).map(k => ({ key: k, pic: icon(k), name: extraName(k), count: left(k), dim: !left(k), mark: s.filling === k ? 'on' : '' })) : []),
     ],
     panel: x => EXTRAS[x.key]
-      ? head(x.pic, x.name, `${x.count} portions left`) + facts([['Sells for', `${Math.round(EXTRAS[x.key].add * 100)}% more`]]) + `<p>${FILLINGS[x.key] ? 'A filling for your chocolates. One portion for each.' : 'For chocolates you design yourself. One portion for each.'}</p>`
+      ? head(x.pic, x.name, `${x.count} portions left`) + `<p>${extraText(x.key)}</p>`
         + (!FILLINGS[x.key] ? '' : shift ? later : x.mark ? act('Leave it out', 'fill:', { plain: true }) : act('Use as filling', `fill:${x.key}`, { off: !x.count }))
-      : head(x.pic, x.name, `In stock: ${x.count}`) + facts([['A pack of ' + PACK, `${num(C.packPrice(s, x.key))} gold`], ['Brought round', `${num(C.deliveryPrice(s, x.key))} each`]]) + `<p>${INGREDIENTS[x.key].note} ${note[x.key] ?? ''}</p>`,
+      : head(x.pic, x.name, `In stock: ${x.count}`) + `<p>${INGREDIENTS[x.key].note} ${spoils(s, x.key)}</p>` + facts([[`${PACK} at the Pantry`, `${num(C.packPrice(s, x.key))} gold`], ['If you run out', `${num(C.deliveryPrice(s, x.key))} gold each`]]),
     acts: { fill: k => {
       if (k && !s.syrup[k]) { sound('no'); toast('Mrs. Crumb sells it at the Pantry.', { ms: 1800 }); return 'stay'; }
       s.filling = k || null; sound('select'); save();
@@ -111,7 +118,7 @@ function goods(s, save, { shift }) {
 
 /** What came with the shop. A better one takes its place. */
 const BASICS = {
-  kettle: ['Old kettle', 'Holds 20 blocks.'], counter: ['Short counter', 'Each tray holds six chocolates.'], dome: ['Biscuit tin', 'Keeps one leftover of each type overnight.'],
+  kettle: ['Old kettle', 'The kettle holds 20 blocks.'], counter: ['Short counter', 'Each tray holds 6 chocolates.'], dome: ['Biscuit tin', 'Keeps 1 unsold chocolate of each type overnight.'],
 };
 /** A fitting's picture. There is one ice box here, the big one. The small one is Nana's, and only on loan. */
 export const fitted = (id, step = 0) => gear(id === 'icebox' ? 'icebox2' : id, step);
@@ -125,16 +132,16 @@ function things(s, save, { shift }) {
   const all = () => [
     ...(s.gifts ? [{ key: 'gift', pic: icon('gift'), name: 'Gift box', count: s.gifts, mark: 'new' }] : []),
     ...s.mixers.map(id => ({ key: 'mixer:' + id, pic: mixerPic(id), name: C.mixer(id).name, mark: s.mixer === id ? 'on' : '' })),
-    ...UPGRADES.filter(u => C.has(s, u.id) || BASICS[u.id]).map(u => { const n = C.step(s, u.id); return { key: 'gear:' + u.id, pic: fitted(u.id, Math.max(0, n - 1)), name: n ? u.steps[n - 1].name : BASICS[u.id][0], text: n ? u.steps[n - 1].text : BASICS[u.id][1], worth: n ? u.steps[n - 1].cost : 0, mark: 'on' }; }),
+    ...UPGRADES.filter(u => C.has(s, u.id) || BASICS[u.id]).map(u => { const n = C.step(s, u.id); return { key: 'gear:' + u.id, pic: fitted(u.id, Math.max(0, n - 1)), name: n ? u.steps[n - 1].name : BASICS[u.id][0], text: n ? u.steps[n - 1].text : BASICS[u.id][1], mark: 'on' }; }),
     ...(shift?.items ?? s.pocket).map((id, i) => ({ key: `item:${i}`, id, pic: icon(id), name: ITEMS[id].name })),
   ];
   return shelf(s, {
     title: 'Sundries', list: all,
     panel: x => {
-      if (x.key === 'gift') return head(x.pic, 'Gift box', x.count > 1 ? `${x.count} of them` : 'From a customer') + facts([['Worth', `${D.BOX} gold`]]) + '<p>Somebody left it because you were quick. It may be empty.</p>' + (shift ? later : act(`${icon('gift')}Open`, 'open'));
-      if (x.key.startsWith('mixer')) { const m = C.mixer(x.key.slice(6)); return head(x.pic, m.name, 'Mixer') + price(m.cost) + `<p>${m.good} ${m.bad}</p>` + (shift ? later : x.mark ? why('In use.') : act('Use this one', `use:${m.id}`)); }
-      if (x.key.startsWith('gear')) return head(x.pic, x.name, 'In the shop') + price(x.worth) + `<p>${x.text}</p>`;
-      return head(x.pic, x.name, 'In your apron') + `<p>${ITEMS[x.id].text}</p>${why(C.pocketKeeps(s) ? 'Keeps until you use it.' : 'Use it in the shop today, or it is lost at closing time.')}`;
+      if (x.key === 'gift') return head(x.pic, 'Gift box', x.count > 1 ? `You have ${x.count}` : 'From a customer') + '<p>There can be gold, stars, a mould, a seed or syrup in it. About 1 in 3 is empty.</p>' + facts([['Otto pays, unopened', `${D.BOX} gold`]]) + (shift ? later : act(`${icon('gift')}Open`, 'open'));
+      if (x.key.startsWith('mixer')) { const m = C.mixer(x.key.slice(6)); return head(x.pic, m.name, 'Mixer') + pros(m) + (shift ? later : x.mark ? why('In use.') : act('Use this one', `use:${m.id}`)); }
+      if (x.key.startsWith('gear')) return head(x.pic, x.name, 'In your shop') + `<p>${x.text}</p>`;
+      return head(x.pic, x.name, 'In your apron') + `<p>${ITEMS[x.id].text}</p>${why(`Tap it while the shop is open to use it.${C.pocketKeeps(s) ? '' : ' If you don’t use it today, it’s gone at closing time.'}`)}`;
     },
     acts: { open: () => unwrap(s, save), use: id => { D.useMixer(s, id); sound('select'); save(); toast(`${C.mixer(id).name} is on.`, { ms: 1500 }); } },
   });
@@ -143,7 +150,7 @@ function things(s, save, { shift }) {
 const FOUND = {
   gold: r => [icon('coin'), r.purse ? `A whole purse! You got ${num(r.n)} gold.` : `You got ${num(r.n)} gold.`], stars: r => [icon('star'), `You got ${r.n} stars.`],
   design: r => [choc(r.id, 'milk'), `You got the ${C.design(r.id).name} mould. Learn it at the Atelier.`],
-  seed: r => [icon('seed'), `You got a ${r.golden ? 'golden' : 'fine'} seed. It sprouts in ${r.days} days.`],
+  seed: r => [icon('seed'), `You got a ${r.golden ? 'golden' : 'good'} seed. In ${r.days} days it grows into a pip.`],
   syrup: r => [icon(r.id), `You got ${r.n} portions of ${FILLINGS[r.id].name.toLowerCase()} syrup.`], nothing: () => [icon('ribbon'), 'Nothing in it but a very nice ribbon.'],
 };
 async function unwrap(s, save) {
@@ -167,9 +174,10 @@ export function piece(s, c, type) {
   return choc(c.recipe?.design ?? s.design, type, { gold: c.gold, filling: c.filling, own: c.bare ? { ...own, syrup: null, topping: null } : own });
 }
 export const mouldTile = (s, id, more) => ({ key: id, pic: cast(s, id), name: C.mould(s, id).name, ...more });
-export const mouldPanel = (s, id, cost) => {
+/** A mould's card. With a sum, it is what you pay or get for it. */
+export const mouldPanel = (s, id, cost, level) => {
   const d = C.mould(s, id), { syrup, topping } = d.art ?? {};
-  return head(cast(s, id), esc(d.name), d.art ? 'Your own design' : '') + price(cost ?? d.cost ?? workBack(d), d.level) + facts([['Sells for', num(sells(s, d))], syrup && ['Syrup', FILLINGS[syrup].name], topping && ['Topping', EXTRAS[topping].name]]);
+  return head(cast(s, id), esc(d.name), d.art ? 'Your own design' : '') + (cost === undefined ? '' : price(cost, level)) + facts([['Each one sells for', `${num(sells(s, d))} gold`], syrup && ['Syrup', FILLINGS[syrup].name], topping && ['Topping', EXTRAS[topping].name]]);
 };
 const seatRow = (seat, pics, names) => pics.map((pic, i) => `<button class="tile" data-do="seat:${i}" aria-pressed="${seat === i}" aria-label="Place ${i + 1}: ${esc(names[i])}">${pic}<b>${i + 1}</b></button>`).join('');
 
@@ -180,7 +188,7 @@ export function moulds(s, save, { shift, place = null } = {}) {
   return shelf(s, {
     title: 'Moulds', place, list: mine,
     foot: () => seatRow(seat, s.trio.map(id => cast(s, id)), s.trio.map(id => C.mould(s, id).name)),
-    panel: x => mouldPanel(s, x.key) + (shift ? later : s.designs[x.key] === false ? `<p>You haven’t learned this one yet. Fern will teach you, at the Atelier.</p>` + act('Equip', 'learn', { off: true })
+    panel: x => mouldPanel(s, x.key) + (shift ? later : s.designs[x.key] === false ? `<p>You have to learn this one before you can use it. You do that at the Atelier.</p>` + act('Equip', 'learn', { off: true })
       : s.trio.every(id => id === x.key) ? why('In use at all three places.') : `<p>Place ${seat + 1} makes ${esc(C.mould(s, s.trio[seat]).name)} now.</p><div class="pair">${act(`Equip at ${seat + 1}`, `put:${x.key}`, { off: s.trio[seat] === x.key })}${act('At all three', `all:${x.key}`, { plain: true })}</div>`),
     acts: {
       seat: i => { seat = +i; sound('select'); },
@@ -193,7 +201,14 @@ export function moulds(s, save, { shift, place = null } = {}) {
 
 /** A pip's scores, as they are on its label. */
 export const scores = p => facts([['Speed', p.speed], ['Care', p.care], ['Pairing', p.pair], p.twin && ['Two at once', `${Math.round(p.twin * 100)}%`]], 'scores');
-export const pipPanel = (p, gold) => head(body(p), p.name) + price(gold, p.level) + scores(p);
+/** What they come to in the shop. */
+const pipText = (s, p) => `Makes a chocolate in ${seconds(s, p)} seconds.${atWork(p).care > 1.1 ? ` Its chocolates sell for ${Math.round(3 * (atWork(p).care - 1))}% more.` : ''}`;
+/** A pip's card. With a sum, it is what you pay or get for it. */
+export const pipPanel = (s, p, gold) => head(body(p), p.name, `Level ${p.level}`) + (gold === undefined ? '' : price(gold)) + scores(p) + `<p>${pipText(s, p)}</p>`;
+/** A pip only works for a shop that is as far along as it is. */
+export const tooGood = (s, level) => `It only works for a shop of level ${level} or higher. Yours is level ${s.level}.`;
+/** A seed's card. */
+export const seedPanel = (s, seed) => head(icon('seed'), GRADES[seed.grade].name, `Sprouts on ${stamp(seed.day)}`) + `<p>${GRADES[seed.grade].text}</p>` + facts([['Its level will be', seed.pip.level]]);
 
 export function pips(s, save, { shift, place = null } = {}) {
   let seat = 0;
@@ -205,9 +220,8 @@ export function pips(s, save, { shift, place = null } = {}) {
       ...s.seeds.map((x, i) => ({ key: 'seed' + i, x, pic: icon('seed'), name: GRADES[x.grade].name, count: x.day - s.day })),
     ],
     foot: () => seatRow(seat, s.team.map(id => body(of(id))), s.team.map(id => of(id).name)),
-    panel: ({ p, x }) => x ? head(icon('seed'), GRADES[x.grade].name, `Sprouts on ${stamp(x.day)}`) + `<p>${GRADES[x.grade].text}</p>`
-      : pipPanel(p, D.pipBack(p)) + `<p>Cooks in ${seconds(s, p)} seconds.${atWork(p).care > 1.1 ? ` Its chocolates sell for ${Math.round(3 * (atWork(p).care - 1))}% more.` : ''}</p>` + (shift ? later : s.team.includes(p.id) ? why(`At place ${s.team.indexOf(p.id) + 1}.`)
-        : p.level > s.level ? why(`Works for a shop of level ${p.level}.`) : act(`Equip at ${seat + 1}`, `work:${p.id}`)),
+    panel: ({ p, x }) => x ? seedPanel(s, x) : pipPanel(s, p) + (shift ? later : s.team.includes(p.id) ? why(`Working at place ${s.team.indexOf(p.id) + 1}.`)
+      : p.level > s.level ? why(tooGood(s, p.level)) : act(`Equip at ${seat + 1}`, `work:${p.id}`)),
     acts: {
       seat: (i, { pick }) => { seat = +i; pick(String(s.team[seat])); sound('select'); },
       work: id => { if (C.employ(s, +id, seat)) { sound('serve'); save(); } },
@@ -222,7 +236,7 @@ const seconds = (s, p) => (RULES.swallow + (RULES.cook + RULES.rest) * (1 - 0.07
 export function errands(s) {
   const left = s.rentDay - s.day, month = dateOf(s.rentDay).name, asked = C.rentAsked(s), out = [];
   if (s.quest) out.push({ key: 'day', name: 'Today', text: C.questText(s.quest), reward: C.rewardText(s.quest), done: s.questDone, over: s.phase === 'evening' && !s.questDone });
-  out.push({ key: 'rent', name: 'The monthly rent', text: `The bank’s man comes on the last evening of every month. For ${month} he asks ${num(asked)} gold, or a third of what you sold if that is less.`, have: Math.max(0, s.gold), n: asked, foot: `${left ? `Due ${until(left)}` : 'Due tonight'}. So far it comes to ${num(C.rentNow(s))} gold.`, line: `The rent for ${month} is ${num(asked)} gold. ${left ? `Due ${until(left)}.` : 'He comes tonight.'}` });
+  out.push({ key: 'rent', name: 'The monthly rent', text: `You pay it on the last evening of every month. For ${month} it is ${num(asked)} gold, or a third of what you sold that month if that is less.`, have: Math.max(0, s.gold), n: asked, foot: `${left ? `Due ${until(left)}` : 'Due tonight'}. If it were due now, you would pay ${num(C.rentNow(s))} gold.`, line: `The rent for ${month} is ${num(asked)} gold. ${left ? `Due ${until(left)}.` : 'He comes tonight.'}` });
   if (s.day >= 8 && s.day < 18) out.push({ key: 'loan', name: 'A shelf on loan', text: 'Nana Wool keeps 50 cream for you overnight. She wants her shelf back on 18 January.', foot: `${18 - s.day} day${s.day === 17 ? '' : 's'} left.`, line: `${18 - s.day} day${s.day === 17 ? '' : 's'} left with Nana’s shelf.` });
   return [...out, ...D.goals(s).map(g => ({ ...g, reward: `${g.stars} stars` }))];
 }
@@ -235,11 +249,14 @@ function quests(s) {
   return shelf(s, {
     title: 'Quests', bare: 'Nothing in the book.',
     list: () => errands(s).map(q => ({ ...q, pic: (SIGNS[q.key] ?? SIGNS[q.name])?.(q) ?? icon('book'), mark: q.done ? 'done' : '', dim: q.over })),
-    panel: q => head(q.pic, q.name) + `<p>${esc(q.text)}</p>${q.n > 1 ? bar(q.have / q.n, `${num(q.have)} of ${num(q.n)}`) : ''}${q.foot ? why(q.foot) : ''}${q.reward ? facts([['Reward', q.reward]]) : ''}${q.done ? why('Done!') : q.over ? why('Not today. There’s a new one in the morning.') : ''}`,
+    panel: q => head(q.pic, q.name) + `<p>${esc(q.text)}</p>${q.n > 1 ? bar(q.have / q.n, `${num(q.have)} of ${num(q.n)}`) : ''}${q.foot ? why(q.foot) : ''}${q.reward ? facts([['Reward', q.reward]]) : ''}${q.done ? why('Done!') : q.over ? why('You didn’t make it today. There’s a new one in the morning.') : ''}`,
   });
 }
 
 // ---- customers ---------------------------------------------------------------------------
+
+/** Friendship with somebody, in hearts. An ordinary present is half a one. */
+export const loves = (s, id) => { const n = C.friendship(s, id); return hearts(n, n < 5 && (s.love[id] ?? 0) % 2 === 1); };
 
 function people(s) {
   const met = g => s.met[g.id] || g.from <= s.day || PLACES.some(p => p.keeper === g.id && p.from <= s.day);
@@ -249,9 +266,10 @@ function people(s) {
     panel: ({ g, pic }) => {
       if (!met(g)) return head(pic, 'Somebody new') + '<p>Not seen on the lane yet.</p>';
       const taste = C.tasteOf(s, g), place = PLACES.find(p => p.id === g.place);
-      const stars = place && C.KEPT.includes(place.id) ? C.stage(s, place.id) : null;
+      const stars = place && C.KEPT.includes(place.id) ? C.stage(s, place.id) : null, friends = C.friendship(s, g.id);
       return head(pic, g.name, place?.name ?? '') + `<p>${g.id === 'fern' && s.day <= 12 ? 'The artist on the hill. She’ll take anything until 12 January. After that, milk.' : g.note}</p>`
-        + facts([['Likes', taste ? `${cast(s, s.design, taste)}${TYPE_NAME[taste]}${g.taste === 'daily' ? ' today' : ''}` : 'Anything'], ['Waits', g.patience > 17 ? 'Patiently' : g.patience > 14.5 ? 'A while' : 'Not for long'], ['Rating', hearts(C.friendship(s, g.id))], stars !== null && ['Invested', rating(stars)]]);
+        + facts([['Likes', taste ? `${cast(s, s.design, taste)}${TYPE_NAME[taste]}${g.taste === 'daily' ? ' today' : ''}` : 'Anything'], ['Waits', g.patience > 17 ? 'Patiently' : g.patience > 14.5 ? 'A while' : 'Not for long'], ['Friendship', loves(s, g.id)], stars !== null && ['Stars of the shop', rating(stars)]])
+        + why(friends ? `${friends} heart${friends > 1 ? 's' : ''}: visits about ${8 * friends}% more often and pays ${4 * friends}% more.` : 'Every friendship heart brings more visits, and 4% more gold per order.');
     },
   });
 }
@@ -262,7 +280,7 @@ async function system(s, save, { shift }) {
   for (;;) {
     const mark = checkpoint(), pick = await sheet({
       cls: 'board choices', label: 'System',
-      draw: () => `${closer}<nav>${[['on', 'Continue', 'play'], ...(shift ? [] : [['save', 'Save', 'bookmark']]), ['help', 'Help', 'help'], ['options', 'Options', 'options'], ['quit', 'Main menu', 'home']].map(([key, name, pic]) => `<button class="btn plain" data-do="close:${key}">${icon(pic)}${name}</button>`).join('')}<p class="word">${shift ? 'If you leave now, today starts over when you come back.' : `Every step is saved by itself. Save keeps a day to come back to${mark ? `, now ${stamp(mark.day)}` : ''}.`}</p></nav>${arc(s)}`,
+      draw: () => `${closer}<nav>${[['on', 'Continue', 'play'], ...(shift ? [] : [['save', 'Save', 'bookmark']]), ['help', 'Help', 'help'], ['options', 'Options', 'options'], ['quit', 'Main menu', 'home']].map(([key, name, pic]) => `<button class="btn plain" data-do="close:${key}">${icon(pic)}${name}</button>`).join('')}<p class="word">${shift ? 'If you leave now, today starts over when you come back.' : `The game saves itself as you go. Save also keeps this day, so you can come back to it from the title page.${mark ? ` Kept now: ${stamp(mark.day)}.` : ''}`}</p></nav>${arc(s)}`,
     });
     if (!pick) return undefined;
     if (pick === 'on') return 'back';
@@ -275,7 +293,7 @@ async function system(s, save, { shift }) {
 /** Saves a day to come back to. There is one, so an older one is replaced. */
 export async function keep(s) {
   const mark = checkpoint();
-  if (mark && mark.day !== s.day && !await sure(`This takes the place of the day you saved, ${stamp(mark.day)}. Save?`)) return;
+  if (mark && mark.day !== s.day && !await sure(`You can keep one day, and that’s ${stamp(mark.day)} now. Keep today instead?`)) return;
   const ok = saveCheckpoint(s);
   sound(ok ? 'buy' : 'no');
   await tell(ok ? 'Saved.' : 'This browser won’t let the game save anything.', ok ? { pic: icon('bookmark') } : {});

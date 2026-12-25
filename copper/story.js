@@ -24,9 +24,9 @@ Praline`;
 /** In the morning, before the lane is yours. */
 export const MORNINGS = {
   2: [
-    ['praline', 'There’s a queue already. Serve people quickly and they rate you Cool, and pay a fifth more.'],
+    ['praline', 'There’s a queue already. Serve people quickly and they rate you Cool, and pay 20% more.'],
     ['me', 'And if I’m slow?'],
-    ['praline', 'Then they leave, and that costs you a heart. Lose all three and we close early, and there’s no going out that night. One mends while you sleep.'],
+    ['praline', 'Then they leave, and that costs you a heart. Lose all three and we close early, and there’s no going out that night. You get one back every night.'],
     ['praline', 'Otto’s shop is open as well. Have a look round, and tap your own shop when you’re ready.'],
   ],
   3: [
@@ -39,7 +39,7 @@ export const MORNINGS = {
   4: [
     ['bram', 'Morning. Did you see the sky last night? Stars all over. One came down my chimney.'],
     ['me', 'What do you do with a star?'],
-    ['bram', 'Catch it, first. When one lands on your machine, tap the block on the same spot. People up the lane take them instead of gold.'],
+    ['bram', 'Catch it, first. When one lands on your machine, tap the block on the same spot. Up at the Atelier you can pay with them.'],
   ],
   5: [
     ['crumb', 'Mrs. Crumb, from the Pantry. I’ve been paying for your cocoa, dear. Today is the last time.'],
@@ -49,7 +49,7 @@ export const MORNINGS = {
   6: [
     ['crumb', 'The Pantry is open! Cream, cocoa and sugar, thirty to a pack.'],
     ['me', 'What if I run out in the middle of the day?'],
-    ['crumb', 'Then a boy brings it round for 60 gold apiece, which is more than double. And cream goes off overnight, so don’t hoard it.'],
+    ['crumb', 'Then a boy brings you more, for 60 gold each. That’s more than double. And cream spoils overnight, so don’t hoard it.'],
     ['me', 'Whose stall is that, by my door?'],
     ['crumb', 'The Captain’s. Count your fingers after you shake hands.'],
   ],
@@ -62,7 +62,7 @@ export const MORNINGS = {
   ],
   8: [
     ['nana', 'You’re throwing cream away every night, dear. I can’t watch.'],
-    ['me', 'It goes off! What can I do?'],
+    ['me', 'It spoils! What can I do?'],
     ['nana', 'Borrow a shelf in my ice box. Fifty cream, for ten nights. I’ll want it back on the 18th.'],
     ['me', 'You’re very kind.'],
     ['nana', 'I’m very old. It looks the same.'],
@@ -70,15 +70,15 @@ export const MORNINGS = {
   9: [
     ['pepper', 'Hi! I’m Pepper, from the Nursery. Do yours nibble? Mine nibble.'],
     ['me', 'Only when I forget to feed them.'],
-    ['pepper', 'I’ve got new ones, if you need a quick one or a careful one. Or come after closing, pair two of yours, and wait fifteen days.'],
-    ['me', 'For what?'],
-    ['pepper', 'For the best thing you ever saw.'],
+    ['pepper', 'I sell new ones. Or come in the evening and pair two of yours. They leave a seed, and in fifteen days it grows into a new pip.'],
+    ['me', 'And what’s that like?'],
+    ['pepper', 'The best thing you ever saw.'],
   ],
   10: [
     ['praline', 'You look tired. Good. That means it’s going well.'],
     ['praline', 'When you’ve closed tonight, take what’s left over down the lane, and give somebody a chocolate. They all have a favourite, and they won’t tell you.'],
     ['me', 'Then how do I find out?'],
-    ['praline', 'You watch their faces, dear. Friends come by more often, and they tip.'],
+    ['praline', 'You watch their faces, dear. Friends visit more often, and they pay a little more.'],
   ],
   11: [
     ['fern', 'So this is where the smell comes from. I’m Fern. I paint, up on the hill.'],
@@ -90,7 +90,7 @@ export const MORNINGS = {
     ['me', 'It’s a square.'],
     ['fern', 'It’s a Tile. Come up and learn it, and every chocolate you make sells for more.'],
     ['me', 'You’re the best.'],
-    ['fern', 'The Dairy and the Glasshouse open today as well. They sell by the hundred, for half of what Mrs. Crumb asks. You didn’t hear that from me.'],
+    ['fern', 'The Dairy and the Glasshouse open today as well. They sell cream and cocoa by the hundred, for about half of what Mrs. Crumb asks. You didn’t hear that from me.'],
   ],
   13: [
     ['praline', 'New faces today. Mrs. Crumb, the Professor, Pepper, the Captain, and a Lady Blanche, who has taken a suite for the season.'],
@@ -98,24 +98,24 @@ export const MORNINGS = {
     ['praline', 'They know what they like, which is worse. From now on people ask for white, milk or dark, and take nothing else. And when they ask for two, they mean two.'],
   ],
   14: [
-    ['crumb', 'Syrups! Strawberry, hazelnut, pistachio. A spoonful in the middle, and you can ask up to a fifth more.'],
+    ['crumb', 'Syrups! Strawberry, hazelnut, pistachio. A spoonful in the middle, and every chocolate sells for up to 20% more.'],
     ['me', 'And if nobody buys it?'],
     ['crumb', 'Then you’ve made a very expensive snack. You choose the filling in the menu, under Ingredients.'],
   ],
   15: [
     ['sel', 'I am Monsieur Sel. I write about food. Perhaps you have read me.'],
     ['me', 'I’ve wrapped chocolates in you.'],
-    ['sel', 'My taste changes every day, and I pay half as much again. Look for me on the morning card. I shall look for you in my column.'],
+    ['sel', 'I want a different type every day, and I pay 50% more. Look for me on the morning card. I shall look for you in my column.'],
   ],
   16: [
     ['fern', 'Otto won’t stop talking about his investor. Now everybody wants one.'],
     ['me', 'Everybody?'],
-    ['fern', 'Seven shops, five stars each. Come round in the evening with whatever you can spare. Every star makes something cheaper, and some do more than that.'],
+    ['fern', 'Seven shops, five stars each. Come round in the evening with whatever you can spare. Every star makes that shop 5% cheaper, and some do more than that.'],
   ],
   17: [
     ['otto', 'Right, I’ve cleared a shelf. Ribbons, party hats, watches, peppermints. One of each, every morning.'],
     ['me', 'What do I do with a party hat?'],
-    ['otto', 'Put it in your apron, and when it gets busy, put it on. For twenty seconds nobody minds what they’re eating.'],
+    ['otto', 'Put it in your apron, and when it gets busy, put it on. For twenty seconds everybody takes any type you give them.'],
   ],
   18: [
     ['nana', 'It’s the 18th, dear. I need my shelf back. The cheese is complaining.'],
@@ -154,7 +154,7 @@ export const EVENINGS = {
   12: [
     ['otto', 'Psst. I’ve got a shelf full of nothing and a head full of ideas.'],
     ['me', 'What do they cost?'],
-    ['otto', 'Put 10,000 gold into Odds & Ends and I’ll fill it with things you’ve never seen. Any evening. Gold goes in, stars come out.'],
+    ['otto', 'Put 10,000 gold into Odds & Ends and I’ll fill it with things you’ve never seen. Any evening. For that, my shop gets its first star.'],
   ],
 };
 
@@ -173,7 +173,7 @@ export const FIRSTS = {
   short: [
     ['praline', 'The till is below zero. Don’t make that face, dear. It happens to every shop.'],
     ['me', 'How will I buy cream?'],
-    ['praline', 'You won’t, for a day or two. Whatever you run out of is still brought round. Sell well and it’ll be over by the weekend.'],
+    ['praline', 'You won’t, for a day or two. If you run out of something, it’s still delivered. Sell well and it’ll be over by the weekend.'],
   ],
 };
 
@@ -197,12 +197,12 @@ export const WELCOMES = {
   clock: [
     ['tock', 'Ninety stairs, and you came anyway. Sit. Breathe.'],
     ['me', 'How does it work?'],
-    ['tock', 'I sell tickets after closing. One day back is 5,000 gold. For the longer ones I would need a partner.'],
+    ['tock', 'In the evening I sell tickets into the past. You play a day again, and what happened in it is undone. Today’s costs 5,000 gold. For longer trips, somebody would have to invest in my clock.'],
   ],
   nursery: [
-    ['pepper', 'Careful where you step! The number on the label is their level. They won’t work for a shop that’s behind them.'],
+    ['pepper', 'Careful where you step! Every pip has a level. It only works for a shop of that level, or a higher one.'],
     ['me', 'And speed and care?'],
-    ['pepper', 'Quick ones cook faster. Careful ones make chocolates that sell for more. Pairing is for after closing. They’re shy.'],
+    ['pepper', 'Speed is how fast they cook. With more Care, their chocolates sell for more. And in the evening, two of them can leave you a seed for a new one. The higher their Pairing, the better the seed.'],
   ],
   atelier: [
     ['fern', 'A new mould costs gold, and learning it costs a steady hand.'],
@@ -216,7 +216,7 @@ export const WELCOMES = {
   ],
   glasshouse: [
     ['bram', 'Mind the door, it lets the warm out. Cocoa, by the hundred.'],
-    ['me', 'Does it go off?'],
+    ['me', 'Does it spoil?'],
     ['bram', 'Cocoa? Never. Buy it like firewood.'],
   ],
 };
