@@ -17,6 +17,8 @@ body { font: 600 16px/1.3 var(--ui); color: var(--ink); -webkit-text-size-adjust
 /* Opened from the Home Screen (see stage.js): the page is as tall as the screen itself, not as the window says. */
 html.app, html.app body { height: 100vh; height: 100lvh; overflow: visible; }
 html.app #game { position: absolute; inset: 0 auto auto 0; width: 100%; height: 100vh; height: 100lvh; }
+/* A page that got zoomed in (see stage.js) hands the fingers back to the browser, so that a pinch or a double tap leads out again. */
+html.zoomed #game, html.zoomed #game * { touch-action: auto !important; }
 /* A scene goes on beyond the stage, to the edges of the window (see stage.js). Its box is that much larger, and a see-through border as wide
    as the difference lies over its background, so that everything inside still finds its place on the stage. */
 #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; --bt: 0px; --br: 0px; --bb: 0px; --bl: 0px;

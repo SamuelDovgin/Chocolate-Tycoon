@@ -159,7 +159,7 @@
 .ledger dt { flex-shrink: 0; }
 
 /* Keep drawing and confirmation controls reachable on short screens. */
-.sheet.desk, .sheet.small:not(:has(.rows)) { overflow-y: auto; }
+.sheet.desk, .sheet.small:not(:has(.rows)) { overflow-y: auto; touch-action: pan-y; }
 [data-shape=tall] .desk .canvas { width: min(340px, 86%, calc(var(--tall) * .94 - 340px)); }
 [data-shape=tall] .desk .palette { gap: 6px; }
 [data-shape=wide] .desk .canvas { width: min(330px, calc(var(--tall) * .94 - 195px)); }

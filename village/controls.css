@@ -98,7 +98,7 @@
 #stage .rung circle + circle { stroke: #ffc451; }
 #stage .dial i { background-image: linear-gradient(#fff4,transparent 52%,#4a140e33); }
 #stage .dial b { background: #df4144; border-color: #ffedaf; box-shadow: 0 1px 2px #431619; }
-#stage .sheet.desk { overflow-y: auto; }
+#stage .sheet.desk { overflow-y: auto; touch-action: pan-y; }
 #stage .stack { overflow-y: auto; padding: 3px 3px 6px; }
 #stage .desk h2 { display: flex; align-items: center; gap: 6px; font-size: 24px; }
 #stage .desk h2 .icon { width: 27px; height: 27px; }
