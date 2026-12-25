@@ -17,14 +17,39 @@ import { WELCOMES } from './story.js';
 
 const N = PLACES.length;
 // Where a shop stands when it is 0 to 4 doors from the middle: across and up, as shares of the room, and its size.
-// Sideways there is room for five, upright for three. The rest wait beyond the edges of the screen, so that none of them
-// ever appears or disappears in sight.
+// Upright, the two at the back stand further up the hill by so many widths of the shop in the middle: just far enough for
+// their names to clear the neighbours' roofs. Five are in sight. The rest wait beyond the edges of the screen, so that
+// none of them ever appears or disappears in sight.
 const SPOTS = {
   wide: [[0, 0, 1], [0.255, 0.17, 0.6], [0.455, -0.03, 0.78], [0.8, 0.1, 0.6], [1.1, 0.2, 0.5]],
-  tall: [[0, 0, 1], [0.37, 0.35, 0.5], [0.74, 0.46, 0.4], [0.95, 0.5, 0.35], [1.1, 0.5, 0.35]],
+  tall: [[0, 0, 1], [0.37, 0.34, 0.5], [0.146, 0.34, 0.46, 0.47], [0.74, 0.34, 0.38, 0.55], [1, 0.34, 0.38, 0.55]],
 };
 // Upright, the neighbours' names hang above the shoulders of the shop in front. These two are broader up there than the rest.
 const SHOULDERS = { sundries: 2.5, bazaar: 2.7 };
+
+// The see-through corners of the pictures lie over each other. A small copy of each sheet tells where a shop is really painted.
+const sheets = {}, CELL = 64;
+const piece = el => {
+  const c = getComputedStyle(el), shares = v => v.split(' ').map(n => parseFloat(n) / 100);
+  return { url: c.backgroundImage, size: shares(c.backgroundSize), spot: shares(c.backgroundPosition) };
+};
+function copy(el) {
+  const { url, size: [across, down] } = piece(el), img = new Image();
+  if (url in sheets) return;
+  sheets[url] = null;
+  img.src = url.slice(5, -2);
+  img.decode().then(() => {
+    const c = Object.assign(document.createElement('canvas'), { width: across * CELL, height: down * CELL }), g = c.getContext('2d');
+    g.drawImage(img, 0, 0, c.width, c.height);
+    sheets[url] = g.getImageData(0, 0, c.width, c.height);
+  }).catch(() => delete sheets[url]);
+}
+function painted(el, x, y) {
+  const { url, size, spot } = piece(el), box = el.getBoundingClientRect(), pic = sheets[url];
+  if (!pic) return true;
+  const [across, down] = [(x - box.left) / box.width, (y - box.top) / box.height].map((v, i) => Math.floor((v + (size[i] - 1) * spot[i]) * CELL));
+  return pic.data[(down * pic.width + across) * 4 + 3] > 99;
+}
 
 // The first days, when hardly any other shop is open yet and all of this is new.
 const EARLY = 5;
@@ -43,12 +68,12 @@ const news = s => [
  * is there, for conversations. When it returns something, the lane is left with that.
  */
 export function lane(s, save, first) {
-  const night = s.phase === 'evening';
+  const night = s.phase === 'evening', looks = p => night && p.id === 'bazaar' ? 'quay' : p.id;      // the flea market closes at night, and its boat is in
   music(night ? 'night' : 'town');
   return new Promise(resolve => {
     const root = h(`<section class="screen lane${night ? ' night' : ''}"><div class="meadow"></div><div class="ring-of-shops">${PLACES.map((p, i) => {
       const shut = p.from > s.day;
-      return `<button class="stop at-${p.id}${shut ? ' shut' : ''}" data-do="go:${i}" aria-label="${p.name}${shut ? `, locked, ${opens(s, p)}` : ''}">${house(night && p.id === 'bazaar' ? 'quay' : p.id)}${shut ? `<span class="bolt">${icon('lock')}</span><span class="soon">Opens ${until(p.from - s.day)}</span>` : `<span class="clerk">${person(p.keeper)}</span>`}<span class="plaque">${p.name}</span>${p.from === s.day && s.day > 1 && !night ? '<b class="new">New</b>' : ''}</button>`;
+      return `<button class="stop at-${p.id}${shut ? ' shut' : ''}" data-do="go:${i}" aria-label="${p.name}${shut ? `, locked, ${opens(s, p)}` : ''}">${house(looks(p))}${shut ? `<span class="bolt">${icon('lock')}</span><span class="soon">Opens ${until(p.from - s.day)}</span>` : `<span class="clerk">${person(p.keeper)}</span>`}<span class="plaque">${p.name}</span>${p.from === s.day && s.day > 1 && !night ? '<b class="new">New</b>' : ''}</button>`;
     }).join('')}</div><div class="walker">${chef()}</div><p class="tip"></p>
 <header class="news">${icon('paper')}<p aria-live="off"></p><button class="round" data-do="find" aria-label="Go to a shop">${icon('map')}</button></header>
 <button class="turn back" data-do="turn:-1" aria-label="The shop on the left">${icon('play')}</button><button class="turn on" data-do="turn:1" aria-label="The shop on the right">${icon('play')}</button><button class="btn plain small homeward" data-do="home" hidden>${icon('home')}Back to your shop</button><div class="foot"></div></section>`);
@@ -59,18 +84,19 @@ export function lane(s, save, first) {
     const place = () => {
       const { w, h: high, tall, short } = view, floor = high - (tall ? 138 : short ? 88 : 114), room = floor - (tall ? 60 : 44);
       const size = tall ? Math.min(w * 0.74, room * 0.52) : Math.min(room * 0.86, w * 0.34);
-      const lift = tall ? Math.max(room, size * (SHOULDERS[PLACES[at].id] ?? 2.25)) : room;
+      const lift = tall ? Math.max(room, size * (SHOULDERS[looks(PLACES[at])] ?? 2.25)) : room;
       root.style.setProperty('--house', `${size}px`);
       root.style.setProperty('--floor', `${high - floor}px`);
       root.style.setProperty('--turn', `${SPOTS.tall[1][1] * Math.max(room, size * SHOULDERS.sundries) + size / 4}px`);     // the arrows' height upright: on the neighbours, above their names, and the same for every shop
       stops.forEach((el, i) => {
-        const d = ((i - at + N + 4) % N) - 4, [x, y, k] = SPOTS[tall ? 'tall' : 'wide'][Math.abs(d)];
-        el.style.transform = `translate(${(Math.sign(d) * x * w).toFixed(1)}px, ${(-y * lift).toFixed(1)}px) scale(${k})`;
+        const d = ((i - at + N + 4) % N) - 4, [x, y, k, more] = SPOTS[tall ? 'tall' : 'wide'][Math.abs(d)];
+        const up = more ? Math.min(y * lift + more * size, room - 42 - k * size) : y * lift;      // at the back, but never under the button that leads home
+        el.style.transform = `translate(${(Math.sign(d) * x * w).toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${k})`;
         el.style.setProperty('--k', k);
         el.style.zIndex = d ? 6 - Math.abs(tall || Math.abs(d) < 2 ? d : 0) : 8;
         el.classList.toggle('here', !d);
         el.classList.toggle('far', Math.abs(d) === 4);                   // from here a shop goes round to the other end
-        el.inert = Math.abs(d) > (tall ? 1 : 2);
+        el.inert = Math.abs(d) > 2;
       });
       $('.homeward').hidden = !at;
       $('.homeward').classList.toggle('now', shut() && s.day <= EARLY);
@@ -164,9 +190,10 @@ export function lane(s, save, first) {
       from = null;
     });
     root.addEventListener('click', async e => {
-      // The see-through corners of the pictures lie over each other. A tap on a name always means the shop of that name.
-      const sign = e.target.closest('.stop') && document.elementsFromPoint(e.clientX, e.clientY).find(n => n.matches('.plaque'));
-      const b = (sign || e.target).closest('[data-do]');
+      // A tap on a name always means the shop of that name, and one on a picture the shop that is painted there.
+      const under = e.target.closest('.stop') ? document.elementsFromPoint(e.clientX, e.clientY) : [];
+      const meant = under.find(n => n.matches('.plaque')) ?? under.find(n => n.matches('.house') && painted(n, e.clientX, e.clientY));
+      const b = (meant ?? e.target).closest('[data-do]');
       if (!b || swiped || moving) { swiped = false; return; }
       const [name, arg] = b.dataset.do.split(':');
       sound('tap');
@@ -179,6 +206,7 @@ export function lane(s, save, first) {
     };
     addEventListener('keydown', key);
     show(root);
+    root.querySelectorAll('.house').forEach(copy);
     const stop = whenFit(root, draw);
     speak();
     (async () => {
