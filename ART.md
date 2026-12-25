@@ -1,6 +1,6 @@
 # Praline Lane artwork
 
-Both editions use the illustrations below. The built-in imagegen tool produced the original PNG files from these prompts, except for `pips.webp` and the app icons, which come from finished pictures in [docs](docs/), `moulds.webp`, which is made in code, and `chef.webp`, which is cut out of another picture. The game serves WebP copies and PNG app icons. SVG and CSS draw the mix a pip drinks, the bottle fill and the chocolate effects. The button surfaces use CSS so they can resize with their labels.
+Both editions use the illustrations below. The built-in imagegen tool produced the original PNG files from these prompts, except for `pips.webp` and the app icons, which come from finished pictures in [docs](docs/), `moulds.webp` and `eggs.webp`, which are made in code, and `chef.webp`, which is cut out of another picture. The game serves WebP copies and PNG app icons. SVG and CSS draw the mix a pip drinks, the bottle fill and the chocolate effects. The button surfaces use CSS so they can resize with their labels.
 
 ## dist/village/boutique.webp
 
@@ -93,6 +93,16 @@ python3 tools/moulds.py
 ```
 
 It needs numpy, scipy and Pillow. The game itself needs none of them.
+
+## dist/village/eggs.webp
+
+Made without a prompt, for the endless game only. [tools/eggs.py](tools/eggs.py) paints one egg for each of the four grades, with the outline, the cream edge and the light from the upper left that the things in `treasures.webp` have. It writes the sheet and prints the frame bounds for `dist/village/sprites.js`.
+
+```bash
+python3 tools/eggs.py
+```
+
+It needs the same three packages.
 
 ## dist/village/chef.webp
 

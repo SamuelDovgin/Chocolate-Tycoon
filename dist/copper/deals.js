@@ -173,7 +173,7 @@ export function sellPip(s, id) {
   s.gold += worth(p);
   return worth(p);
 }
-/** Seeds the Nursery sells by the piece. Better ones take stars. */
+/** Eggs the Nursery sells by the piece. Better ones take stars. */
 export const SEEDS = [['plain', 0], ['fine', 1], ['golden', 5]];
 export const seedPrice = (s, grade) => { const size = C.seedSize(s); return round(2 * worth({ speed: 2 * size, care: 0.63 * size }) * GRADES[grade].gain ** 4 * C.cut(s, 'nursery'), 100); };
 /** The level of the pip that comes out of one of those. */
@@ -184,11 +184,11 @@ export function buySeed(s, grade) {
   C.sow(s, grade, 300 + s.seeds.length);
   return true;
 }
-/** A pip that has left a seed waits for it to sprout before it pairs again. */
+/** A pip that has laid an egg waits for it to hatch before it pairs again. */
 export const busy = (s, p) => Math.max(0, (p.rest ?? 0) - s.day);
 export const mateCost = (s, a, b) => round(matePrice(a, b) * C.cut(s, 'nursery'), 10);
 export const chances = (s, a, b) => odds(a, b, C.stage(s, 'nursery') >= 5 ? 8 : 0);
-/** Pairs two pips in the evening. Returns the seed, or null. */
+/** Pairs two pips in the evening. Returns the egg, or null. */
 export function mate(s, idA, idB) {
   const a = s.pips.find(p => p.id === idA), b = s.pips.find(p => p.id === idB);
   if (!a || !b || a === b || s.phase !== 'evening' || busy(s, a) || busy(s, b) || !C.roomForPip(s) || !C.pay(s, mateCost(s, a, b))) return null;
@@ -199,7 +199,7 @@ export function mate(s, idA, idB) {
   s.paired = (s.paired ?? 0) + 1;
   return seed;
 }
-/** What the Nursery gives for a seed that hasn't come up yet. */
+/** What the Nursery gives for an egg that hasn't hatched yet. */
 export const seedBack = seed => round((seed.cost ?? 4500) * GRADES[seed.grade].worth, 10);
 export function sellSeed(s, i) {
   const seed = s.seeds[i];
@@ -249,8 +249,8 @@ const ROWS = [
   { name: 'The lane in bloom', text: n => `Give ${n === 1 ? 'a shop' : n < 7 ? `${n} shops` : 'all 7 shops'} all 5 stars, by investing in ${n === 1 ? 'it' : 'them'} in the evening.`, have: s => starred(s, 5), steps: [[1, 50], [3, 100], [7, 300]], from: 30 },
   { name: 'A full mould rack', text: n => `Learn ${n < DESIGNS.length ? `${n} moulds` : 'every mould there is'}. You buy and learn them at the Atelier.`, have: learnedAll, steps: [[3, 10], [6, 15], [9, 20], [12, 30], [15, 40], [DESIGNS.length, 100]], from: 12 },
   { name: 'A drawing of your own', text: () => 'Draw a chocolate of your own at the Atelier, in the evening.', have: s => Math.max(s.drawn ?? 0, s.works.length), steps: [[1, 25]], from: 13 },
-  { name: 'Green fingers', text: () => 'Pair two of your pips at the Nursery, in the evening. They leave a seed for a new one.', have: s => s.paired ?? 0, steps: [[1, 10]], from: 9 },
-  { name: 'Green fingers', text: n => `Have a pip of level ${n} or more. Buy one, or grow one from a seed.`, have: best, steps: [[10, 15], [20, 25], [30, 40], [40, 80]], from: 12 },
+  { name: 'Better pips', text: () => 'Pair two of your pips at the Nursery, in the evening. They lay an egg, and a new pip hatches from it.', have: s => s.paired ?? 0, steps: [[1, 10]], from: 9 },
+  { name: 'Better pips', text: n => `Have a pip of level ${n} or more. Buy one, or hatch one from an egg.`, have: best, steps: [[10, 15], [20, 25], [30, 40], [40, 80]], from: 12 },
   { name: 'Friends on the lane', text: n => `Get 3 friendship hearts with ${n === 1 ? 'a neighbour' : `${n} neighbours`}, by giving presents in the evening.`, have: s => friends(s, 3), steps: [[1, 10], [4, 20], [8, 40]], from: 10 },
 ];
 const key = (row, n) => `${ROWS.indexOf(row)}-${n}`;

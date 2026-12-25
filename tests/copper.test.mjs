@@ -891,21 +891,21 @@ test('any sum can go into a shop after closing: 10,000 is the first star, as rec
   assert.ok(C.dayConfig(s).customers > 0);
 });
 
-test('pips keep to the recorded scores, and a pair leaves a seed that takes fifteen days', () => {
+test('pips keep to the recorded scores, and a pair lays an egg that takes fifteen days', () => {
   assert.deepEqual([[2, 1], [6, 3], [70, 22]].map(([speed, care]) => P.worth({ speed, care })), [250, 1000, 115000]);
   assert.equal(P.matePrice({ level: 35 }, { level: 3 }), 18000);
   assert.deepEqual(P.atWork({ speed: 2, care: 1 }), { speed: 2, care: 1 });
   for (const a of [10, 50, 99]) for (const luck of [0, 8]) {
     const o = P.odds({ pair: a }, { pair: a }, luck);
     assert.ok(Math.abs(Object.values(o).reduce((x, y) => x + y) - 100) < 1e-9 && Object.values(o).every(x => x > 0));
-    // Selling seeds straight away must not be a business.
+    // Selling eggs straight away must not be a business.
     assert.ok(Object.entries(o).reduce((n, [g, share]) => n + share / 100 * P.GRADES[g].worth, 0) < 1, `${a} ${luck}`);
   }
   const s = close(morning(20, { gold: 90000, level: 20 })), [a, b, c] = s.pips;
   assert.equal(D.mate(s, a.id, a.id), null);
   const seed = D.mate(s, a.id, b.id);
   assert.equal(seed.day, 35);
-  assert.equal(D.mate(s, a.id, c.id), null);           // not again until it has sprouted
+  assert.equal(D.mate(s, a.id, c.id), null);           // not again until it has hatched
   assert.equal(D.busy(s, a), 15);
   while (s.day < 34) C.sleep(s);
   assert.equal(s.pips.length, 3);
@@ -959,7 +959,14 @@ test('the numbers on the cards are the ones the game uses', () => {
   }
 });
 
-test('a pip from a golden seed now and then makes two from one helping', () => {
+test('pips lay eggs: nothing the endless game tells you still speaks of seeds', async () => {
+  const story = Object.values(await import('../dist/copper/story.js')).map(x => typeof x === 'string' ? x : Object.values(x));
+  const told = JSON.stringify([Object.values(P.GRADES), PERKS, D.goals(morning(60)), story]);
+  assert.match(told, /\beggs?\b/);
+  assert.doesNotMatch(told, /\bseeds?\b|sprout|\bplant/i);
+});
+
+test('a pip from a golden egg now and then makes two from one helping', () => {
   const made = twin => {
     const d = new ShopDay({ ...C.dayConfig(morning(6)), customers: 0, length: 4000, shelfSize: 9999, seed: 3, stock: {} });
     d.pips[0].twin = twin;

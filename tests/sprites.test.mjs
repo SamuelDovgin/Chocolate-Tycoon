@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { copper } from '../dist/edition.js';
-import { block, choc, gear, icon, look, person, pip, CRUMBS, SHAPES } from '../dist/art.js';
+import { block, choc, egg, gear, icon, look, person, pip, CRUMBS, SHAPES } from '../dist/art.js';
 import { house, HOUSE_IDS, SPOTS } from '../dist/scenes.js';
 import { DESIGNS, FILLINGS, GUESTS, INGREDIENTS, ITEMS, PLACES, TOPPINGS, UPGRADES } from '../dist/data.js';
 import { KINDS } from '../dist/engine.js';
+import { GRADES } from '../dist/copper/pips.js';
 import { HUES, POSES, pipDefs, shades } from '../dist/village/pips.js';
 import { coatings, ingredient } from '../dist/village/sprites.js';
 
@@ -111,6 +112,12 @@ test('every fitting, and each of its steps, has a picture of its own', () => {
   for (const id of ['duo', 'motor']) if (!UPGRADES.some(u => u.id === id)) all.push([id, gear(id)]);
   for (const [what, markup] of all) painted(markup, what);
   assert.equal(new Set(all.map(([, m]) => cut(m))).size, all.length);
+});
+
+test('every grade of egg has a painting of its own', () => {
+  const all = Object.keys(GRADES).map(grade => [grade, egg(grade)]);
+  for (const [grade, markup] of all) painted(markup, `the ${grade} egg`);
+  assert.equal(new Set(all.map(([, m]) => cut(m))).size, 4);
 });
 
 test('every place has a house of its own, and those on the map of the Classic a spot in each shape of screen', () => {

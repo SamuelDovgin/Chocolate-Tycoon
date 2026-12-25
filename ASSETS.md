@@ -20,7 +20,7 @@ Use this guide to find a picture on screen, identify its source and reuse it in 
 | Title, records, rent and the lane in bloom | Boutique, lettering, Praline, trophy, neighbours | [front.js](dist/copper/front.js) · `title()`, `records()`, `rent()`, `bloom()` |
 | Day card, conversations, letter and small notes | Sun, neighbours, the chef | [talk.js](dist/copper/talk.js) · `dayCard()`, `talk()`, `letter()`, `note()` |
 | The lane, day and evening, and the shop finder | Daybreak or moonlight, building cutouts, keepers, the chef | [lane.js](dist/copper/lane.js) · `lane()`, `finder()` |
-| Everything inside the shops | Tiles with supplies, chocolates, fittings, mixers, seeds and pips | [shops.js](dist/copper/shops.js) · `visit()` and [board.js](dist/copper/board.js) · `choices()`, `shelf()`, `arc()` |
+| Everything inside the shops | Tiles with supplies, chocolates, fittings, mixers, eggs and pips | [shops.js](dist/copper/shops.js) · `visit()` and [board.js](dist/copper/board.js) · `choices()`, `shelf()`, `arc()` |
 | Menu ring, its eight pages, sales book and options | Basket, fittings, mould halves, sleeping pip, book, crowd, wind-up gear | [pages.js](dist/copper/pages.js) · `ring()`, `book()`, `options()` |
 | Drawing desk, palette and Fern’s verdict | Paper, dots, toppings, Fern | [desk.js](dist/copper/desk.js) · `desk()` and [sketch.js](dist/copper/sketch.js) · `sketch()` |
 | Learning a mould | Mould outline, honey pip, cog | [lesson.js](dist/copper/lesson.js) · `roll()` |
@@ -139,10 +139,23 @@ From `pop` on the head has no tuft, because a chocolate sits there.
 
 | Saved hue key | Colour and use |
 | --- | --- |
-| `honey` | The yellow of the pose sheets, untouched. Nutmeg, pips from golden seeds, tracing guide, help, bedtime and fallback colour. |
+| `honey` | The yellow of the pose sheets, untouched. Nutmeg, pips from golden eggs (golden seeds in Classic), tracing guide, help, bedtime and fallback colour. |
 | `terracotta` | Apricot. Bean’s starting colour. |
 | `plum` | Cream. Clove’s starting colour. |
 | `rose` / `sky` / `moss` | Pink, lemon and caramel. Additional pips. |
+
+## Eggs
+
+<img src="dist/village/eggs.webp" width="330" alt="Four eggs: a cracked grey one with a plaster, a cream one with freckles, a teal one with spots and a golden one with a sparkle">
+
+[**eggs.webp**](dist/village/eggs.webp) · 1039 × 311 · 4 × 1. For the endless game only. Use `egg(grade)`. [tools/eggs.py](tools/eggs.py) makes this sheet and prints its frame bounds. The grades and their odds are in [pips.js](dist/copper/pips.js). The code and the saved games call an egg a seed, as Classic does.
+
+| Cell | Grade | Name in the game | Appearance |
+| --- | --- | --- | --- |
+| 1 | `tired` | Weak egg | Grey, cracked, with a plaster. |
+| 2 | `plain` | Normal egg | Cream with brown freckles. Also stands for the Better pips quests. |
+| 3 | `fine` | Good egg | Teal with cream spots. |
+| 4 | `golden` | Golden egg | Gold with a sparkle. |
 
 The other five are gentle tints of the same painting, which leave the eyes, the ink and the red of the mouth alone. `pipDefs` holds them as SVG filters, and [begin.js](dist/begin.js) inserts them once. [career.js](dist/career.js) saves and inherits the hue keys, so keep these stable. Neither appearance nor animation changes a pip’s scores.
 
@@ -264,7 +277,7 @@ Use `icon('cream')` and `icon('cocoa')` for purchased stock. They come from the 
 | 1,1 | `cream` | Milk bottle. Cream in stock, not the block in the machine. |
 | 1,2 | `cocoa` | Two cacao pods. Cocoa in stock. |
 | 1,3 | `sugar` | Sugar cubes. |
-| 1,4 | `seed` | Sprouting seed for a pip. |
+| 1,4 | `seed` | Sprouting seed for a pip, in Classic only. The endless game has [eggs](#eggs). |
 | 2,1 | `watch` | Pocket watch, ten more seconds. Also on the Clock tower’s tickets. |
 | 2,2 | `mints` | Peppermints, fresh patience for everybody waiting. |
 | 2,3 | `ribbon` | Red bow, mends a heart. |

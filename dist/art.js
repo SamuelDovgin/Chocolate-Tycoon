@@ -3,7 +3,7 @@
 // The painted pictures are sheets in village/ (see ART.md); this file cuts them up and draws what moves on top.
 
 import { copper } from './edition.js';
-import { fitting, ingredient, sweet, item } from './village/sprites.js';
+import { fitting, ingredient, sweet, item, shell } from './village/sprites.js';
 import { pip } from './village/pips.js';
 import { sketch, TOPPING_ICONS } from './copper/sketch.js';
 
@@ -149,6 +149,9 @@ const I = {
 // The pip with its eyes shut stands for bedtime and for the team menu.
 export const icon = (name, cls = '') => name === 'sleep' ? pip('honey', `icon ${cls}`, 'smile')
   : svg(24, 24, TOPPING_ICONS[name] ?? (item(name) || (I[name] ?? '')), `icon ${cls}`);
+
+/** An egg of the endless game, by its grade in copper/pips.js. */
+export const egg = grade => svg(24, 24, shell(grade), 'icon');
 
 /** Fitting `id`, as Otto sells it; the second step of a line has its own picture. */
 export const gear = (id, step = 0) => svg(40, 40, fitting(id, step), 'gear');

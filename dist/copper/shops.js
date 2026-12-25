@@ -5,7 +5,7 @@ import * as D from './deals.js';
 import { TYPES } from '../engine.js';
 import { GUESTS, PLACES, DESIGNS, UPGRADES, INGREDIENTS, FILLINGS, EXTRAS, ITEMS, MIXERS, STAGES, PACK, TYPE_NAME, THANKS, APRON_DAY, SHARES, extraName } from '../data.js';
 import { GRADES } from './pips.js';
-import { person, choc, icon } from '../art.js';
+import { person, choc, icon, egg } from '../art.js';
 import { sheet, num, toast, esc, calm } from '../stage.js';
 import { sound } from '../audio.js';
 import { closer } from '../cards.js';
@@ -129,7 +129,7 @@ function grower(s, save, p) {
   });
 }
 
-const SNAG = { gone: 'Sold out until tomorrow.', pocket: 'Your apron is full. Use something first.', house: 'You have no room. There is space for 12 pips and seeds.' };
+const SNAG = { gone: 'Sold out until tomorrow.', pocket: 'Your apron is full. Use something first.', house: 'You have no room. There is space for 12 pips and eggs.' };
 function sundries(s, save, p) {
   const needs = (x, day) => ({ stars: x.stage, level: x.level, day });
   return shelf(s, {
@@ -170,14 +170,14 @@ function nursery(s, save, p) {
     title: 'Buy', place: p,
     list: () => [
       ...s.market.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: lockMark(s, 'nursery', x) })),
-      ...D.SEEDS.map(([grade, stars]) => ({ key: 'seed:' + grade, grade, stars, pic: icon('seed'), name: GRADES[grade].name, mark: lockMark(s, 'nursery', { stars }) })),
+      ...D.SEEDS.map(([grade, stars]) => ({ key: 'seed:' + grade, grade, stars, pic: egg(grade), name: GRADES[grade].name, mark: lockMark(s, 'nursery', { stars }) })),
     ],
     panel: x => {
       const cost = x.x ? C.pipPrice(s, x.x) : D.seedPrice(s, x.grade), full = !C.roomForPip(s) ? why(SNAG.house) : '';
       return x.x ? pipPanel(s, x.x, cost) + (full || act('Buy', 'buy', { off: s.gold < cost })) + (x.mark ? why(tooGood(s, x.x.level)) : '')
-        : head(x.pic, x.name, `Sprouts in ${C.sprout(s)} days`) + price(cost) + `<p>${GRADES[x.grade].text}</p>` + (x.mark ? why(locked(s, 'nursery', x)) : facts([['Its level will be', D.seedLevel(s, x.grade)]]) + (full || act('Buy', 'buy', { off: s.gold < cost })));
+        : head(x.pic, x.name, `Hatches in ${C.sprout(s)} days`) + price(cost) + `<p>${GRADES[x.grade].text}</p>` + (x.mark ? why(locked(s, 'nursery', x)) : facts([['Its level will be', D.seedLevel(s, x.grade)]]) + (full || act('Buy', 'buy', { off: s.gold < cost })));
     },
-    acts: { buy: async (_, { item }) => void await (item.x ? buying(s, save, C.pipPrice(s, item.x), () => C.buyPip(s, item.x.id), { done: `${item.x.name} is yours. Put it to work in the menu, under Pips.` }) : buying(s, save, D.seedPrice(s, item.grade), () => D.buySeed(s, item.grade), { done: `In ${C.sprout(s)} days it grows into a pip.` })) },
+    acts: { buy: async (_, { item }) => void await (item.x ? buying(s, save, C.pipPrice(s, item.x), () => C.buyPip(s, item.x.id), { done: `${item.x.name} is yours. Put it to work in the menu, under Pips.` }) : buying(s, save, D.seedPrice(s, item.grade), () => D.buySeed(s, item.grade), { done: `It hatches in ${C.sprout(s)} days.` })) },
   });
 }
 
@@ -185,7 +185,7 @@ const CARGO = {
   crate: o => [icon(o.what), `${o.n} ${o.what}`, `The same at the Pantry costs ${num(o.was)} gold.`],
   item: o => [icon(o.id), ITEMS[o.id].name, `${ITEMS[o.id].text} It goes into your apron.`],
   stars: o => [icon('star'), `${o.n} stars`, 'For your jar. At the Atelier you can pay with stars.'],
-  seed: (o, s) => [icon('seed'), GRADES.fine.name, `In ${C.sprout(s)} days it grows into a pip of level ${D.seedLevel(s, 'fine')}, about 10% stronger than from a normal seed.`],
+  seed: (o, s) => [egg('fine'), GRADES.fine.name, `In ${C.sprout(s)} days it hatches into a pip of level ${D.seedLevel(s, 'fine')}, about 10% stronger than one from a normal egg.`],
   mould: (o, s) => [choc(o.id, 'milk'), `${C.design(o.id).name} mould`, `Each one sells for ${num(C.sellsFor(s, C.design(o.id).price))} gold. Here you can buy it before level ${C.design(o.id).level}. You still have to learn it at the Atelier.`],
   syrup: o => [icon(o.id), `${FILLINGS[o.id].name} syrup`, `${o.n} portions, for less than at the Pantry. ${extraText(o.id)}`],
 };
@@ -241,7 +241,7 @@ const oldPips = (s, save, p) => shelf(s, {
   title: 'Sell', place: p,
   list: () => [
     ...s.pips.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: s.team.includes(x.id) ? 'on' : '' })),
-    ...s.seeds.map((seed, i) => ({ key: 'seed' + i, i, seed, pic: icon('seed'), name: GRADES[seed.grade].name })),
+    ...s.seeds.map((seed, i) => ({ key: 'seed' + i, i, seed, pic: egg(seed.grade), name: GRADES[seed.grade].name })),
   ],
   panel: ({ x, seed }) => x ? pipPanel(s, x, D.pipBack(x)) + (s.team.includes(x.id) ? why('It’s working for you. To sell it, put another pip in its place first, in the menu under Pips.') : s.pips.length <= 3 ? why('You need at least 3 pips.') : act('Sell', 'sell'))
     : seedPanel(s, seed) + price(D.seedBack(seed)) + act('Sell', 'sell'),
@@ -308,7 +308,7 @@ function pairing(s, save, p) {
     title: 'Pairing', place: p,
     list: () => [
       ...s.pips.map(x => ({ key: String(x.id), x, pic: body(x), name: x.name, mark: two.includes(String(x.id)) ? 'on' : '', dim: D.busy(s, x) > 0 })),
-      ...s.seeds.map((seed, i) => ({ key: 'seed' + i, seed, pic: icon('seed'), name: GRADES[seed.grade].name, count: seed.day - s.day, mark: seed === made ? 'new' : '' })),
+      ...s.seeds.map((seed, i) => ({ key: 'seed' + i, seed, pic: egg(seed.grade), name: GRADES[seed.grade].name, count: seed.day - s.day, mark: seed === made ? 'new' : '' })),
     ],
     panel: ({ x, seed }) => {
       const [a, b] = two.map(of);
@@ -320,8 +320,8 @@ function pairing(s, save, p) {
       }
       if (seed) return seedPanel(s, seed);
       const rest = D.busy(s, x);
-      return head(body(x), x.name, `Level ${x.level}`) + scores(x) + (rest ? why(`Can’t pair again until its seed sprouts, on ${stamp(s.day + rest)}.`) : a === x ? why('Now choose the second one.')
-        : `<p>${a ? 'The higher their Pairing numbers, the better the seed.' : `Two pips leave a seed that grows into a new pip in ${C.sprout(s)} days. You keep both.`}</p>` + act(a ? `Pair with ${a.name}` : 'Choose', 'choose'));
+      return head(body(x), x.name, `Level ${x.level}`) + scores(x) + (rest ? why(`Can’t pair again until its egg hatches, on ${stamp(s.day + rest)}.`) : a === x ? why('Now choose the second one.')
+        : `<p>${a ? 'The higher their Pairing numbers, the better the egg.' : `Two pips lay an egg that hatches into a new pip in ${C.sprout(s)} days. You keep both pips.`}</p>` + act(a ? `Pair with ${a.name}` : 'Choose', 'choose'));
     },
     acts: {
       pick: (k, { pick }) => { if (two.length === 2) two = []; pick(k); sound('select'); },
@@ -329,7 +329,7 @@ function pairing(s, save, p) {
       clear: () => { two = []; sound('tap'); },
       mate: async (_, { pick }) => {
         const [a, b] = two.map(of), cost = D.mateCost(s, a, b);
-        if (lacking(s, cost) || !await sure(`Pair ${a.name} and ${b.name} for ${num(cost)} gold? You get one seed.`, { who: 'pepper' })) return;
+        if (lacking(s, cost) || !await sure(`Pair ${a.name} and ${b.name} for ${num(cost)} gold? You get one egg.`, { who: 'pepper' })) return;
         made = D.mate(s, a.id, b.id);
         two = [];
         if (!made) return void sound('no');

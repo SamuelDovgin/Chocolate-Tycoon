@@ -70,7 +70,7 @@ export const MORNINGS = {
   9: [
     ['pepper', 'Hi! I’m Pepper, from the Nursery. Do yours nibble? Mine nibble.'],
     ['me', 'Only when I forget to feed them.'],
-    ['pepper', 'I sell new ones. Or come in the evening and pair two of yours. They leave a seed, and in fifteen days it grows into a new pip.'],
+    ['pepper', 'I sell new ones. Or come in the evening and pair two of yours. They lay an egg, and in fifteen days it hatches.'],
     ['me', 'And what’s that like?'],
     ['pepper', 'The best thing you ever saw.'],
   ],
@@ -166,7 +166,7 @@ export const FIRSTS = {
     ['praline', 'Gold, or stars, or a very nice ribbon. It’s in the menu, under Sundries.'],
   ],
   sprout: [
-    ['pepper', 'It’s up! It’s UP! Your seed! It has your nose!'],
+    ['pepper', 'It’s out! It’s OUT! Your egg hatched! It has your nose!'],
     ['me', 'It hasn’t got a nose.'],
     ['pepper', 'Neither have you, from down there. It’s in the menu, under Pips.'],
   ],
@@ -202,7 +202,7 @@ export const WELCOMES = {
   nursery: [
     ['pepper', 'Careful where you step! Every pip has a level. It only works for a shop of that level, or a higher one.'],
     ['me', 'And speed and care?'],
-    ['pepper', 'Speed is how fast they cook. With more Care, their chocolates sell for more. And in the evening, two of them can leave you a seed for a new one. The higher their Pairing, the better the seed.'],
+    ['pepper', 'Speed is how fast they cook. With more Care, their chocolates sell for more. And in the evening, two of them can lay you an egg with a new one in it. The higher their Pairing, the better the egg.'],
   ],
   atelier: [
     ['fern', 'A new mould costs gold, and learning it costs a steady hand.'],

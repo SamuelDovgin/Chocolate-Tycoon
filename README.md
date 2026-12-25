@@ -4,7 +4,7 @@ A chocolate shop game for the browser, on phones and computers.
 
 **Play it: https://samueldovgin.github.io/Chocolate-Tycoon/**
 
-Tap cream, caramel and cocoa blocks to fill the kettle. The mix decides whether you make white, milk or dark chocolate. Feed it to three hungry pips, serve the queue before anyone loses patience, and catch the coins before they vanish. Between days you walk along the lane, where the neighbours sell ingredients, moulds, mixers and seeds, and need a partner with some gold. There is no last day.
+Tap cream, caramel and cocoa blocks to fill the kettle. The mix decides whether you make white, milk or dark chocolate. Feed it to three hungry pips, serve the queue before anyone loses patience, and catch the coins before they vanish. Between days you walk along the lane, where the neighbours sell ingredients, moulds, mixers and pips, and need a partner with some gold. There is no last day.
 
 ## An original game
 
@@ -46,7 +46,7 @@ Nine shops stand in a ring. Swipe, tap the arrows or use the arrow keys to walk 
 | The Pantry | 6 January | Buy and sell ingredients, and from 14 January syrups and toppings | Give a present, invest |
 | Flea market | 6 January | Buy from a stall that changes every other day, sell chocolates you designed | Sell leftovers, give a present |
 | Clock tower | 7 January | | Tickets back in time, give a present, invest |
-| Pip nursery | 9 January | Buy and sell pips and seeds | Pair two pips, give a present, invest |
+| Pip nursery | 9 January | Buy and sell pips and eggs | Pair two pips, give a present, invest |
 | Atelier | 12 January | Buy, sell and learn moulds | Design a chocolate, give a present, invest |
 | The Dairy | 12 January | Cream by the hundred | Give a present, invest |
 | Glasshouse | 12 January | Cocoa by the hundred | Give a present, invest |
@@ -64,7 +64,7 @@ The game saves by itself. **Save** and **Next day, and save** also keep a day to
 - **Your own chocolates** — For 100 stars Fern judges a drawing of 24 by 24 dots, on a mould or on nothing, with syrup and a topping if you like, and cuts a mould for it. Its price follows the best mould you have learned.
 - **Investing** — Put any sum into a shop. It earns stars at 10,000, 60,000, 300,000, 1,200,000 and 4,000,000 gold. Every star takes 5% off all its prices, and the first, third and fifth do something more. With five stars in all seven shops the lane is in bloom, and the game goes on.
 - **Mixers** — There are five. Each is good at one thing and worse at another.
-- **Pips** — Each has a level and scores for speed, care and pairing. Pair two of them, and their seed sprouts after fifteen days.
+- **Pips** — Each has a level and scores for speed, care and pairing. Pair two of them, and they lay an egg that hatches after fifteen days.
 - **Tickets** — One takes you back to this morning. Longer ones need stars at the Clock tower.
 - **Targets** — They rise with every level, but no faster than better moulds can follow. From 8 January, 13 customers come each day, or 16 with the bell and the sign.
 - **Hearts** — One mends each night. Lose all three and the shop closes early, and you stay in that evening, but by morning all three are back.
@@ -80,7 +80,7 @@ The early targets, customer counts, timing and shop rules come from watching 13 
 | A first star for an investment of 10,000 gold | The other four sums, and what all the stars do |
 | Losing hearts keeps you in at night, and one heart mends a night | All three hearts mending after a night in |
 | Five mixers, four tickets, and the price of the first ticket | What the mixers do, and the other three tickets |
-| The scores and prices of a few pips, and fifteen days for a seed | The odds of a good seed, and the prices in between |
+| The scores and prices of a few pips, fifteen days for an egg, and weak, normal and golden ones | The odds of each, the good egg, the wait before a pair can lay again, and the prices in between |
 | A drawing for 100 stars | How a drawing is judged, and the toppings |
 | Two ways to learn a mould, one of them rolling around its outline | Three tries, and how much time there is |
 | Ingredients by the hundred and sold back for about half price, a quarter for a mould, 250 gold for a gift box | What the stall at the flea market sells |
