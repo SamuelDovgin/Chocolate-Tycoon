@@ -248,10 +248,13 @@ const ROWS = [
   { name: 'Good neighbours', text: n => `Give ${n < 7 ? n : 'all 7'} shops their first star, by investing in them in the evening.`, have: s => starred(s, 1), steps: [[3, 15], [7, 40]], from: 16 },
   { name: 'The lane in bloom', text: n => `Give ${n === 1 ? 'a shop' : n < 7 ? `${n} shops` : 'all 7 shops'} all 5 stars, by investing in ${n === 1 ? 'it' : 'them'} in the evening.`, have: s => starred(s, 5), steps: [[1, 50], [3, 100], [7, 300]], from: 30 },
   { name: 'A full mould rack', text: n => `Learn ${n < DESIGNS.length ? `${n} moulds` : 'every mould there is'}. You buy and learn them at the Atelier.`, have: learnedAll, steps: [[3, 10], [6, 15], [9, 20], [12, 30], [15, 40], [DESIGNS.length, 100]], from: 12 },
-  { name: 'A drawing of your own', text: () => 'Draw a chocolate of your own at the Atelier, in the evening.', have: s => Math.max(s.drawn ?? 0, s.works.length), steps: [[1, 25]], from: 13 },
-  { name: 'Better pips', text: () => 'Pair two of your pips at the Nursery, in the evening. They lay an egg, and a new pip hatches from it.', have: s => s.paired ?? 0, steps: [[1, 10]], from: 9 },
-  { name: 'Better pips', text: n => `Have a pip of level ${n} or more. Buy one, or hatch one from an egg.`, have: best, steps: [[10, 15], [20, 25], [30, 40], [40, 80]], from: 12 },
+  { name: 'A drawing of your own', text: n => n === 1 ? 'Draw a chocolate of your own at the Atelier, in the evening.' : `Draw ${n} chocolates of your own, all in all. Every one counts, even if you’ve sold it.`, have: s => Math.max(s.drawn ?? 0, s.works.length), steps: [[1, 25], [3, 25], [6, 30], [10, 40], [15, 50], [25, 75], [50, 100]], from: 13 },
+  { name: 'Better pips', text: n => n === 1 ? 'Pair two of your pips at the Nursery, in the evening. They lay an egg, and a new pip hatches from it.' : `Pair your pips ${n} times, all in all.`, have: s => s.paired ?? 0, steps: [[1, 10], [5, 15], [15, 25], [30, 40], [60, 60], [100, 100]], from: 9 },
+  { name: 'Better pips', text: n => `Have a pip of level ${n} or more. ${n > 40 ? 'The Nursery doesn’t sell any that good. You have to hatch it from an egg.' : 'Buy one, or hatch one from an egg.'}`, have: best, steps: [[10, 15], [20, 25], [30, 40], [40, 80], [50, 80], [60, 100]], from: 12 },
   { name: 'Friends on the lane', text: n => `Get 3 friendship hearts with ${n === 1 ? 'a neighbour' : `${n} neighbours`}, by giving presents in the evening.`, have: s => friends(s, 3), steps: [[1, 10], [4, 20], [8, 40]], from: 10 },
+  // A row is known by its place in this list, so a new one goes at the end.
+  { name: 'Friends on the lane', text: n => `Get all 5 friendship hearts with ${n === 1 ? 'a neighbour' : n < 10 ? `${n} neighbours` : 'all 10 neighbours'}.`, have: s => friends(s, 5), steps: [[1, 20], [5, 40], [10, 100]], from: 20 },
+  { name: 'Known for miles', text: n => `Sell ${n.toLocaleString('en')} chocolates, all in all.`, have: s => s.history.reduce((n, d) => n + (d.sold ?? 0), 0), steps: [500, 1000, 2000, 3500, ...Array.from({ length: 40 }, (_, i) => 5000 + 2500 * i)].map((n, i) => [n, i < 3 ? 10 : 20]), from: 20 },
 ];
 const key = (row, n) => `${ROWS.indexOf(row)}-${n}`;
 /** The goals in the book right now. */

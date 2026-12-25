@@ -4,6 +4,7 @@
 import { begin } from '../begin.js';
 import * as C from '../career.js';
 import { playDay } from '../shop.js';
+import { DESIGNS } from '../data.js';
 import { toast } from '../stage.js';
 import { checkpoint, prefs, saveGame, savedGame } from '../store.js';
 import { stamp } from './calendar.js';
@@ -12,12 +13,14 @@ import { dayEnd } from './dayend.js';
 import { ring, keep } from './pages.js';
 import { title, rent, bloom } from './front.js';
 import { talk, letter, dayCard, signName, sure, tell } from './talk.js';
-import { OPENING, SIGNED, LETTER, MORNINGS, EVENINGS, FIRSTS } from './story.js';
+import { OPENING, SIGNED, LETTER, EVENINGS, FIRSTS, morningWords, eveningWords } from './story.js';
 
 begin(['daybreak', 'chef', 'portraits', 'houses', 'port', 'lane', 'pips', 'bottle', 'mixes', 'bonbons', 'controls', 'treasures', 'actions', 'fittings', 'moulds', 'eggs', 'moonlight']);
 
-let s = savedGame();
+let s = savedGame(), warned = false;
 const save = () => saveGame(s);
+/** Some browsers keep nothing. That is said once, while there is time to read it. */
+const saveOrSay = async () => { if (save() || warned) return; warned = true; await tell('This browser won’t let the game save anything. You can play, but when you close this page, your shop is gone.', { who: 'praline' }); };
 /** A conversation for the first time something happens. */
 const once = async what => { if (s.seen['told ' + what]) return; s.seen['told ' + what] = s.day; save(); await talk(FIRSTS[what], s.name); };
 
@@ -37,17 +40,22 @@ async function morning() {
   if (s.told === s.day) return;
   s.told = s.day;
   save();
-  await talk(MORNINGS[s.day], s.name);
+  await talk(morningWords(s.day), s.name);
   if (s.day === 12 && s.designs.tile === false) await tell('You got the Tile mould.', { who: 'fern' });
-  if (s.born.length) await once('sprout');
-  if (s.gold < 0) await once('short');
+  // One of these a morning. The others keep until tomorrow, except an egg that has just hatched, so that comes first.
+  const news = Object.entries({
+    sprout: s.born.length, short: s.gold < 0, tired: s.shut >= 3, bloom: s.bloom && s.bloom < s.day,
+    rack: DESIGNS.every(d => s.designs[d.id]), jar: s.day > 18 && s.stars >= C.STAR_CAP,
+  }).find(([what, now]) => now && !s.seen['told ' + what]);
+  if (news) await once(news[0]);
 }
 async function evening() {
   if (s.toldAt === s.day) return;
   const from = Math.max(s.toldAt ?? 0, s.day - 3);            // what a night in kept you from hearing comes first
   s.toldAt = s.day;
   save();
-  for (let day = from + 1; day <= s.day; day++) await talk(EVENINGS[day], s.name);
+  for (let day = from + 1; day < s.day; day++) await talk(EVENINGS[day], s.name);
+  await talk(eveningWords(s.day), s.name);
   if (s.gifts) await once('gift');
 }
 
@@ -77,14 +85,14 @@ async function career() {
     if (next?.state) { s = next.state; save(); toast(`It’s the morning of ${stamp(s.day)} again.`); continue; }
     if (C.rentDue(s)) await rent(s, save);
     C.sleep(s);
-    save();
+    await saveOrSay();
     if (next === 'save') await keep(s);
   }
 }
 
 for (;;) {
   const start = await title(s);
-  if (start === 'new') { s = C.newGame(); save(); }
+  if (start === 'new') { s = C.newGame(); await saveOrSay(); }
   if (start === 'restore') { s = checkpoint(); if (!s) continue; save(); }
   await career();
 }

@@ -15,6 +15,7 @@ import { dateOf, stamp, brief, until } from './calendar.js';
 import { arc, shelf, head, price, facts, bar, act, why, pros, rating, body } from './board.js';
 import { mug, tell, sure, signName } from './talk.js';
 import { sells } from './works.js';
+import { atelierFrom } from '../edition.js';
 
 // ---- the ring ----------------------------------------------------------------------------
 
@@ -149,7 +150,7 @@ function things(s, save, { shift }) {
 
 const FOUND = {
   gold: r => [icon('coin'), r.purse ? `A whole purse! You got ${num(r.n)} gold.` : `You got ${num(r.n)} gold.`], stars: r => [icon('star'), `You got ${r.n} stars.`],
-  design: r => [choc(r.id, 'milk'), `You got the ${C.design(r.id).name} mould. Learn it at the Atelier.`],
+  design: (r, s) => [choc(r.id, 'milk'), `You got the ${C.design(r.id).name} mould. You can learn it ${atFerns(s)}.`],
   seed: r => [egg(r.golden ? 'golden' : 'fine'), `You got a ${r.golden ? 'golden' : 'good'} egg. It hatches in ${r.days} days.`],
   syrup: r => [icon(r.id), `You got ${r.n} portions of ${FILLINGS[r.id].name.toLowerCase()} syrup.`], nothing: () => [icon('ribbon'), 'Nothing in it but a very nice ribbon.'],
 };
@@ -160,12 +161,14 @@ async function unwrap(s, save) {
   save();
   await new Promise(f => setTimeout(f, calm() ? 0 : 350));
   sound(got.kind === 'nothing' ? 'paper' : got.purse ? 'level' : got.kind === 'gold' ? 'coins' : 'star');
-  const [pic, text] = FOUND[got.kind](got);
+  const [pic, text] = FOUND[got.kind](got, s);
   await tell(text, { pic });
 }
 
 // ---- moulds and pips: what works at which of the three places ------------------------------
 
+/** Where a mould is learned and, as long as the Atelier is shut, from when. */
+export const atFerns = s => `at the Atelier${s.day < atelierFrom ? `, which opens on ${stamp(atelierFrom)}` : ''}`;
 /** A chocolate from this mould, whether it is one of Fern's or your own. */
 export const cast = (s, id, type = 'milk') => choc(id, type, { own: C.mould(s, id).art });
 /** One of the chocolates that are left, as it came out of the machine. */
@@ -188,7 +191,7 @@ export function moulds(s, save, { shift, place = null } = {}) {
   return shelf(s, {
     title: 'Moulds', place, list: mine,
     foot: () => seatRow(seat, s.trio.map(id => cast(s, id)), s.trio.map(id => C.mould(s, id).name)),
-    panel: x => mouldPanel(s, x.key) + (shift ? later : s.designs[x.key] === false ? `<p>You have to learn this one before you can use it. You do that at the Atelier.</p>` + act('Equip', 'learn', { off: true })
+    panel: x => mouldPanel(s, x.key) + (shift ? later : s.designs[x.key] === false ? `<p>You have to learn this one before you can use it. You do that ${atFerns(s)}.</p>` + act('Equip', 'learn', { off: true })
       : s.trio.every(id => id === x.key) ? why('In use at all three places.') : `<p>Place ${seat + 1} makes ${esc(C.mould(s, s.trio[seat]).name)} now.</p><div class="pair">${act(`Equip at ${seat + 1}`, `put:${x.key}`, { off: s.trio[seat] === x.key })}${act('At all three', `all:${x.key}`, { plain: true })}</div>`),
     acts: {
       seat: i => { seat = +i; sound('select'); },
@@ -243,7 +246,7 @@ export function errands(s) {
 /** The picture beside each errand, and beside each row of long goals. */
 const SIGNS = {
   day: () => icon('sun'), rent: () => icon('deed'), loan: () => gear('icebox'), 'A name on the lane': () => icon('trophy'), 'Good neighbours': q => q.n === 1 ? person('otto') : icon('home'), 'The lane in bloom': () => icon('flower'),
-  'A full mould rack': () => gear('duo'), 'A drawing of your own': () => icon('pencil'), 'Better pips': () => egg('plain'), 'Friends on the lane': () => icon('heart'),
+  'A full mould rack': () => gear('duo'), 'A drawing of your own': () => icon('pencil'), 'Better pips': () => egg('plain'), 'Friends on the lane': () => icon('heart'), 'Known for miles': () => icon('ledger'),
 };
 function quests(s) {
   return shelf(s, {
@@ -290,10 +293,10 @@ async function system(s, save, { shift }) {
     if (pick === 'save') await keep(s);
   }
 }
-/** Saves a day to come back to. There is one, so an older one is replaced. */
+/** Saves a day to come back to. There is one, so an older one is replaced. Yesterday's goes without a question: that is somebody who saves every night. */
 export async function keep(s) {
   const mark = checkpoint();
-  if (mark && mark.day !== s.day && !await sure(`You can keep one day, and that’s ${stamp(mark.day)} now. Keep today instead?`)) return;
+  if (mark && (mark.day < s.day - 1 || mark.day > s.day) && !await sure(`You can keep one day, and that’s ${stamp(mark.day)} now. Keep today instead?`)) return;
   const ok = saveCheckpoint(s);
   sound(ok ? 'buy' : 'no');
   await tell(ok ? 'Saved.' : 'This browser won’t let the game save anything.', ok ? { pic: icon('bookmark') } : {});

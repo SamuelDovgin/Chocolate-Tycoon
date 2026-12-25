@@ -15,7 +15,7 @@ import { desk } from './desk.js';
 import { sellWork, workBack } from './works.js';
 import { stamp, until } from './calendar.js';
 import { arc, choices, shelf, head, price, facts, bar, act, why, pros, change, rating, body, lacking, buying, selling, questDone } from './board.js';
-import { moulds, pips, mixerPic, fitted, mouldTile, mouldPanel, pipPanel, seedPanel, tooGood, scores, piece, spoils, extraText, loves } from './pages.js';
+import { moulds, pips, mixerPic, fitted, mouldTile, mouldPanel, pipPanel, seedPanel, tooGood, scores, piece, spoils, extraText, loves, atFerns } from './pages.js';
 import { talk, tell, sure, note } from './talk.js';
 
 const PLAIN = { pantry: 'the Pantry', dairy: 'the Dairy', glasshouse: 'the Glasshouse', atelier: 'the Atelier', sundries: 'Odds & Ends', clock: 'the Clock tower', nursery: 'the Nursery' };
@@ -67,14 +67,18 @@ function night(s) {
 /** Last look in the cupboard before opening. */
 async function ready(s, save) {
   if (C.freeStock(s)) return true;
-  const dry = C.outOf(s).map(id => extraName(id).toLowerCase()), { cost } = C.restock(s);
+  const ask = (text, cost) => note({ who: 'crumb', text: `${text} Open anyway?`, answers: [['yes', 'Yes'], ['stock', `Stock up ${icon('coin')}${num(cost)}`, true], ['no', 'No', true]] });
+  const dry = C.outOf(s), { cost } = C.restock(s);
   if (!dry.length) delete s.seen.dry;
   else if (s.seen.dry !== dry.join()) {                       // said once, until something changes
-    if (!await sure(`You’re out of ${dry.join(' and ')}. Your design will come out plain. Open anyway?`, { who: 'crumb' })) return false;
-    s.seen.dry = dry.join();
+    const names = dry.map(id => extraName(id).toLowerCase()), price = dry.reduce((n, id) => n + C.syrupPrice(s, id), 0);
+    const pick = await ask(`You’re out of ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}. Your chocolates will come out without ${names.length > 1 ? 'them' : 'it'}, and sell for less.`, price);
+    if (pick === 'stock') { if (lacking(s, price)) return ready(s, save); for (const id of dry) C.buySyrup(s, id); sound('buy'); save(); }
+    else if (pick === 'yes') s.seen.dry = dry.join();
+    else return false;
   }
   if (!cost) return true;
-  const pick = await note({ who: 'crumb', text: 'That won’t last a busy day. Open anyway?', answers: [['yes', 'Yes'], ['stock', `Stock up ${icon('coin')}${num(cost)}`, true], ['no', 'No', true]] });
+  const pick = await ask('That won’t last a busy day.', cost);
   if (pick === 'stock') { if (lacking(s, cost)) return ready(s, save); C.buyRestock(s); sound('buy'); save(); return true; }
   return pick === 'yes';
 }
@@ -186,7 +190,7 @@ const CARGO = {
   item: o => [icon(o.id), ITEMS[o.id].name, `${ITEMS[o.id].text} It goes into your apron.`],
   stars: o => [icon('star'), `${o.n} stars`, 'For your jar. At the Atelier you can pay with stars.'],
   seed: (o, s) => [egg('fine'), GRADES.fine.name, `In ${C.sprout(s)} days it hatches into a pip of level ${D.seedLevel(s, 'fine')}, about 10% stronger than one from a normal egg.`],
-  mould: (o, s) => [choc(o.id, 'milk'), `${C.design(o.id).name} mould`, `Each one sells for ${num(C.sellsFor(s, C.design(o.id).price))} gold. Here you can buy it before level ${C.design(o.id).level}. You still have to learn it at the Atelier.`],
+  mould: (o, s) => [choc(o.id, 'milk'), `${C.design(o.id).name} mould`, `Each one sells for ${num(C.sellsFor(s, C.design(o.id).price))} gold. Here you can buy it before level ${C.design(o.id).level}. You still have to learn it ${atFerns(s)}.`],
   syrup: o => [icon(o.id), `${FILLINGS[o.id].name} syrup`, `${o.n} portions, for less than at the Pantry. ${extraText(o.id)}`],
 };
 function stall(s, save, p) {
