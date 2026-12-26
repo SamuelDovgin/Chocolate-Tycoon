@@ -9,9 +9,8 @@
 .night .meadow { background-image: url(../village/moonlight.webp); }
 .stop {
   position: absolute; left: 50%; bottom: var(--floor); width: var(--house); margin-left: calc(var(--house) / -2);
-  transform-origin: 50% 100%; transition: transform var(--pace, .38s) ease-in-out, opacity .15s, filter .3s;      /* the fading is over before the next step can follow (see lane.js) */
+  transform-origin: 50% 100%; transition: filter .3s;      /* where it stands and how it gets there: see lane.js */
 }
-.stop.far { opacity: 0; pointer-events: none; }
 .stop .house { filter: drop-shadow(0 5px 3px #331d2770); }
 .night .stop:not(.here) { filter: brightness(.8) saturate(.95); }
 .night .stop.here .house { filter: drop-shadow(0 0 16px #ffd98199) drop-shadow(0 4px 3px #130e3a); }
@@ -19,7 +18,7 @@
 .stop.shut .house { filter: grayscale(.9) brightness(.74) drop-shadow(0 4px 2px #331d2770); }
 .night .stop.shut .house { filter: grayscale(.9) brightness(.5) drop-shadow(0 4px 2px #130e3a90); }
 .night .stop.shut:not(.here) { filter: brightness(.8); }
-.bolt { position: absolute; left: 50%; bottom: 25%; width: 30%; translate: -50% 30%; transition: translate var(--pace, .38s) ease-in-out; filter: drop-shadow(0 3px 3px #1d0d14b0); }
+.bolt { position: absolute; left: 50%; bottom: 25%; width: 30%; translate: -50% 30%; transition: translate .25s ease-out; filter: drop-shadow(0 3px 3px #1d0d14b0); }
 .here .bolt { translate: -50% 0; }
 .bolt .icon { display: block; width: 100%; height: auto; }
 .soon {
@@ -27,16 +26,16 @@
   font: 800 16px/1.4 var(--ui); white-space: nowrap; opacity: 0; transition: opacity .2s;
 }
 .here .soon { opacity: 1; }
-/* The name keeps its size while the shop grows and shrinks: --k is the shop's size, --less the name's. */
+/* The name keeps its size while the shop grows and shrinks: lane.js turns it the other way. */
 .plaque {
-  --less: .74; --ink: var(--pace, .38s) ease-in-out;
+  --ink: .25s ease-out;
   position: absolute; left: 50%; bottom: 0; z-index: 2; white-space: nowrap;
-  transform: translate(-50%, 60%) scale(calc(var(--less) / var(--k, 1))); transform-origin: 50% 0;
-  transition: transform var(--ink), background-color var(--ink), border-color var(--ink), box-shadow var(--ink), color 0s calc(var(--pace, .38s) * .35);   /* the letters change at one go, or they would be lost in the colour behind them */
+  transform: translate(-50%, 60%); transform-origin: 50% 0;
+  transition: background-color var(--ink), border-color var(--ink), box-shadow var(--ink), color 0s .04s;   /* the letters change at one go, or they would be lost in the colour behind them */
   padding: 3px 15px 1px; border: 2.5px solid #803f24; border-radius: 15px; background: linear-gradient(#ffffff73,#fff0 45%,#5c1c1c24) #ffe6b2; color: #52271e;
   box-shadow: inset 0 0 0 1px #fff6cb, 0 2px #643024, 0 4px 5px #26162e55; font: 800 19px/1.35 var(--ui);
 }
-.here .plaque { --less: 1; background-color: #c4344a; border-color: #ffdf94; color: #fff; box-shadow: inset 0 0 0 1px #fff6cb00, 0 2px #612134, 0 4px 5px #44152944; transition-delay: 0s, 0s, 0s, 0s, calc(var(--pace, .38s) * .6); }
+.here .plaque { background-color: #c4344a; border-color: #ffdf94; color: #fff; box-shadow: inset 0 0 0 1px #fff6cb00, 0 2px #612134, 0 4px 5px #44152944; transition-delay: 0s, 0s, 0s, .15s; }
 .shut .plaque { background-color: #cdbba7; border-color: #6f594b; color: #4c382c; box-shadow: inset 0 0 0 1px #fff6cb00, 0 2px #4d3a33, 0 4px 5px #26162e55; }
 .clerk { position: absolute; right: 3%; bottom: -1%; width: 30%; opacity: 0; transition: opacity .2s; }
 .here .clerk { opacity: 1; }
@@ -45,7 +44,7 @@
   content: ''; position: absolute; left: 4%; right: 4%; bottom: -3px; height: 24%; border-radius: 5px; border: 2px solid #5c2b1a;
   background: repeating-linear-gradient(90deg,#c98048 0 9px,#a65f31 9px 11px); box-shadow: inset 0 3px #f0b777, 0 3px 3px #2a121866;
 }
-.stop > .new { right: 2%; top: 6%; transition: scale var(--pace, .38s) ease-in-out; }
+.stop > .new { right: 2%; top: 6%; transition: scale .25s ease-out; }
 .stop:not(.here) > .new { scale: calc(1 / var(--k, 1)); }
 .walker { position: absolute; left: calc(50% - var(--house) * .61); bottom: calc(var(--floor) - 14px); z-index: 9; width: calc(var(--house) * .37); pointer-events: none; }
 .chef { display: block; aspect-ratio: 562 / 794; background: url(../village/chef.webp) center / contain no-repeat; }

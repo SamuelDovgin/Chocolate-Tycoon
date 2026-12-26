@@ -87,7 +87,8 @@ class ShopView {
     const $ = q => this.root.querySelector(q), $$ = q => [...this.root.querySelectorAll(q)];
     this.e = { hud: $('.hud'), past: $('.past'), orb: $('.orb'), sum: $('.sum'), goal: $('.goal i'), pct: $('.goal em'), hearts: $('.hearts'), view: $('.view'), skies: $$('.skies i'),
       slots: $$('.slot'), trays: Object.fromEntries($$('.tray').map(t => [t.dataset.type, t])), cells: $$('.cell'), tanks: $('.tanks'), dial: $('.dial'), needle: $('.dial b'), items: $('.items'), seats: $$('.seat'), fx: $('.fx'), grid: $('.grid'), machine: $('.machine'), bench: $('.bench'), case: $('.case') };
-    this.e.dial.classList.toggle('golden', state.day >= 3);
+    // Only Classic marks its golden mixes on the bar. Such a mix is far too exact for a line that can be seen: a marker on it proves nothing.
+    this.e.dial.classList.toggle('golden', !copper && state.day >= 3);
     if (copper) this.root.append(this.e.items);
     this.look = { design: state.design, own: copper ? C.mould(state, state.design).art : state.own?.cells };
     this.fill = this.cfg.filling ? FILLINGS[state.filling].color : null;
