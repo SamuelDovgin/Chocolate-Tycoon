@@ -37,7 +37,7 @@ The first day lasts 80 seconds, and days grow to two minutes by level 21. The la
 
 ### The lane
 
-Nine shops stand in a ring. Swipe, tap the arrows or use the arrow keys to walk to the next one. The map button goes straight to a shop.
+Nine shops stand in a ring. Tap one to walk straight to it, and tap the one in the middle to go in. A swipe, an arrow or an arrow key takes you one door further, also while you are still walking. The map button goes straight to a shop.
 
 | Shop | Opens | By day | After closing |
 | --- | --- | --- | --- |

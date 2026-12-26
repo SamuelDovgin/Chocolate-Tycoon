@@ -58,6 +58,14 @@ test('the kettle turns golden when the original did', () => {
   assert.ok(early.size <= 2, `golden here but not there: ${[...early].join(', ')}`);
 });
 
+test('the bar under the kettle changes its colour where the chocolate changes its type', () => {
+  const css = readFileSync(new URL('../dist/copper/skin.css', import.meta.url), 'utf8');
+  const [, white, milk, dark] = css.match(/\.dial i \{ flex: ([\d.]+); \} \.dial i\.milk \{ flex: ([\d.]+); \} \.dial i\.dark \{ flex: ([\d.]+); \}/).map(Number);
+  assert.ok(Math.abs(white + milk + dark - 100) < 1e-9);
+  assert.ok(Math.abs(white / 100 - RULES.whiteBelow) < 1e-9);
+  assert.ok(Math.abs((white + milk) / 100 - RULES.darkFrom) < 1e-9);
+});
+
 test('the golden mixes players of the original wrote down work, whatever the order of the blocks', () => {
   // Cream, cocoa and caramel. The recordings show golden milk and dark but never a golden white, so
   // the white one rests on those players alone. The last two are the ones on the How to play page.

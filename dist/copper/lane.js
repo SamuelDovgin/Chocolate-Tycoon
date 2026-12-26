@@ -1,5 +1,5 @@
-// Praline Lane in the endless game: nine shops in a ring. The one in the middle is where you stand. Tap a neighbour, or
-// swipe, and the lane turns. Tap the middle one and its door opens.
+// Praline Lane in the endless game: nine shops in a ring. The one in the middle is where you stand. Tap an arrow or
+// another shop, or swipe, and the ring turns. Tap the middle one and its door opens.
 
 import * as D from './deals.js';
 import { PLACES, TYPE_NAME } from '../data.js';
@@ -15,7 +15,7 @@ import { visit } from './shops.js';
 import { chef, note, talk, tell } from './talk.js';
 import { WELCOMES } from './story.js';
 
-const N = PLACES.length;
+const N = PLACES.length, mod = n => ((n % N) + N) % N;
 // Where a shop stands when it is 0 to 4 doors from the middle: across and up, as shares of the room, and its size.
 // Upright, the two at the back stand further up the hill by so many widths of the shop in the middle: just far enough for
 // their names to clear the neighbours' roofs. Five are in sight. The rest wait beyond the edges of the screen, so that
@@ -26,6 +26,19 @@ const SPOTS = {
 };
 // Upright, the neighbours' names hang above the shoulders of the shop in front. These two are broader up there than the rest.
 const SHOULDERS = { sundries: 2.5, bazaar: 2.7 };
+/**
+ * On the way a shop stands between two of those places: on a smooth line through all five, `d` doors from the middle.
+ * It never overshoots, and where the places turn back the line is flat. `mirror` is -1 for what has the other sign on
+ * the other side.
+ */
+const curve = (p, d, mirror = 1) => {
+  const at = i => i < 0 ? mirror * p[-i] : i > 4 ? p[4] + (i - 4) * (p[4] - p[3]) : p[i];
+  const slope = i => { const a = at(i) - at(i - 1), b = at(i + 1) - at(i); return a * b > 0 ? 2 * a * b / (a + b) : 0; };
+  const i = Math.floor(d), f = d - i, g = 1 - f;
+  return g * g * ((1 + 2 * f) * at(i) + f * slope(i)) + f * f * ((3 - 2 * f) * at(i + 1) - g * slope(i + 1));
+};
+// How hard the ring is pulled to the door she is heading for: this brings it there in about a third of a second.
+const PULL = 19, PICTURE = 1000 / 60;
 
 // The see-through corners of the pictures lie over each other. A small copy of each sheet tells where a shop is really painted.
 const sheets = {}, CELL = 64;
@@ -44,10 +57,11 @@ function copy(el) {
     sheets[url] = g.getImageData(0, 0, c.width, c.height);
   }).catch(() => delete sheets[url]);
 }
-function painted(el, x, y) {
-  const { url, size, spot } = piece(el), box = el.getBoundingClientRect(), pic = sheets[url];
+/** Whether anything is painted at a spot of a shop's picture, which is given in shares of its width and height. */
+function painted(el, ...share) {
+  const { url, size, spot } = piece(el), pic = sheets[url];
   if (!pic) return true;
-  const [across, down] = [(x - box.left) / box.width, (y - box.top) / box.height].map((v, i) => Math.floor((v + (size[i] - 1) * spot[i]) * CELL));
+  const [across, down] = share.map((v, i) => Math.floor((v + (size[i] - 1) * spot[i]) * CELL));
   return pic.data[(down * pic.width + across) * 4 + 3] > 99;
 }
 
@@ -78,26 +92,48 @@ export function lane(s, save, first) {
 <header class="news">${icon('paper')}<p aria-live="off"></p><button class="round" data-do="find" aria-label="Go to a shop">${icon('map')}</button></header>
 <button class="turn back" data-do="turn:-1" aria-label="The shop on the left">${icon('play')}</button><button class="turn on" data-do="turn:1" aria-label="The shop on the right">${icon('play')}</button><button class="btn plain small homeward" data-do="home" hidden>${icon('home')}Back to your shop</button><div class="foot"></div></section>`);
     const $ = q => root.querySelector(q), stops = [...root.querySelectorAll('.stop')], walker = $('.walker'), ticker = $('.news p');
-    let at = 0, gone = false, moving = false, ahead = 0;      // ahead: how many doors are still to go, and which way
+    const names = stops.map(el => el.querySelector('.plaque'));
+    let at = 0, gone = false, moving = false;
     const shut = () => PLACES[at].from > s.day;
 
-    const place = () => {
+    /**
+     * Measures the room. The answer tells where a shop stands when she is at `pos`, which may be between two doors: how many
+     * doors away, the middle of its foot, how wide it is, and how much its name is reduced.
+     */
+    const survey = () => {
       const { w, h: high, tall, short } = view, floor = high - (tall ? 138 : short ? 88 : 114), room = floor - (tall ? 60 : 44);
       const size = tall ? Math.min(w * 0.74, room * 0.52) : Math.min(room * 0.86, w * 0.34);
-      const lift = tall ? Math.max(room, size * (SHOULDERS[looks(PLACES[at])] ?? 2.25)) : room;
       root.style.setProperty('--house', `${size}px`);
       root.style.setProperty('--floor', `${high - floor}px`);
       root.style.setProperty('--turn', `${SPOTS.tall[1][1] * Math.max(room, size * SHOULDERS.sundries) + size / 4}px`);     // the arrows' height upright: on the neighbours, above their names, and the same for every shop
+      const spots = SPOTS[tall ? 'tall' : 'wide'], across = spots.map(p => p[0] * w), sizes = spots.map(p => p[2]), less = short ? 0.79 : 0.74;
+      const ups = PLACES.map(p => {                                                        // how high the others stand depends on the shop in the middle
+        const lift = tall ? Math.max(room, size * (SHOULDERS[looks(p)] ?? 2.25)) : room;
+        return spots.map(([, y, k, more]) => more ? Math.min(y * lift + more * size, room - 42 - k * size) : y * lift);      // at the back, but never under the button that leads home
+      });
+      return (i, pos) => {
+        const n = Math.floor(pos), f = pos - n, d = mod(i - pos + N / 2) - N / 2, far = Math.abs(d), k = curve(sizes, far), small = 1 - (1 - less) * Math.min(1, far);
+        const x = Math.sign(d) * curve(across, far, -1), up = curve(ups[mod(n)], far) * (1 - f) + (f && curve(ups[mod(n + 1)], far) * f);
+        return {
+          d, k, x: w / 2 + x, y: floor - up, wide: k * size, small,
+          house: `translate(${x.toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${+k.toFixed(4)})`, name: `translate(-50%, 60%) scale(${(small / k).toFixed(4)})`,      // a name hardly changes its size while the shop does
+        };
+      };
+    };
+    let spot;
+    /** Which shop stands before which, by how many doors away it is. */
+    const front = d => d ? 6 - (view.tall || d < 2 ? d : 0) : 8;
+    const stack = n => stops.forEach((el, i) => { el.style.zIndex = front(Math.abs(mod(i - n + 4) - 4)); });
+    const place = () => {
       stops.forEach((el, i) => {
-        const d = ((i - at + N + 4) % N) - 4, [x, y, k, more] = SPOTS[tall ? 'tall' : 'wide'][Math.abs(d)];
-        const up = more ? Math.min(y * lift + more * size, room - 42 - k * size) : y * lift;      // at the back, but never under the button that leads home
-        el.style.transform = `translate(${(Math.sign(d) * x * w).toFixed(1)}px, ${(-up).toFixed(1)}px) scale(${k})`;
+        const d = mod(i - at + 4) - 4, { house, name, k } = spot(i, at);
+        el.style.transform = house;
+        names[i].style.transform = name;
         el.style.setProperty('--k', k);
-        el.style.zIndex = d ? 6 - Math.abs(tall || Math.abs(d) < 2 ? d : 0) : 8;
         el.classList.toggle('here', !d);
-        el.classList.toggle('far', Math.abs(d) === 4);                   // from here a shop goes round to the other end
         el.inert = Math.abs(d) > 2;
       });
+      if (!moving) stack(at);
       $('.homeward').hidden = !at;
       $('.homeward').classList.toggle('now', shut() && s.day <= EARLY);
     };
@@ -130,72 +166,82 @@ export function lane(s, save, first) {
       }, s.day <= EARLY ? 4000 : 20000);
     };
 
-    // Walking. A lone step is a stroll. More may be asked for on the way: they wait in `ahead`, one the other way takes
-    // one off again, and the steps that follow hurry. Each still waits for the one before it, because the shops that
-    // come and go at the ends must be out of sight when they do. Turning round needs no wait: then they already are.
-    let hop = null, nudge = null, way = 0, began = 0, till = 0;      // the last step: which way, when, and when it is over
+    // Walking. The ring turns as one piece, and a tap only changes the door she is heading for. From wherever the ring is
+    // at that moment, and as fast as it is going, it is pulled there: hard at first, then ever more gently, and harder the
+    // further it is. So no tap waits for the one before it, and she passes the doors in between without stopping at any.
+    // Shops go round to the other end behind the edge of the screen, however fast it goes.
+    let goal = 0, ride = { at: 0, speed: 0, since: 0, pull: PULL }, films = [], hop = null, arrival = 0, middle = 0;      // `goal` counts on from door 8 to 9 and from 0 to -1
     const rests = [];
-    const pause = ms => new Promise(f => { const t = setTimeout(f, ms); nudge = () => { clearTimeout(t); f(); }; });
-    const frame = () => new Promise(f => { const t = setTimeout(f, 300); requestAnimationFrame(() => { clearTimeout(t); f(); }); });
-    /**
-     * A step that way sends one shop to wait beyond the edge and fetches another back from there. Both must be out of
-     * sight by now, or standing still, and the two that are next in line must have done with fading. A clock alone
-     * can't tell: a phone that stutters is late with the slide, but not with the clock. It is asked as a picture of
-     * the lane is about to be drawn, because that picture is where the next slide starts from: between two pictures
-     * Safari already tells of places the shops have not been seen at yet. Only when all four stand still is there
-     * nothing to wait for.
-     */
-    const still = el => !el.getAnimations?.().some(a => a.playState === 'running');
-    const ends = to => [-3, 4, 3, -4].map(d => stops[(at + d * to + 2 * N) % N]);      // the one that goes, the one that comes back, and the two that did so a step ago
-    const ready = to => {
-      const edge = root.getBoundingClientRect(), [going, coming, came, went] = ends(to);
-      const hidden = el => [el, el.querySelector('.plaque')].every(part => { const r = part.getBoundingClientRect(); return r.right < edge.left - 8 || r.left > edge.right + 8 || r.bottom < edge.top - 8 || r.top > edge.bottom + 8; });      // well out, not just out: a name still finds its size as it goes
-      const shows = el => +getComputedStyle(el).opacity;
-      return [going, coming].every(el => hidden(el) || still(el)) && shows(came) > 0.99 && shows(went) < 0.01;
+    const now = () => document.timeline?.currentTime ?? performance.now();
+    /** Where the ring is at a moment, in doors, and how fast it turns, in doors a second. */
+    const going = time => {
+      const t = Math.max(0, time - ride.since) / 1000, gap = ride.at - goal, rush = ride.speed + ride.pull * gap, left = Math.exp(-ride.pull * t);
+      return { at: goal + (gap + rush * t) * left, speed: (ride.speed - ride.pull * rush * t) * left };
     };
-    const run = async () => {
-      moving = true;
-      for (let taken = 0, drawing = false; !gone;) {
-        const next = Math.sign(ahead), now = performance.now();
-        const left = !next ? till - now : next === -way ? 0 : began + (calm() ? 0 : 190) - now;
-        if (left > 0) { await pause(left); drawing = false; continue; }
-        if (!next) break;
-        // The same way again while the lane may still be turning: not before the ends are clear, and not for ever either.
-        if (next === way && now < began + 1200 && !calm() && !(drawing ? ready(next) : ends(next).every(still))) { await frame(); drawing = true; continue; }
-        drawing = false;
-        const pace = calm() ? 0 : taken++ || Math.abs(ahead) > 1 ? 190 : 330;
-        ahead -= next;
-        way = next;
-        began = performance.now();
-        till = began + pace;
-        at = (at + way + N) % N;
-        root.style.setProperty('--pace', `${pace + 60}ms`);
-        walker.classList.toggle('right', way > 0);
-        sound('select');
-        place();
-        if (pace) {
-          const air = getComputedStyle(walker).transform;                // she may still be in the air from the hop before
-          hop?.cancel();
-          hop = walker.animate([{ transform: air }, { transform: 'translateY(-34px) rotate(-3deg)', offset: 0.45 }, { transform: 'none' }], { duration: pace, easing: 'ease-out' });
-        }
-      }
-      walker.classList.remove('right');
+    const rest = () => {
+      clearTimeout(arrival);
       moving = false;
-      ahead = 0;
+      for (const f of films.splice(0)) f.cancel();
+      goal = at;
+      ride = { at, speed: 0, since: now(), pull: PULL };
+      stack(at);
+      walker.classList.remove('right');
       if (!gone) { say(PLACES[at].name + (shut() ? `, locked, ${opens(s, PLACES[at])}` : '')); wait(); }
       for (const f of rests.splice(0)) f();
     };
-    const stir = () => { wait(); if (moving) nudge?.(); else run(); };
-    /** One door along, for an arrow, a swipe or a key: on top of what is still to come. */
-    const step = to => { if (gone) return; ahead = Math.max(1 - N, Math.min(N - 1, ahead + to)); stir(); };
-    /** Walks `steps` doors along from where she is, in place of what was still to come. Resolves when the lane stands still. */
-    const walk = steps => new Promise(f => {
-      if (gone || !steps && !moving) return f();
-      ahead = steps;
+    /** Whichever shop is nearest to the middle stands in front of the others. */
+    const follow = () => {
+      if (!moving) return;
+      const n = mod(Math.round(going(now()).at));
+      if (n !== middle) stack(middle = n);
+      requestAnimationFrame(follow);
+    };
+    const head = to => {
+      const since = now(), { at: from, speed } = going(since), first = !moving;
+      ride = { at: from, speed, since, pull: PULL / (1 + 0.12 * Math.max(0, Math.abs(to - from) - 1)) };
+      goal = to;
+      at = mod(goal);
+      moving = !calm();
+      wait();
+      sound('select');
+      place();
+      if (!moving) { rest(); return; }
+      walker.classList.toggle('right', goal > from);
+      // The whole way is worked out now and handed to the browser, which plays it even while the page is busy.
+      const way = [from];
+      for (let g; way.length < 90; way.push(g.at)) { g = going(since + way.length * PICTURE); if (Math.abs(g.at - goal) < 0.002 && Math.abs(g.speed) < 0.05) break; }
+      way.push(goal);
+      const ms = (way.length - 1) * PICTURE, old = films.splice(0);
+      stops.forEach((el, i) => {
+        const seen = way.map(pos => spot(i, pos));
+        if (seen.every(p => Math.abs(p.d) >= 3)) return;                                    // it stays beyond the edge
+        const house = [], name = [];
+        seen.forEach((p, j) => {
+          const offset = j / (way.length - 1);
+          if (j && Math.abs(p.d - seen[j - 1].d) > N / 2) house.push({ offset, transform: seen[j - 1].house });      // round to the other end, at one go
+          house.push({ offset, transform: p.house });
+          name.push({ offset, transform: p.name });
+        });
+        films.push(el.animate(house, ms), names[i].animate(name, ms));
+      });
+      for (const f of films) f.startTime = since;                                            // they take over from the old ones without a jolt
+      for (const f of old) f.cancel();
+      const air = getComputedStyle(walker).transform;                                      // she may still be in the air
+      hop?.cancel();
+      hop = walker.animate([{ transform: air }, { transform: 'translateY(-34px) rotate(-3deg)', offset: 0.45 }, { transform: 'none' }], { duration: 330, easing: 'ease-out' });
+      clearTimeout(arrival);
+      arrival = setTimeout(rest, ms);
+      if (first) { middle = mod(Math.round(from)); requestAnimationFrame(follow); }
+    };
+    /** One door along, for an arrow, a swipe or a key: on from the door she is heading for. */
+    const step = to => { if (!gone) head(goal + to); };
+    /** Walks to shop i, by the shorter way round from where she is. Resolves when the lane stands still. */
+    const walk = i => new Promise(f => {
+      const { at: pos } = going(now()), to = Math.round(pos + mod(i - pos + N / 2) - N / 2);
+      if (gone || !moving && to === goal) return f();
       rests.push(f);
-      stir();
+      if (to !== goal) head(to);
     });
-    const between = i => { const d = (i - at + N) % N; return d > N / 2 ? d - N : d; };
 
     /** Goals that have been met since the last time. More than two at once share a card. */
     const cheer = async () => {
@@ -210,7 +256,7 @@ export function lane(s, save, first) {
       if (shut()) {
         sound('no');
         const back = await note({ pic: icon('lock'), text: `${called(p)} ${opens(s, p)}, on ${stamp(p.from)}.`, answers: [['home', 'Back to your shop'], ['yes', 'OK', true]] });
-        if (back === 'home') await walk(between(0));
+        if (back === 'home') await walk(0);
         return;
       }
       if (WELCOMES[p.id] && !s.seen[p.id]) { s.seen[p.id] = s.day; save(); await talk(WELCOMES[p.id], s.name); }
@@ -219,60 +265,98 @@ export function lane(s, save, first) {
     };
     const leave = value => { if (gone) return; gone = true; stop(); clearTimeout(clock); clearTimeout(idle); removeEventListener('keydown', key); resolve(value); };
     const acts = {
-      go: async i => { const d = between(+i); if (d) await walk(d); else await enter(); },
-      home: () => walk(between(0)),
+      turn: to => step(+to),
+      go: i => +i === at ? enter() : walk(+i),
+      home: () => walk(0),
       menu: async () => { if (await ring(s, save) === 'quit') leave('quit'); },
       find: async () => {
         const id = await finder(s, PLACES[at]);
-        if (id) await walk(between(PLACES.findIndex(p => p.id === id)));
+        if (id) await walk(PLACES.findIndex(p => p.id === id));
       },
     };
-    let from = null, swiped = false, pressed = 0;
+    // Fingers. `aimed` is what a finger came down on. `answered` is when the lane has answered it, 0 as long as it hasn't.
+    let aimed = null, answered = 0, sent = null, walked = 0;
+    const near = (e, p) => Math.hypot(e.clientX - p.x, e.clientY - p.y) < 30;
+    /**
+     * The shop a finger means. On the way that is the one that will stand there when she has arrived: that is what one has in
+     * mind when a tap follows so soon, and nobody can aim at a shop that rushes by. A name always means the shop of that
+     * name, and a picture the shop that is painted there.
+     */
+    const shop = e => {
+      const box = stage.getBoundingClientRect(), x = (e.clientX - box.left) / view.s, y = (e.clientY - box.top) / view.s;
+      const all = stops.map((el, i) => ({ ...spot(i, at), el, i, plate: names[i] })).filter(p => Math.abs(p.d) < 3).sort((a, b) => front(Math.abs(b.d)) - front(Math.abs(a.d)) || b.i - a.i);
+      const named = ({ x: middle, y: foot, k, small, plate: { offsetWidth: long, offsetHeight: tall } }) => { const top = foot - 0.4 * tall * k; return Math.abs(x - middle) < small * long / 2 && y > top && y < top + small * tall; };
+      const share = p => [(x - p.x) / p.wide + 0.5, (y - p.y) / p.wide + 1], inside = all.filter(p => share(p).every(v => v >= 0 && v < 1));
+      return (all.find(named) ?? inside.find(p => painted(p.el.querySelector('.house'), ...share(p))) ?? inside[0])?.el;
+    };
+    const meant = e => e.target.closest('[data-do]:not(.stop)') ?? shop(e) ?? e.target.closest('.stop');
+    /** What the finger came down on, if this is still the same tap. */
+    const seen = e => aimed && performance.now() - aimed.time < 1000 && near(e, aimed) ? aimed.el : null;
+    const tapped = async (b, e) => {
+      const [name, arg] = b.dataset.do.split(':'), twice = aimed?.twice && name === 'go';
+      aimed = null;
+      if (twice) return;
+      sent = name === 'go' && +arg !== at ? { x: e.clientX, y: e.clientY, time: performance.now() } : null;
+      sound('tap');
+      await acts[name](arg);
+      if (!gone) { draw(); wait(); }
+    };
     root.addEventListener('pointerdown', e => {
-      const arrow = e.target.closest('.turn');
-      swiped = false;
+      const arrow = e.target.closest('.turn'), time = performance.now();
+      aimed = null;
+      answered = 0;
       wait();
-      if (!arrow || e.button) { from = { x: e.clientX, y: e.clientY }; return; }
+      if (e.button) return;
+      if (!arrow) {
+        // Two quick taps on a shop mean that shop, not the one that has come to stand there since.
+        aimed = { x: e.clientX, y: e.clientY, id: e.pointerId, time, el: meant(e), moving, twice: sent && time - sent.time < 350 && near(e, sent) };
+        return;
+      }
       // An arrow answers as the finger comes down, and it answers every tap. A click would come later, and for the
       // second of two quick taps a phone may send none.
-      from = null;
-      pressed = performance.now();
+      answered = time;
+      sent = null;
       sound('tap');
       if (!calm()) arrow.animate([{ transform: 'scale(.84)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
       step(+arrow.dataset.do.split(':')[1]);
     });
-    // To a phone two quick taps are a double tap, and it may zoom the page in for one. What an arrow has just answered
-    // ends there: the phone gets nothing more of it.
-    for (const arrow of root.querySelectorAll('.turn')) arrow.addEventListener('touchend', e => { if (e.cancelable && performance.now() - pressed < 1000) e.preventDefault(); }, { passive: false });
+    // A swipe answers while the finger is still moving.
+    const swipe = e => {
+      if (e.pointerId !== aimed?.id) return;
+      if (e.type === 'pointermove' && e.pointerType === 'mouse' && !e.buttons) { aimed = null; return; }      // its button was let go outside the window
+      const dx = e.clientX - aimed.x;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - aimed.y)) { aimed = null; answered = performance.now(); step(dx < 0 ? 1 : -1); }
+    };
+    root.addEventListener('pointermove', swipe);
+    root.addEventListener('pointercancel', () => { aimed = null; });
     root.addEventListener('pointerup', e => {
-      const dx = from ? e.clientX - from.x : 0;
-      if (from && Math.abs(dx) > 36 && Math.abs(dx) > 1.4 * Math.abs(e.clientY - from.y)) { swiped = true; step(dx < 0 ? 1 : -1); }
-      from = null;
+      swipe(e);
+      // A phone may send no click when the shop has moved on from under the finger. On the way the lane doesn't wait for one.
+      const b = aimed?.moving && e.pointerId === aimed.id && seen(e);
+      if (b && b.matches('.stop')) { answered = performance.now(); tapped(b, e); }
     });
-    root.addEventListener('click', async e => {
-      // A tap on a name always means the shop of that name, and one on a picture the shop that is painted there.
-      const under = e.target.closest('.stop') ? document.elementsFromPoint(e.clientX, e.clientY) : [];
-      const meant = under.find(n => n.matches('.plaque')) ?? under.find(n => n.matches('.house') && painted(n, e.clientX, e.clientY));
-      const b = (meant ?? e.target).closest('[data-do]');
-      if (!b || swiped) { swiped = false; return; }
-      const [name, arg] = b.dataset.do.split(':');
-      // An arrow has answered already. Only a click that came without a finger, from a keyboard or a screen reader, counts here.
-      if (name === 'turn') { if (!e.detail && performance.now() - pressed > 500) { sound('tap'); step(+arg); } return; }
-      // On the way, only the button that leads home is heard. A shop is not entered in passing.
-      if (moving && name !== 'home') return;
-      sound('tap');
-      await acts[name](arg);
-      if (!gone) { draw(); wait(); }
+    root.addEventListener('click', e => {
+      // Whatever has been answered is over. Only a click without a finger, from a keyboard or a screen reader, is a new one.
+      if (answered && (e.detail || performance.now() - answered < 500)) return;
+      const b = seen(e) ?? (e.detail ? meant(e) : e.target.closest('[data-do]'));
+      if (b) tapped(b, e);
     });
+    // To a phone two quick taps are a double tap, and it may zoom the page in for one. What the lane has answered ends
+    // there: the phone gets nothing more of it.
+    for (const el of root.querySelectorAll('.turn, .ring-of-shops')) el.addEventListener('touchend', e => { if (e.cancelable && answered && performance.now() - answered < 1000) e.preventDefault(); }, { passive: false });
     const key = e => {
       if (stage.querySelector('.veil:not(.out)') || e.metaKey || e.ctrlKey || e.altKey) return;
-      // A key that is held down walks on and on, but it doesn't run ahead: the walk ends where the key is let go.
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (!e.repeat || !ahead) step(e.key === 'ArrowLeft' ? -1 : 1); }
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      // A key that is held down walks on, about five doors a second, and ends where it is let go.
+      if (e.repeat && performance.now() - walked < 190) return;
+      walked = performance.now();
+      step(e.key === 'ArrowLeft' ? -1 : 1);
     };
     addEventListener('keydown', key);
     show(root);
     root.querySelectorAll('.house').forEach(copy);
-    const stop = whenFit(root, draw);
+    const stop = whenFit(root, () => { if (moving) rest(); spot = survey(); draw(); });
     speak();
     (async () => {
       const out = await first?.();
